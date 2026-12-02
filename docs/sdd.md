@@ -83,7 +83,7 @@ O código é organizado por feature, e cada feature tem as três camadas, na ár
         cobranca/         {domain, data, presentation} # mensagem, wa.me, sequência
         configuracoes/    {domain, data, presentation} # tamanho de texto, backup, onboarding
       shared/ui/                     # componentes do design system
-      l10n/app_pt_BR.arb             # todos os textos da interface
+      l10n/app_pt.arb                # todos os textos da interface (pt = pt-BR)
     test/                            # espelha lib/
     integration_test/                # jornadas HU-01 a HU-11
 
@@ -491,12 +491,10 @@ O CI roda no GitHub Actions em todo pull request, e a publicação na Google Pla
 
 **Flavors.**
 
-| Flavor | applicationId  | Nome no aparelho | Uso                                                                     |
-|--------|----------------|------------------|-------------------------------------------------------------------------|
-| `dev`  | `<pacote>.dev` | Vaquinha (dev)   | Desenvolvimento e testes; pode ficar instalado junto com o de produção. |
-| `prod` | `<pacote>`     | Vaquinha Fácil   | Google Play.                                                            |
-
-O nome do pacote final (`<pacote>`, por exemplo `br.com.<empresa>.vaquinhafacil`) é uma decisão em aberto.
+| Flavor | applicationId                    | Nome no aparelho | Uso                                                                     |
+|--------|----------------------------------|------------------|-------------------------------------------------------------------------|
+| `dev`  | `com.mmn_slt.vaquinha_facil.dev` | Vaquinha (dev)   | Desenvolvimento e testes; pode ficar instalado junto com o de produção. |
+| `prod` | `com.mmn_slt.vaquinha_facil`     | Vaquinha Fácil   | Google Play.                                                            |
 
 **Pipelines.**
 
@@ -537,4 +535,4 @@ A implementação segue seis fases, cada uma terminando com algo instalável e t
 | Layout quebra com fonte do sistema muito grande                            | Alta          | Médio   | Testes de widget com `textScaler` 2.0 no CI e goldens em "Muito grande".                                                |
 | Exigências da Google Play (target SDK, teste fechado) atrasam o lançamento | Média         | Médio   | Teste fechado começa no fim da fase 4, em paralelo com a fase 5.                                                        |
 
-**Decisões em aberto.** Nome do pacote Android; adoção do Crashlytics; questões abertas do Documento de Requisitos (valor por participante, chave Pix, backup na v1.0).
+**Decisões em aberto.** Adoção do Crashlytics; questões abertas do Documento de Requisitos (valor por participante, chave Pix, backup na v1.0).

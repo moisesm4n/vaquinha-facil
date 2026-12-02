@@ -13,3 +13,18 @@ App Android (Flutter) para organizar vaquinhas com cobrança semanal: cadastro d
 ## Stack
 
 Flutter · Dart 3 · flutter_bloc · Drift (SQLite) · go_router · get_it · Android 8.0+
+
+## Como rodar
+
+Requer Flutter 3.50 (stable) e Android SDK. O projeto tem dois flavors: `dev` (`com.mmn_slt.vaquinha_facil.dev`, padrão) e `prod` (`com.mmn_slt.vaquinha_facil`).
+
+```bash
+flutter pub get                       # também gera os textos de lib/l10n/gen
+flutter run --flavor dev              # ou só flutter run
+flutter analyze
+flutter test --coverage
+tool/check_coverage.sh                # mínimo de 80% em domain, data e core
+flutter build apk --flavor dev --debug
+```
+
+Goldens dos componentes ficam em `test/shared/ui/goldens/`; depois de mudar um componente de propósito, regenere com `flutter test --update-goldens`.
