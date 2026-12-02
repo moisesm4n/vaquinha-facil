@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Formato, análise, testes e APK dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+
+      - name: Dependências
+        run: flutter pub get
+
+      - name: Geração de código
+        # O build_runner entra com o Drift na fase 2.
+        run: |
+          if grep -q '^  build_runner:' pubspec.yaml; then
+            dart run build_runner build --delete-conflicting-outputs
+          else
+            echo "Sem build_runner no projeto; etapa pulada."
+          fi
+
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Análise
+        run: flutter analyze
+
+      - name: Testes com cobertura
+        run: flutter test --coverage
+
+      - name: Cobertura mínima de domain e data (80%)
+        run: tool/check_coverage.sh coverage/lcov.info 80
+
+      - name: Relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
+      - name: Falhas de golden
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: falhas-golden
+          path: test/**/failures/
+          if-no-files-found: ignore
+
+      - name: APK dev
+        run: flutter build apk --flavor dev --debug
