@@ -1,0 +1,50 @@
+{
+  "@@locale": "pt",
+  "appTitulo": "Vaquinha Fácil",
+  "voltar": "Voltar",
+  "cancelar": "Cancelar",
+  "entendi": "Entendi",
+  "desfazer": "Desfazer",
+  "campoOpcional": "{rotulo} (opcional)",
+  "@campoOpcional": {
+    "placeholders": {
+      "rotulo": { "type": "String" }
+    }
+  },
+  "campoErro": "Erro: {mensagem}",
+  "@campoErro": {
+    "placeholders": {
+      "mensagem": { "type": "String" }
+    }
+  },
+  "seloPago": "Pago",
+  "seloPendente": "Pendente",
+  "seloAtrasado": "Atrasado",
+  "seloEncerrada": "Encerrada",
+  "secaoComContagem": "{titulo} ({quantidade})",
+  "@secaoComContagem": {
+    "placeholders": {
+      "titulo": { "type": "String" },
+      "quantidade": { "type": "int" }
+    }
+  },
+  "telaEmConstrucao": "Esta tela ainda está sendo construída.",
+  "boasVindasTitulo": "Saiba quem já pagou",
+  "boasVindasTexto": "Veja, semana a semana, quem pagou e quem falta.",
+  "boasVindasComecar": "Começar",
+  "inicioTitulo": "Minhas vaquinhas",
+  "inicioNovaVaquinha": "Nova vaquinha",
+  "inicioAjustes": "Ajustes",
+  "inicioVazioTitulo": "Você ainda não tem vaquinhas",
+  "inicioVazioTexto": "Crie a primeira para começar a marcar quem pagou.",
+  "inicioVazioBotao": "Criar minha primeira vaquinha",
+  "vaquinhaNovaTitulo": "Nova vaquinha",
+  "vaquinhaEditarTitulo": "Editar vaquinha",
+  "vaquinhaDetalheTitulo": "Vaquinha",
+  "mensagemCobrancaTitulo": "Mensagem de cobrança",
+  "participanteNovoTitulo": "Adicionar participante",
+  "participanteEditarTitulo": "Editar participante",
+  "participanteHistoricoTitulo": "Histórico do participante",
+  "cobrarTodosTitulo": "Cobrar quem falta",
+  "ajustesTitulo": "Ajustes"
+}
