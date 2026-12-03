@@ -1,0 +1,106 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/shared/ui/barra_superior.dart';
+import 'package:vaquinha_facil/shared/ui/botao_voltar.dart';
+
+import '../../helpers/golden.dart';
+import '../../helpers/pump_app.dart';
+
+Widget ajustes() => TextButton.icon(
+  onPressed: () {},
+  icon: const Icon(Icons.settings_rounded),
+  label: const Text('Ajustes'),
+);
+
+void main() {
+  testWidgets('título curto fica ao lado do Voltar com texto Normal', (
+    tester,
+  ) async {
+    await tester.pumpComTema(
+      const BarraSuperior(titulo: 'Ajustes'),
+      tela: const Size(412, 640),
+    );
+    final voltar = tester.getRect(find.byType(BotaoVoltar));
+    final titulo = tester.getRect(find.text('Ajustes'));
+    expect(titulo.left, greaterThan(voltar.right));
+    expect(titulo.center.dy, closeTo(voltar.center.dy, 1));
+  });
+
+  testWidgets('com Voltar e ações, o título fica colado no Voltar', (
+    tester,
+  ) async {
+    await tester.pumpComTema(
+      BarraSuperior(titulo: 'Sobre', acoes: [ajustes()]),
+      tela: const Size(600, 640),
+    );
+    final voltar = tester.getRect(find.byType(BotaoVoltar));
+    final titulo = tester.getRect(find.text('Sobre'));
+    final botao = tester.getRect(find.widgetWithText(TextButton, 'Ajustes'));
+    expect(titulo.left - voltar.right, lessThanOrEqualTo(16 + 1));
+    expect(titulo.center.dy, closeTo(voltar.center.dy, 1));
+    expect(botao.right, closeTo(600 - 8, 1));
+  });
+
+  testWidgets('com texto Muito grande, o título desce e quebra sem estourar', (
+    tester,
+  ) async {
+    await tester.pumpComTema(
+      BarraSuperior(
+        titulo: 'Minhas vaquinhas',
+        voltar: false,
+        acoes: [ajustes()],
+      ),
+      tamanho: TamanhoTexto.muitoGrande,
+      escalaSistema: 2,
+    );
+    expect(tester.takeException(), isNull);
+    final titulo = tester.getRect(find.text('Minhas vaquinhas'));
+    final botao = tester.getRect(find.byType(TextButton));
+    expect(botao.top, greaterThanOrEqualTo(titulo.bottom));
+    expect(titulo.right, lessThanOrEqualTo(larguraMinima));
+  });
+
+  testWidgets('o título é cabeçalho e os botões têm alvo de 56 dp', (
+    tester,
+  ) async {
+    final semantica = tester.ensureSemantics();
+    await tester.pumpComTema(
+      BarraSuperior(titulo: 'Minhas vaquinhas', acoes: [ajustes()]),
+    );
+    expect(
+      tester.getSemantics(find.text('Minhas vaquinhas')),
+      matchesSemantics(label: 'Minhas vaquinhas', isHeader: true),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantica.dispose();
+  });
+
+  testWidgets('TelaBase põe a barra, o corpo e o rodapé', (tester) async {
+    await tester.pumpComTema(
+      const TelaBase(
+        titulo: 'Nova vaquinha',
+        corpo: Text('corpo'),
+        rodape: Text('rodapé'),
+      ),
+    );
+    expect(find.byType(BarraSuperior), findsOneWidget);
+    expect(find.text('corpo'), findsOneWidget);
+    expect(find.text('rodapé'), findsOneWidget);
+  });
+
+  testGolden(
+    'barra_superior',
+    () => Column(
+      children: [
+        const BarraSuperior(titulo: 'Nova vaquinha'),
+        BarraSuperior(
+          titulo: 'Minhas vaquinhas',
+          voltar: false,
+          acoes: [ajustes()],
+        ),
+      ],
+    ),
+  );
+}
