@@ -1,0 +1,56 @@
+import 'dart:math';
+
+import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
+
+/// Calcula os períodos de uma vaquinha; nada disso é gravado (AD-02, SDD 5.2).
+final class CalendarioVaquinha {
+  /// Cria o calendário da [vaquinha].
+  const new(this.vaquinha);
+
+  /// Vaquinha calculada.
+  final Vaquinha vaquinha;
+
+  /// Número do período que contém [data] (RN-01, RN-02, RN-04).
+  int numeroNaData(CalendarDate data) {
+    final d = vaquinha.dataRecorrencia;
+    if (d == null || data.isBefore(d)) return 1;
+    return data.daysSince(d) ~/ 7 + 1;
+  }
+
+  /// Último período, ou `null` se não há fim (RN-03, RN-13).
+  int? get ultimoNumero {
+    final f = vaquinha.fimEfetivo;
+    return f == null ? null : numeroNaData(f);
+  }
+
+  /// Período atual em [hoje], nunca além do último.
+  int numeroAtual(CalendarDate hoje) {
+    final n = numeroNaData(hoje);
+    final u = ultimoNumero;
+    return u == null ? n : min(n, u);
+  }
+
+  /// Período [n] com as datas já truncadas no fim efetivo.
+  Periodo periodo(int n) {
+    final f = vaquinha.fimEfetivo;
+    final d = vaquinha.dataRecorrencia;
+    if (d == null) return Periodo(1, vaquinha.dataCriacao, f);
+    final inicio = d.addDays(7 * (n - 1));
+    final fimSemana = inicio.addDays(6);
+    // Encerrar antes do início não encolhe a semana; só um fim dentro dela.
+    final trunca = f != null && f.isBefore(fimSemana) && !f.isBefore(inicio);
+    return Periodo(n, inicio, trunca ? f : fimSemana);
+  }
+
+  /// Período atual em [hoje].
+  Periodo periodoAtual(CalendarDate hoje) => periodo(numeroAtual(hoje));
+
+  /// [numero] pedido pela tela, ou o atual se for nulo ou não existir ainda.
+  int numeroValido(int? numero, CalendarDate hoje) {
+    final atual = numeroAtual(hoje);
+    if (numero == null || numero < 1 || numero > atual) return atual;
+    return numero;
+  }
+}
