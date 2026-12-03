@@ -27,6 +27,21 @@ void main() {
     expect(titulo.center.dy, closeTo(voltar.center.dy, 1));
   });
 
+  testWidgets('com Voltar e ações, o título fica colado no Voltar', (
+    tester,
+  ) async {
+    await tester.pumpComTema(
+      BarraSuperior(titulo: 'Sobre', acoes: [ajustes()]),
+      tela: const Size(600, 640),
+    );
+    final voltar = tester.getRect(find.byType(BotaoVoltar));
+    final titulo = tester.getRect(find.text('Sobre'));
+    final botao = tester.getRect(find.widgetWithText(TextButton, 'Ajustes'));
+    expect(titulo.left - voltar.right, lessThanOrEqualTo(16 + 1));
+    expect(titulo.center.dy, closeTo(voltar.center.dy, 1));
+    expect(botao.right, closeTo(600 - 8, 1));
+  });
+
   testWidgets('com texto Muito grande, o título desce e quebra sem estourar', (
     tester,
   ) async {

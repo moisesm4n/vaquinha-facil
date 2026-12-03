@@ -33,26 +33,39 @@ class BarraSuperior extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: SizedBox(
           width: double.infinity,
+          // Voltar e título andam juntos; as ações ficam num grupo à parte.
           child: Wrap(
-            alignment: acoes.isEmpty
-                ? WrapAlignment.start
-                : WrapAlignment.spaceBetween,
+            alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              if (voltar) const BotaoVoltar(),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.md,
-                ),
-                child: Semantics(
-                  header: true,
-                  child: Text(titulo, style: tema.textTheme.titleLarge),
-                ),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  if (voltar) const BotaoVoltar(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(titulo, style: tema.textTheme.titleLarge),
+                    ),
+                  ),
+                ],
               ),
-              ...acoes,
+              if (acoes.isNotEmpty)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: acoes,
+                ),
             ],
           ),
         ),
