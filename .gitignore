@@ -55,3 +55,6 @@ app.*.map.json
 
 # Gerado no CI por tool/gerar_teste_cobertura.sh
 /test/cobertura_test.dart
+
+# Código gerado pelo build_runner (Drift), recriado no CI
+*.g.dart
