@@ -15,6 +15,7 @@ class BoasVindasPage extends StatelessWidget {
     final textos = AppLocalizations.of(context);
     return PaginaProvisoria(
       titulo: textos.boasVindasTitulo,
+      texto: textos.boasVindasTexto,
       voltar: false,
       rodape: BarraAcaoInferior(
         rotulo: textos.boasVindasComecar,

@@ -7,7 +7,7 @@ enum TipoAviso {
   /// Informação neutra, em `primaryContainer`.
   info,
 
-  /// Atenção, em `warningContainer`.
+  /// Atenção, em `pendenteContainer` das [StatusColors].
   atencao,
 
   /// Problema, em `errorContainer`.

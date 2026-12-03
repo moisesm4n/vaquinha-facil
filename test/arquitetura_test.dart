@@ -108,11 +108,11 @@ void main() {
     );
   });
 
-  test('ninguém chama DateTime.now() fora do SystemClock', () {
+  test('ninguém lê DateTime.now ou DateTime.timestamp fora do SystemClock', () {
     final chamadas = [
       for (final a in arquivos)
         if (!a.caminho.endsWith('lib/core/calendar/clock.dart') &&
-            a.texto.contains('DateTime.now()'))
+            RegExp(r'DateTime\.(now|timestamp)\b').hasMatch(a.texto))
           a.caminho,
     ];
     expect(chamadas, isEmpty);

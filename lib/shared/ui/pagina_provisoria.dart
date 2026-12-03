@@ -11,6 +11,7 @@ class PaginaProvisoria extends StatelessWidget {
     super.key,
     this.parametros = const {},
     this.voltar = true,
+    this.texto,
     this.rodape,
   });
 
@@ -22,6 +23,9 @@ class PaginaProvisoria extends StatelessWidget {
 
   /// Mostra o botão Voltar.
   final bool voltar;
+
+  /// Texto da tela; por padrão, o aviso de tela em construção.
+  final String? texto;
 
   /// Barra inferior fixa.
   final Widget? rodape;
@@ -39,7 +43,7 @@ class PaginaProvisoria extends StatelessWidget {
         icone: Icons.construction_rounded,
         titulo: titulo,
         texto: [
-          AppLocalizations.of(context).telaEmConstrucao,
+          texto ?? AppLocalizations.of(context).telaEmConstrucao,
           if (detalhes.isNotEmpty) detalhes,
         ].join('\n\n'),
       ),

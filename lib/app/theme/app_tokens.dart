@@ -17,6 +17,9 @@ abstract final class AppSpacing {
 
   /// Separação grande, como no estado vazio.
   static const double xxl = 48;
+
+  /// Padding horizontal do selo de situação.
+  static const double chipHorizontal = 12;
 }
 
 /// Raios dos cantos (Design 4.3).
@@ -44,6 +47,9 @@ abstract final class AppSizes {
 
   /// Ícone dentro dos selos.
   static const double chipIcon = 20;
+
+  /// Altura mínima do selo de situação.
+  static const double chipMinHeight = 36;
 
   /// Altura da barra de progresso do cartão.
   static const double progress = 8;

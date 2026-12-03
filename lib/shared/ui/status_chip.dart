@@ -54,10 +54,10 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36),
+        constraints: const BoxConstraints(minHeight: AppSizes.chipMinHeight),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: 12,
+            horizontal: AppSpacing.chipHorizontal,
             vertical: AppSpacing.xs,
           ),
           child: Row(
