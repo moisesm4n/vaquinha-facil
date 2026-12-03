@@ -354,7 +354,7 @@ Esta tabela é a fonte única das rotas (nomes, caminhos e parâmetros); o Docum
 
 - `redirect` envia para `/boas-vindas` enquanto `onboardingVisto` for falso.
 
-- A semana exibida vive no parâmetro `semana` (o número do período, RN-02); sem ele, abre a semana atual. Assim o botão Voltar do Android e o estado restaurado após o sistema encerrar o app mantêm a semana certa.
+- A semana exibida vive no parâmetro `semana` (o número do período, RN-02); sem ele, abre a semana atual. Assim o botão Voltar do Android e o estado restaurado após o sistema encerrar o app mantêm a semana certa. O router aceita só inteiros a partir de 1; o `VaquinhaDetalheCubit` e o `CobrarTodosCubit` tratam um número sem período correspondente (depois da semana atual, ou da última numa vaquinha encerrada) como ausente e abrem a semana atual.
 
 - A folha de pagamento não é rota: abre por `showPagamentoSheet(context, vaquinhaId: …, participanteId: …, numeroPeriodo: …)`, com `isScrollControlled: true` para crescer com fonte grande. O `PagamentoSheetCubit` procura o pagamento daquele período; se existir (RN-08), a folha abre em modo edição.
 
