@@ -50,9 +50,12 @@ jobs:
         run: flutter analyze
 
       - name: Testes com cobertura
-        run: flutter test --coverage
+        # O teste gerado carrega todo arquivo de core, domain e data, com ou sem teste.
+        run: |
+          tool/gerar_teste_cobertura.sh
+          flutter test --coverage
 
-      - name: Cobertura mínima de domain e data (80%)
+      - name: Cobertura mínima de domain, data e core (80%)
         run: tool/check_coverage.sh coverage/lcov.info 80
 
       - name: Relatório de cobertura

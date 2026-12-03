@@ -22,6 +22,7 @@ Requer Flutter 3.50 (stable) e Android SDK. O projeto tem dois flavors: `dev` (`
 flutter pub get                       # também gera os textos de lib/l10n/gen
 flutter run --flavor dev              # ou só flutter run
 flutter analyze
+tool/gerar_teste_cobertura.sh         # inclui na cobertura os arquivos sem teste
 flutter test --coverage
 tool/check_coverage.sh                # mínimo de 80% em domain, data e core
 flutter build apk --flavor dev --debug

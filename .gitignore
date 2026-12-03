@@ -52,3 +52,6 @@ app.*.map.json
 
 # Falhas de golden geradas pelos testes
 **/failures/
+
+# Gerado no CI por tool/gerar_teste_cobertura.sh
+/test/cobertura_test.dart
