@@ -31,6 +31,7 @@ import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_form_page.dart';
 
 import '../helpers/banco_memoria.dart';
+import '../helpers/di_falso.dart';
 
 Future<void> abrirApp(
   WidgetTester tester, {
@@ -99,6 +100,8 @@ void main() {
   });
 
   group('VaquinhaFacilApp', () {
+    setUp(configurarComFakes);
+
     testWidgets('abre no Início com textos em pt-BR', (tester) async {
       await abrirApp(tester);
       expect(find.text('Minhas vaquinhas'), findsOneWidget);
