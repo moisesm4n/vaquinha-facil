@@ -19,7 +19,8 @@ final class ObservarVaquinhas {
   final PagamentoRepository _pagamentos;
   final Clock _clock;
 
-  /// Ativas em ordem alfabética; encerradas da mais recente à mais antiga.
+  /// Ativas da usada por último à menos (Design 5.2); encerradas do fim
+  /// mais recente ao mais antigo.
   ///
   /// Recalcula na virada do dia; erros viram `ErroInesperado` (SDD 10.1).
   Stream<Result<ListaDeVaquinhas>> call() {
@@ -44,10 +45,19 @@ final class ObservarVaquinhas {
               pagos: contagens[v.id]?.pagos ?? 0,
               participantes: contagens[v.id]?.participantes ?? 0,
               comecaDepois: periodos[v.id]!.comecaDepoisDe(hoje),
+              ultimaAtividade: _maisRecente(
+                v.criadaEm,
+                contagens[v.id]?.ultimoPagamento,
+              ),
             ),
         ];
         final ativas = resumos.where((r) => !r.encerrada).toList()
-          ..sort((a, b) => compararNomes(a.vaquinha.titulo, b.vaquinha.titulo));
+          ..sort((a, b) {
+            final r = b.ultimaAtividade.compareTo(a.ultimaAtividade);
+            return r != 0
+                ? r
+                : compararNomes(a.vaquinha.titulo, b.vaquinha.titulo);
+          });
         final encerradas = resumos.where((r) => r.encerrada).toList()
           ..sort((a, b) {
             final fimA = a.vaquinha.fimEfetivo!;
@@ -61,4 +71,9 @@ final class ObservarVaquinhas {
       });
     });
   }
+
+  static DateTime _maisRecente(DateTime criadaEm, DateTime? ultimoPagamento) =>
+      ultimoPagamento != null && ultimoPagamento.isAfter(criadaEm)
+      ? ultimoPagamento
+      : criadaEm;
 }

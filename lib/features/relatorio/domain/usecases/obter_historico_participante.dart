@@ -48,7 +48,7 @@ final class ObterHistoricoParticipante {
               pagamentos[n],
             ),
       ];
-      return Sucesso(HistoricoParticipante(participante, periodos));
+      return Sucesso(HistoricoParticipante(vaquinha, participante, periodos));
     });
   }
 }

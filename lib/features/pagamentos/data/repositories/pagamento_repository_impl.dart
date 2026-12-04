@@ -41,15 +41,28 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
   @override
   Stream<Map<String, ContagemPeriodo>> watchContagens(
     Map<String, Periodo> periodos,
-  ) => _dao.watchContagens([
-    for (final MapEntry(key: id, value: p) in periodos.entries)
-      (
-        vaquinhaId: id,
-        numero: p.numero,
-        inicio: p.inicio.toIso(),
-        fim: p.fim?.toIso(),
-      ),
-  ]);
+  ) => _dao
+      .watchContagens([
+        for (final MapEntry(key: id, value: p) in periodos.entries)
+          (
+            vaquinhaId: id,
+            numero: p.numero,
+            inicio: p.inicio.toIso(),
+            fim: p.fim?.toIso(),
+          ),
+      ])
+      .map(
+        (contagens) => {
+          for (final MapEntry(key: id, value: c) in contagens.entries)
+            id: (
+              participantes: c.participantes,
+              pagos: c.pagos,
+              ultimoPagamento: c.ultimo == null
+                  ? null
+                  : DateTime.fromMillisecondsSinceEpoch(c.ultimo!, isUtc: true),
+            ),
+        },
+      );
 
   @override
   Future<List<Pagamento>> doParticipante(String participanteId) async => [

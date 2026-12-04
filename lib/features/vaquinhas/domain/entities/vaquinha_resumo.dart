@@ -12,6 +12,7 @@ final class VaquinhaResumo extends Equatable {
     required this.pagos,
     required this.participantes,
     required this.comecaDepois,
+    required this.ultimaAtividade,
   });
 
   /// Vaquinha resumida.
@@ -32,6 +33,9 @@ final class VaquinhaResumo extends Equatable {
   /// O período 1 ainda não começou: "Começa em dd/mm" (RN-04).
   final bool comecaDepois;
 
+  /// Criação ou último pagamento registrado, o que for mais recente.
+  final DateTime ultimaAtividade;
+
   /// Quantos ainda não pagaram.
   int get faltam => participantes - pagos;
 
@@ -43,6 +47,7 @@ final class VaquinhaResumo extends Equatable {
     pagos,
     participantes,
     comecaDepois,
+    ultimaAtividade,
   ];
 }
 

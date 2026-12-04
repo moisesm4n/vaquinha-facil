@@ -8,13 +8,17 @@
   "campoOpcional": "{rotulo} (opcional)",
   "@campoOpcional": {
     "placeholders": {
-      "rotulo": { "type": "String" }
+      "rotulo": {
+        "type": "String"
+      }
     }
   },
   "campoErro": "Erro: {mensagem}",
   "@campoErro": {
     "placeholders": {
-      "mensagem": { "type": "String" }
+      "mensagem": {
+        "type": "String"
+      }
     }
   },
   "seloPago": "Pago",
@@ -24,8 +28,12 @@
   "secaoComContagem": "{titulo} ({quantidade})",
   "@secaoComContagem": {
     "placeholders": {
-      "titulo": { "type": "String" },
-      "quantidade": { "type": "int" }
+      "titulo": {
+        "type": "String"
+      },
+      "quantidade": {
+        "type": "int"
+      }
     }
   },
   "telaEmConstrucao": "Esta tela ainda está sendo construída.",
@@ -46,5 +54,359 @@
   "participanteEditarTitulo": "Editar participante",
   "participanteHistoricoTitulo": "Histórico do participante",
   "cobrarTodosTitulo": "Cobrar quem falta",
-  "ajustesTitulo": "Ajustes"
+  "ajustesTitulo": "Ajustes",
+  "editar": "Editar",
+  "salvar": "Salvar",
+  "tentarDeNovo": "Tentar de novo",
+  "erroSalvar": "Não foi possível salvar. Tente de novo.",
+  "erroCarregar": "Não foi possível abrir seus dados. Feche e abra o app de novo.",
+  "vaquinhaNaoEncontrada": "Esta vaquinha não existe mais.",
+  "escolherData": "Escolher data",
+  "tirarData": "Tirar data",
+  "sairSemSalvarTitulo": "Sair sem salvar?",
+  "sairSemSalvarTexto": "O que você digitou será perdido.",
+  "sairSemSalvar": "Sair sem salvar",
+  "continuarEditando": "Continuar editando",
+  "mostrarEncerradas": "Mostrar encerradas ({n})",
+  "@mostrarEncerradas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "esconderEncerradas": "Esconder encerradas",
+  "semanaDe": "Semana de {inicio} a {fim}",
+  "@semanaDe": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "fim": {
+        "type": "String"
+      }
+    }
+  },
+  "periodoUnico": "Período único",
+  "ateData": "Até {data}",
+  "@ateData": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "pagaram": "{pagos} de {total} pagaram",
+  "@pagaram": {
+    "placeholders": {
+      "pagos": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "faltamCartao": "Faltam {n}",
+  "@faltamCartao": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todosPagaram": "Todos pagaram",
+  "comecaEm": "Começa em {data}",
+  "@comecaEm": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "encerradaEm": "Encerrada em {data}",
+  "@encerradaEm": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "abrir": "Abrir",
+  "cartaoSemantica": "{titulo}. {periodo}. {resumo}.",
+  "@cartaoSemantica": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      },
+      "periodo": {
+        "type": "String"
+      },
+      "resumo": {
+        "type": "String"
+      }
+    }
+  },
+  "campoNomeVaquinha": "Nome da vaquinha",
+  "dicaNomeVaquinha": "Ex.: Oferta da igreja",
+  "comoECobranca": "Como é a cobrança?",
+  "todaSemana": "Toda semana",
+  "umaVezSo": "Uma vez só",
+  "primeiraSemanaComecaEm": "Primeira semana começa em",
+  "ajudaRecorrencia": "A cada 7 dias começa uma nova semana de pagamento.",
+  "maisOpcoes": "Mais opções (data de fim, limite, valor e Pix)",
+  "dataDeFim": "Data de fim",
+  "ajudaDataFim": "Deixe em branco se não tiver fim.",
+  "limitePessoas": "Limite de pessoas",
+  "valorPorPessoa": "Valor por pessoa",
+  "chavePix": "Chave Pix",
+  "salvarVaquinha": "Salvar vaquinha",
+  "mensagemCobrancaBotao": "Mensagem de cobrança",
+  "encerrarVaquinha": "Encerrar vaquinha",
+  "apagarVaquinha": "Apagar vaquinha",
+  "erroTituloVazio": "Digite um nome para a vaquinha",
+  "erroTituloCurto": "O nome precisa ter pelo menos 3 letras",
+  "erroTituloLongo": "O nome pode ter até 60 letras",
+  "erroFimAntesDoInicio": "A data de fim deve ser depois do início",
+  "erroFimNoPassado": "A data de fim não pode ficar antes de {data}",
+  "@erroFimNoPassado": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroFimAntesSemanaPaga": "A data de fim não pode ficar antes de {data}, porque já há pagamentos nessa semana.",
+  "@erroFimAntesSemanaPaga": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroFimObrigatorio": "A data de fim já passou. Escolha uma nova data ou tire a data.",
+  "erroLimiteFaixa": "O limite deve ser de 1 a 500 pessoas",
+  "erroLimiteAbaixo": "O limite não pode ser menor que {n}, o número de participantes de hoje",
+  "@erroLimiteAbaixo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erroNumeroInvalido": "Digite só números",
+  "erroValorZero": "O valor precisa ser maior que zero",
+  "erroValorInvalido": "Digite um valor como 10,00",
+  "avisoDataBloqueada": "Não dá para mudar a data de início porque já há pagamentos marcados.",
+  "recorrenciaBloqueada": "Não dá para mudar a data de início porque já há pagamentos marcados.",
+  "confirmarEncerrarTitulo": "Encerrar a vaquinha {titulo}?",
+  "@confirmarEncerrarTitulo": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarEncerrarTexto": "Não haverá novas semanas. Você ainda poderá ver e marcar pagamentos.",
+  "botaoEncerrar": "Encerrar",
+  "confirmarApagarTitulo": "Apagar a vaquinha {titulo} e todos os pagamentos?",
+  "@confirmarApagarTitulo": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarApagarTexto": "Isso não pode ser desfeito.",
+  "botaoApagar": "Apagar",
+  "vaquinhaSalva": "Vaquinha salva.",
+  "alteracoesSalvas": "Alterações salvas.",
+  "vaquinhaApagada": "Vaquinha apagada.",
+  "vaquinhaReaberta": "Vaquinha reaberta.",
+  "vaquinhaEncerradaAviso": "Esta vaquinha foi encerrada em {data}. Você ainda pode ver e marcar pagamentos das semanas que já existem.",
+  "@vaquinhaEncerradaAviso": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "reabrirVaquinha": "Reabrir vaquinha",
+  "reabrirFimPassouTitulo": "A data de fim já passou",
+  "reabrirFimPassouTexto": "Escolha uma nova data de fim ou deixe a vaquinha sem fim.",
+  "escolherNovaData": "Escolher nova data",
+  "ficarSemFim": "Ficar sem data de fim",
+  "faltaPagar": "Falta pagar",
+  "jaPagaram": "Já pagaram",
+  "semanaAtual": "Semana atual",
+  "semanaPassada": "Semana passada",
+  "semanaAnterior": "Semana anterior",
+  "proximaSemana": "Próxima semana",
+  "voltarParaEstaSemana": "Voltar para esta semana",
+  "semanaAnteriorSemantica": "Semana anterior, de {inicio} a {fim}",
+  "@semanaAnteriorSemantica": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "fim": {
+        "type": "String"
+      }
+    }
+  },
+  "proximaSemanaSemantica": "Próxima semana, de {inicio} a {fim}",
+  "@proximaSemanaSemantica": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "fim": {
+        "type": "String"
+      }
+    }
+  },
+  "faltamPessoas": "Faltam {n} pessoas",
+  "@faltamPessoas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "arrecadado": "Arrecadado: R$ {valor}",
+  "@arrecadado": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "falta": "Falta: R$ {valor}",
+  "@falta": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "todosPagaramSemana": "Todos pagaram esta semana",
+  "semParticipantesTitulo": "Ninguém na vaquinha ainda",
+  "semParticipantesTexto": "Adicione as pessoas que vão contribuir.",
+  "adicionarParticipante": "Adicionar participante",
+  "pagoEm": "Pago em {data}",
+  "@pagoEm": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "limiteAtingido": "Esta vaquinha já tem {n} participantes, o limite máximo.",
+  "@limiteAtingido": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudarLimite": "Mudar o limite",
+  "vaquinhaEncerradaParticipante": "Esta vaquinha está encerrada. Reabra para adicionar pessoas.",
+  "linhaParticipanteSemantica": "{nome}, telefone {telefone}, {situacao}, {periodo}.",
+  "@linhaParticipanteSemantica": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      },
+      "telefone": {
+        "type": "String"
+      },
+      "situacao": {
+        "type": "String"
+      },
+      "periodo": {
+        "type": "String"
+      }
+    }
+  },
+  "campoNome": "Nome",
+  "campoTelefone": "Telefone com DDD",
+  "participaDesdeCampo": "Participa desde",
+  "ajudaParticipaDesde": "Mude se a pessoa já participava antes de hoje.",
+  "salvarParticipante": "Salvar participante",
+  "removerDaVaquinha": "Remover da vaquinha",
+  "erroNomeVazio": "Digite o nome da pessoa",
+  "erroNomeCurto": "O nome precisa ter pelo menos 2 letras",
+  "erroNomeLongo": "O nome pode ter até 60 letras",
+  "erroTelefoneIncompleto": "Telefone incompleto. Inclua o DDD.",
+  "erroTelefoneInvalido": "Este número não parece um telefone do Brasil.",
+  "erroEntradaFutura": "A data não pode ser depois de hoje",
+  "erroEntradaAntes": "A data não pode ser antes de {data}, quando a vaquinha começou",
+  "@erroEntradaAntes": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "telefoneDuplicadoTitulo": "Telefone já cadastrado",
+  "telefoneDuplicadoTexto": "{nome} já usa este telefone nesta vaquinha. Quer cadastrar mesmo assim?",
+  "@telefoneDuplicadoTexto": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "cadastrarMesmoAssim": "Cadastrar mesmo assim",
+  "confirmarRemoverTitulo": "Remover {nome} da vaquinha?",
+  "@confirmarRemoverTitulo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarRemoverTexto": "{nome} não será cobrado nas próximas semanas. Os pagamentos antigos continuam guardados.",
+  "@confirmarRemoverTexto": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "botaoRemover": "Remover",
+  "participanteAdicionado": "Participante adicionado.",
+  "participanteRemovido": "{nome} foi removido da vaquinha.",
+  "@participanteRemovido": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "participaDesde": "Participa desde {data}",
+  "@participaDesde": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "saiuEm": "Saiu em {data}",
+  "@saiuEm": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "historicoVazio": "Ainda não começou nenhuma semana para esta pessoa.",
+  "avisoParticipanteRemovido": "Esta pessoa saiu da vaquinha em {data}.",
+  "@avisoParticipanteRemovido": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  }
 }

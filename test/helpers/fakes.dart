@@ -260,6 +260,13 @@ final class PagamentoRepositoryFalso implements PagamentoRepository {
         id: (
           participantes: _linhas(id, periodo).length,
           pagos: _linhas(id, periodo).where((l) => l.pagamento != null).length,
+          ultimoPagamento: _b
+              .pagamentosDaVaquinha(id)
+              .map((g) => g.registradoEm)
+              .fold<DateTime?>(
+                null,
+                (m, d) => m == null || d.isAfter(m) ? d : m,
+              ),
         ),
     },
   );

@@ -78,6 +78,7 @@ final class RelatorioPeriodo extends Equatable {
     required this.faltam,
     required this.pagaram,
     required this.resumo,
+    this.comecaDepois = false,
   });
 
   /// Monta o relatório das [linhas] do período, já filtradas pelo banco.
@@ -112,6 +113,7 @@ final class RelatorioPeriodo extends Equatable {
       periodo: periodo,
       numeroAtual: numeroAtual,
       encerrada: vaquinha.encerradaEmDia(hoje),
+      comecaDepois: periodo.comecaDepoisDe(hoje),
       faltam: faltam,
       pagaram: pagaram,
       resumo: ResumoPeriodo(
@@ -146,6 +148,9 @@ final class RelatorioPeriodo extends Equatable {
   /// Totais do período.
   final ResumoPeriodo resumo;
 
+  /// O período ainda não começou: "Começa em dd/mm" (RN-04).
+  final bool comecaDepois;
+
   /// Dá para ir ao período anterior.
   bool get podeVoltar => periodo.numero > 1;
 
@@ -161,5 +166,6 @@ final class RelatorioPeriodo extends Equatable {
     faltam,
     pagaram,
     resumo,
+    comecaDepois,
   ];
 }

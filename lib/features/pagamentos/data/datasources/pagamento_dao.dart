@@ -61,7 +61,8 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
   ///
   /// Mesmo filtro da consulta do relatório (SDD 6.2), agrupado por vaquinha
   /// para o Início (RF-05, RNF-13). Vaquinha sem participantes não aparece.
-  Stream<Map<String, ({int participantes, int pagos})>> watchContagens(
+  Stream<Map<String, ({int participantes, int pagos, int? ultimo})>>
+  watchContagens(
     List<({String vaquinhaId, int numero, String inicio, String? fim})>
     periodos,
   ) {
@@ -70,7 +71,10 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       'WITH periodo(vaquinha_id, numero, inicio, fim) AS (VALUES $valores) '
       'SELECT p.vaquinha_id AS vaquinha_id, COUNT(p.id) AS participantes, '
-      'COUNT(g.id) AS pagos '
+      'COUNT(g.id) AS pagos, '
+      '(SELECT MAX(g2.registrado_em) FROM pagamentos g2 '
+      'JOIN participantes p2 ON p2.id = g2.participante_id '
+      'WHERE p2.vaquinha_id = p.vaquinha_id) AS ultimo '
       'FROM participantes p '
       'JOIN periodo ON periodo.vaquinha_id = p.vaquinha_id '
       'LEFT JOIN pagamentos g '
@@ -93,6 +97,7 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
           l.read<String>('vaquinha_id'): (
             participantes: l.read<int>('participantes'),
             pagos: l.read<int>('pagos'),
+            ultimo: l.read<int?>('ultimo'),
           ),
       },
     );

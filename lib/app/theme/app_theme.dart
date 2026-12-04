@@ -179,6 +179,15 @@ abstract final class AppTheme {
           textStyle: rotulo,
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          minimumSize: minimo,
+          textStyle: rotulo,
+          side: BorderSide(color: scheme.outline, width: AppSizes.borda),
+          selectedBackgroundColor: scheme.primaryContainer,
+          selectedForegroundColor: scheme.onPrimaryContainer,
+        ),
+      ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(minimumSize: minimo),
       ),

@@ -3,6 +3,7 @@ import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dar
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/situacao_pagamento.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 
 /// Um período no histórico do participante (RF-27).
 final class PeriodoDoHistorico extends Equatable {
@@ -25,7 +26,10 @@ final class PeriodoDoHistorico extends Equatable {
 /// Histórico do participante, do período mais recente ao mais antigo.
 final class HistoricoParticipante extends Equatable {
   /// Cria o histórico.
-  const new(this.participante, this.periodos);
+  const new(this.vaquinha, this.participante, this.periodos);
+
+  /// Vaquinha da pessoa.
+  final Vaquinha vaquinha;
 
   /// De quem.
   final Participante participante;
@@ -34,5 +38,5 @@ final class HistoricoParticipante extends Equatable {
   final List<PeriodoDoHistorico> periodos;
 
   @override
-  List<Object?> get props => [participante, periodos];
+  List<Object?> get props => [vaquinha, participante, periodos];
 }

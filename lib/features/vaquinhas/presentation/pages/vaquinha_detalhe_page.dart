@@ -1,8 +1,35 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
-import 'package:vaquinha_facil/shared/ui/pagina_provisoria.dart';
+import 'dart:async';
 
-/// Relatório da semana de uma vaquinha. Provisória até a fase 3.
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vaquinha_facil/app/di.dart';
+import 'package:vaquinha_facil/app/rotas.dart';
+import 'package:vaquinha_facil/app/theme/app_tokens.dart';
+import 'package:vaquinha_facil/core/errors/failure.dart';
+import 'package:vaquinha_facil/core/errors/result.dart';
+import 'package:vaquinha_facil/core/text/ordenacao.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/entities/relatorio_periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/reabrir_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/presentation/cubit/vaquinha_detalhe_cubit.dart';
+import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/escolher_novo_fim.dart';
+import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
+import 'package:vaquinha_facil/shared/estado/carga.dart';
+import 'package:vaquinha_facil/shared/ui/aviso_card.dart';
+import 'package:vaquinha_facil/shared/ui/barra_acao_inferior.dart';
+import 'package:vaquinha_facil/shared/ui/barra_periodo.dart';
+import 'package:vaquinha_facil/shared/ui/barra_superior.dart';
+import 'package:vaquinha_facil/shared/ui/confirmacao_dialog.dart';
+import 'package:vaquinha_facil/shared/ui/estado_carga.dart';
+import 'package:vaquinha_facil/shared/ui/estado_vazio.dart';
+import 'package:vaquinha_facil/shared/ui/falhas.dart';
+import 'package:vaquinha_facil/shared/ui/participante_tile.dart';
+import 'package:vaquinha_facil/shared/ui/resumo_periodo_card.dart';
+import 'package:vaquinha_facil/shared/ui/secao_cabecalho.dart';
+import 'package:vaquinha_facil/shared/ui/textos_periodo.dart';
+
+/// Relatório da semana de uma vaquinha (RF-12, RF-28 a RF-30, Design 5.4).
 class VaquinhaDetalhePage extends StatelessWidget {
   /// Cria a tela da [vaquinhaId] na [semana] dada, ou na atual.
   const new({required this.vaquinhaId, super.key, this.semana});
@@ -15,9 +42,241 @@ class VaquinhaDetalhePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PaginaProvisoria(
-      titulo: AppLocalizations.of(context).vaquinhaDetalheTitulo,
-      parametros: {'vaquinhaId': vaquinhaId, 'semana': semana},
+    return BlocProvider(
+      create: (_) => VaquinhaDetalheCubit(
+        getIt(),
+        getIt(),
+        getIt(),
+        vaquinhaId: vaquinhaId,
+        numero: semana,
+      )..iniciar(),
+      child: _DetalheView(semana: semana),
+    );
+  }
+}
+
+class _DetalheView extends StatefulWidget {
+  const new({required this.semana});
+
+  final int? semana;
+
+  @override
+  State<_DetalheView> createState() => _DetalheViewState();
+}
+
+class _DetalheViewState extends State<_DetalheView> {
+  late final AppLifecycleListener _ciclo;
+
+  @override
+  void initState() {
+    super.initState();
+    _ciclo = AppLifecycleListener(
+      onResume: () => context.read<VaquinhaDetalheCubit>().iniciar(),
+    );
+  }
+
+  @override
+  void didUpdateWidget(_DetalheView antigo) {
+    super.didUpdateWidget(antigo);
+    // A semana vive no parâmetro da rota (SDD 7.1).
+    context.read<VaquinhaDetalheCubit>().irPara(widget.semana);
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
+  VaquinhaDetalheCubit get _cubit => context.read<VaquinhaDetalheCubit>();
+
+  void _irPara(int numero, int atual) => context.goNamed(
+    Rotas.vaquinhaDetalhe,
+    pathParameters: {ParametrosRota.vaquinhaId: _cubit.vaquinhaId},
+    queryParameters: numero == atual
+        ? const {}
+        : {ParametrosRota.semana: '$numero'},
+  );
+
+  Future<void> _adicionar() async {
+    final textos = AppLocalizations.of(context);
+    final r = await _cubit.verificarAdicao();
+    if (!mounted) return;
+    switch (r) {
+      case Sucesso():
+        unawaited(
+          context.pushNamed(
+            Rotas.participanteNovo,
+            pathParameters: {ParametrosRota.vaquinhaId: _cubit.vaquinhaId},
+          ),
+        );
+      case Falha(failure: LimiteAtingido(:final limite)):
+        final mudar = await confirmar(
+          context,
+          titulo: textos.limiteAtingido(limite),
+          rotuloConfirmar: textos.mudarLimite,
+          rotuloCancelar: textos.entendi,
+        );
+        if (mudar && mounted) {
+          unawaited(
+            context.pushNamed(
+              Rotas.vaquinhaEditar,
+              pathParameters: {ParametrosRota.vaquinhaId: _cubit.vaquinhaId},
+            ),
+          );
+        }
+      case Falha(:final failure):
+        await mostrarFalha(context, failure);
+    }
+  }
+
+  Future<void> _reabrir([NovoFim novoFim = const ManterFim()]) async {
+    final textos = AppLocalizations.of(context);
+    final r = await _cubit.reabrir(novoFim);
+    if (!mounted) return;
+    switch (r) {
+      case Sucesso():
+        mostrarAviso(context, textos.vaquinhaReaberta);
+      case Falha(failure: Validacao(:final erros))
+          when erros.any(
+            (e) => e.codigo == FormularioVaquinha.fimObrigatorioAoReabrir,
+          ):
+        final hoje = erros.first.dataMinima!;
+        final novo = await escolherNovoFim(context, hoje);
+        if (novo != null) await _reabrir(novo);
+      case Falha(:final failure):
+        await mostrarFalha(context, failure);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = AppLocalizations.of(context);
+    return BlocBuilder<VaquinhaDetalheCubit, VaquinhaDetalheState>(
+      builder: (context, s) {
+        final r = s.relatorio;
+        return TelaBase(
+          titulo: r?.vaquinha.titulo ?? textos.vaquinhaDetalheTitulo,
+          acoes: [
+            if (r != null)
+              TextButton.icon(
+                onPressed: () => context.pushNamed(
+                  Rotas.vaquinhaEditar,
+                  pathParameters: {
+                    ParametrosRota.vaquinhaId: _cubit.vaquinhaId,
+                  },
+                ),
+                icon: const Icon(Icons.edit_rounded),
+                label: Text(textos.editar),
+              ),
+          ],
+          rodape: r == null
+              ? null
+              : r.encerrada
+              ? BarraAcaoInferior(
+                  rotulo: textos.reabrirVaquinha,
+                  icone: Icons.lock_open_rounded,
+                  onPressed: _reabrir,
+                )
+              : BarraAcaoInferior(
+                  rotulo: textos.adicionarParticipante,
+                  icone: Icons.person_add_rounded,
+                  onPressed: _adicionar,
+                ),
+          corpo: EstadoCarga(
+            carga: r != null && s.carga == Carga.erro ? Carga.pronto : s.carga,
+            onTentarDeNovo: _cubit.iniciar,
+            conteudo: (_) => _conteudo(context, r!),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _conteudo(BuildContext context, RelatorioPeriodo r) {
+    final textos = AppLocalizations.of(context);
+    final v = r.vaquinha;
+    final fim = v.fimEfetivo;
+    final periodoTexto = textoDoPeriodo(textos, v, r.periodo);
+    final pagaram = [...r.pagaram]
+      ..sort((a, b) {
+        final d = b.pagamento!.dataPagamento.compareTo(
+          a.pagamento!.dataPagamento,
+        );
+        return d != 0
+            ? d
+            : compararNomes(a.participante.nome, b.participante.nome);
+      });
+    final ninguem = r.resumo.total == 0;
+
+    void historico(LinhaRelatorio l) => context.pushNamed(
+      Rotas.participanteHistorico,
+      pathParameters: {
+        ParametrosRota.vaquinhaId: v.id,
+        ParametrosRota.participanteId: l.participante.id,
+      },
+    );
+
+    return ListView(
+      children: [
+        if (r.encerrada && fim != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: AvisoCard(
+              texto: textos.vaquinhaEncerradaAviso(fim.ddMmAaaa),
+              tipo: TipoAviso.atencao,
+              icone: Icons.lock_rounded,
+            ),
+          ),
+        BarraPeriodo(
+          vaquinha: v,
+          periodo: r.periodo,
+          numeroAtual: r.numeroAtual,
+          comecaDepois: r.comecaDepois,
+          onIrPara: (n) => _irPara(n, r.numeroAtual),
+        ),
+        if (ninguem)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: EstadoVazio(
+              icone: Icons.group_add_rounded,
+              titulo: textos.semParticipantesTitulo,
+              texto: textos.semParticipantesTexto,
+            ),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: ResumoPeriodoCard(resumo: r.resumo),
+          ),
+          if (r.faltam.isNotEmpty) ...[
+            SecaoCabecalho(
+              titulo: textos.secaoComContagem(
+                textos.faltaPagar,
+                r.faltam.length,
+              ),
+            ),
+            for (final l in r.faltam)
+              ParticipanteTile(
+                linha: l,
+                periodoTexto: periodoTexto,
+                onTapNome: () => historico(l),
+              ),
+          ],
+          if (pagaram.isNotEmpty) ...[
+            SecaoCabecalho(
+              titulo: textos.secaoComContagem(textos.jaPagaram, pagaram.length),
+            ),
+            for (final l in pagaram)
+              ParticipanteTile(
+                linha: l,
+                periodoTexto: periodoTexto,
+                onTapNome: () => historico(l),
+              ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ],
     );
   }
 }

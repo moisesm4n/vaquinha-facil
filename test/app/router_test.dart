@@ -14,6 +14,8 @@ import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_detalhe_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_form_page.dart';
 
+import '../helpers/di_falso.dart';
+
 Future<GoRouter> abrir(
   WidgetTester tester,
   String local, {
@@ -33,6 +35,8 @@ T pagina<T extends Widget>(WidgetTester tester) =>
     tester.widget<T>(find.byType(T));
 
 void main() {
+  setUp(configurarComFakes);
+
   group('caminhos do SDD 7.1', () {
     testWidgets('/ abre o Início', (tester) async {
       await abrir(tester, '/');
