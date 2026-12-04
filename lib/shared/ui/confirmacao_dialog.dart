@@ -100,3 +100,25 @@ Future<bool> confirmar(
   );
   return resposta ?? false;
 }
+
+/// Diálogo de aviso com um só botão, "Entendi" (Design 6, regras de negócio).
+Future<void> avisar(BuildContext context, {required String texto}) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.all(AppSpacing.md),
+      content: Text(texto),
+      actions: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(AppLocalizations.of(context).entendi),
+          ),
+        ),
+      ],
+    ),
+  );
+}

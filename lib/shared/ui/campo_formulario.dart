@@ -87,7 +87,7 @@ class CampoFormulario extends StatelessWidget {
               helperText: ajuda,
               error: erro == null
                   ? null
-                  : _MensagemErro(erro!, textos.campoErro(erro!)),
+                  : MensagemErroCampo(erro!, textos.campoErro(erro!)),
             ),
           ),
         ),
@@ -96,10 +96,15 @@ class CampoFormulario extends StatelessWidget {
   }
 }
 
-class _MensagemErro extends StatelessWidget {
-  const new(this.texto, this.leitura);
+/// Frase de erro abaixo de um campo: ícone, texto e leitura "Erro: …".
+class MensagemErroCampo extends StatelessWidget {
+  /// Cria a mensagem com o [texto] visível e a [leitura] do TalkBack.
+  const new(this.texto, this.leitura, {super.key});
 
+  /// Frase de correção.
   final String texto;
+
+  /// O que o TalkBack lê.
   final String leitura;
 
   @override

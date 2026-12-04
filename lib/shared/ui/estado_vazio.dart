@@ -22,7 +22,7 @@ class EstadoVazio extends StatelessWidget {
   /// Título de 26 sp.
   final String titulo;
 
-  /// Frase que diz o próximo passo.
+  /// Frase que diz o próximo passo; vazia, não aparece.
   final String texto;
 
   /// Texto do botão principal.
@@ -54,12 +54,14 @@ class EstadoVazio extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              texto,
-              style: tema.textTheme.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
+            if (texto.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                texto,
+                style: tema.textTheme.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
+            ],
             if (rotuloAcao != null) ...[
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
