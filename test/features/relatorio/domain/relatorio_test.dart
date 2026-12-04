@@ -266,22 +266,25 @@ void main() {
         ],
       );
       final lista = (await observarTodas()().first).valorOuNulo!;
+      // A Oferta tem pagamento registrado: foi usada por último (Design 5.2).
       expect(lista.ativas.map((r) => r.vaquinha.titulo), [
+        'Oferta da igreja',
         'Água',
         'Natal',
-        'Oferta da igreja',
       ]);
+      expect(lista.ativas.first.ultimaAtividade, DateTime.utc(2026, 11, 2, 12));
+      expect(lista.ativas[1].ultimaAtividade, DateTime.utc(2026, 11, 1, 12));
       expect(lista.encerradas.map((r) => r.vaquinha.titulo), [
         'Arraiá',
         'Bolão',
       ]);
-      final oferta = lista.ativas.last;
+      final oferta = lista.ativas.first;
       expect(oferta.pagos, 1);
       expect(oferta.participantes, 3);
       expect(oferta.faltam, 2);
       expect(oferta.periodo.numero, 5);
-      expect(lista.ativas[1].comecaDepois, isTrue);
-      expect(lista.ativas.first.participantes, 0);
+      expect(lista.ativas.last.comecaDepois, isTrue);
+      expect(lista.ativas[1].participantes, 0);
     });
 
     test('atualiza quando uma vaquinha nova é criada', () async {

@@ -7,7 +7,14 @@ import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 typedef LinhaDoPeriodo = ({Participante participante, Pagamento? pagamento});
 
 /// Totais de um período, para o cartão do Início (RF-05).
-typedef ContagemPeriodo = ({int participantes, int pagos});
+///
+/// `ultimoPagamento` é o registro mais recente da vaquinha, de qualquer
+/// período: ordena o Início pela vaquinha usada por último (Design 5.2).
+typedef ContagemPeriodo = ({
+  int participantes,
+  int pagos,
+  DateTime? ultimoPagamento,
+});
 
 /// Acesso aos pagamentos guardados (SDD 6.2 e 6.3).
 abstract interface class PagamentoRepository {

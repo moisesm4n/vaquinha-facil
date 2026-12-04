@@ -38,9 +38,10 @@ extension SwitchMap<T> on Stream<T> {
         externa?.resume();
         interna?.resume();
       },
+      // Cancela os dois na hora: timers do stream externo não sobram.
       onCancel: () async {
-        await interna?.cancel();
-        await externa?.cancel();
+        final pendentes = [interna?.cancel(), externa?.cancel()];
+        await Future.wait(pendentes.nonNulls);
       },
     );
     return controller.stream;

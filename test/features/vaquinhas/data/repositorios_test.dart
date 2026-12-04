@@ -236,8 +236,11 @@ void main() {
         'v2': Periodo(1, d(2026, 11, 1), null),
         'v3': Periodo(1, d(2026, 11, 1), null),
       }).first;
-      expect(contagens['v1'], (participantes: 1, pagos: 0));
-      expect(contagens['v2'], (participantes: 1, pagos: 1));
+      expect(contagens['v1']?.participantes, 1);
+      expect(contagens['v1']?.pagos, 0);
+      expect(contagens['v1']?.ultimoPagamento, isNull);
+      expect(contagens['v2']?.pagos, 1);
+      expect(contagens['v2']?.ultimoPagamento, pagamentoDeTeste().registradoEm);
       expect(contagens.containsKey('v3'), isFalse);
       expect(await pagamentos.watchContagens({}).first, isEmpty);
     });
