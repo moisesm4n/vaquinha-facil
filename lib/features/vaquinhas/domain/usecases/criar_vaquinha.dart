@@ -17,23 +17,25 @@ final class CriarVaquinha {
   final GeradorId _ids;
 
   /// Valida o [formulario] e grava a vaquinha nova.
-  Future<Result<Vaquinha>> call(FormularioVaquinha formulario) async {
-    final hoje = CalendarDate.hoje(_clock);
-    final erros = formulario.validarCampos(inicio: hoje, fimMinimo: hoje);
-    if (erros.isNotEmpty) return Falha(Validacao(erros));
+  Future<Result<Vaquinha>> call(FormularioVaquinha formulario) {
+    return protegido(() async {
+      final hoje = CalendarDate.hoje(_clock);
+      final erros = formulario.validarCampos(inicio: hoje, fimMinimo: hoje);
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
 
-    final vaquinha = Vaquinha(
-      id: _ids.novo(),
-      titulo: formulario.tituloLimpo,
-      dataRecorrencia: formulario.dataRecorrencia,
-      dataFinalizacao: formulario.dataFinalizacao,
-      limiteParticipantes: formulario.limiteParticipantes,
-      valorContribuicao: formulario.valorContribuicao,
-      chavePix: formulario.chavePixLimpa,
-      dataCriacao: hoje,
-      criadaEm: _clock.now().toUtc(),
-    );
-    await _repositorio.salvar(vaquinha);
-    return Sucesso(vaquinha);
+      final vaquinha = Vaquinha(
+        id: _ids.novo(),
+        titulo: formulario.tituloLimpo,
+        dataRecorrencia: formulario.dataRecorrencia,
+        dataFinalizacao: formulario.dataFinalizacao,
+        limiteParticipantes: formulario.limiteParticipantes,
+        valorContribuicao: formulario.valorContribuicao,
+        chavePix: formulario.chavePixLimpa,
+        dataCriacao: hoje,
+        criadaEm: _clock.now().toUtc(),
+      );
+      await _repositorio.salvar(vaquinha);
+      return Sucesso(vaquinha);
+    });
   }
 }

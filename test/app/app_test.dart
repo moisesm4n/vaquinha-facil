@@ -81,7 +81,7 @@ void main() {
       expect(getIt<GerarMensagemCobranca>(), isA<GerarMensagemCobranca>());
       expect(getIt<MontarFilaCobranca>(), isA<MontarFilaCobranca>());
       expect(
-        (await getIt<ObterPreferencias>()()).tamanhoTexto,
+        (await getIt<ObterPreferencias>()()).valorOuNulo!.tamanhoTexto,
         TamanhoTexto.normal,
       );
       await getIt<SalvarPreferencias>()(onboardingVisto: true);

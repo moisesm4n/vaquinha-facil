@@ -10,11 +10,13 @@ final class ExcluirVaquinha {
   final VaquinhaRepository _repositorio;
 
   /// Apaga a vaquinha [id].
-  Future<Result<void>> call(String id) async {
-    if (await _repositorio.porId(id) == null) {
-      return const Falha(NaoEncontrado());
-    }
-    await _repositorio.excluir(id);
-    return const Sucesso(null);
+  Future<Result<void>> call(String id) {
+    return protegido(() async {
+      if (await _repositorio.porId(id) == null) {
+        return const Falha(NaoEncontrado());
+      }
+      await _repositorio.excluir(id);
+      return const Sucesso(null);
+    });
   }
 }

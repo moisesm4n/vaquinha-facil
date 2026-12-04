@@ -14,13 +14,15 @@ final class EncerrarVaquinha {
   final Clock _clock;
 
   /// Encerra a vaquinha [id]; se já está, devolve [VaquinhaEncerrada].
-  Future<Result<Vaquinha>> call(String id) async {
-    final atual = await _repositorio.porId(id);
-    if (atual == null) return const Falha(NaoEncontrado());
-    final hoje = CalendarDate.hoje(_clock);
-    if (atual.encerradaEmDia(hoje)) return const Falha(VaquinhaEncerrada());
-    final encerrada = atual.copyWith(encerradaEm: () => hoje);
-    await _repositorio.salvar(encerrada);
-    return Sucesso(encerrada);
+  Future<Result<Vaquinha>> call(String id) {
+    return protegido(() async {
+      final atual = await _repositorio.porId(id);
+      if (atual == null) return const Falha(NaoEncontrado());
+      final hoje = CalendarDate.hoje(_clock);
+      if (atual.encerradaEmDia(hoje)) return const Falha(VaquinhaEncerrada());
+      final encerrada = atual.copyWith(encerradaEm: () => hoje);
+      await _repositorio.salvar(encerrada);
+      return Sucesso(encerrada);
+    });
   }
 }

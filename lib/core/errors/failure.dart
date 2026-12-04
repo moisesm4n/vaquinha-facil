@@ -67,6 +67,12 @@ final class VaquinhaEncerrada extends Failure {
   const new();
 }
 
+/// A vaquinha não está encerrada, então não há o que reabrir (RN-14).
+final class VaquinhaNaoEncerrada extends Failure {
+  /// Cria a falha.
+  const new();
+}
+
 /// A data de recorrência não pode mudar porque há pagamentos (RN-05).
 final class RecorrenciaBloqueada extends Failure {
   /// Cria a falha.

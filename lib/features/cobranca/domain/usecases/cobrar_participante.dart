@@ -11,16 +11,15 @@ final class CobrarParticipante {
   final CobrancaGateway _gateway;
 
   /// Envia a mensagem do período [numero] e diz por qual canal saiu.
-  Future<Result<CanalCobranca>> call(
-    String participanteId, {
-    int? numero,
-  }) async {
-    final mensagem = await _gerarMensagem(participanteId, numero: numero);
-    switch (mensagem) {
-      case Falha(:final failure):
-        return Falha(failure);
-      case Sucesso(valor: (:final participante, :final texto)):
-        return Sucesso(await _gateway.enviar(participante.telefone, texto));
-    }
+  Future<Result<CanalCobranca>> call(String participanteId, {int? numero}) {
+    return protegido(() async {
+      final mensagem = await _gerarMensagem(participanteId, numero: numero);
+      switch (mensagem) {
+        case Falha(:final failure):
+          return Falha(failure);
+        case Sucesso(valor: (:final participante, :final texto)):
+          return Sucesso(await _gateway.enviar(participante.telefone, texto));
+      }
+    });
   }
 }

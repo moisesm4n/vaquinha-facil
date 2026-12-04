@@ -34,49 +34,51 @@ final class RegistrarPagamento {
     String participanteId,
     int numeroPeriodo,
     FormularioPagamento formulario,
-  ) async {
-    final participante = await _participantes.porId(participanteId);
-    if (participante == null) return const Falha(NaoEncontrado());
-    final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
-    if (vaquinha == null) return const Falha(NaoEncontrado());
+  ) {
+    return protegido(() async {
+      final participante = await _participantes.porId(participanteId);
+      if (participante == null) return const Falha(NaoEncontrado());
+      final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
+      if (vaquinha == null) return const Falha(NaoEncontrado());
 
-    final hoje = CalendarDate.hoje(_clock);
-    final calendario = CalendarioVaquinha(vaquinha);
-    final erros = formulario.validar(hoje);
-    if (numeroPeriodo < 1 || numeroPeriodo > calendario.numeroAtual(hoje)) {
-      erros.add(
-        const ErroCampo(
-          FormularioPagamento.campoPeriodo,
-          FormularioPagamento.periodoFuturo,
+      final hoje = CalendarDate.hoje(_clock);
+      final calendario = CalendarioVaquinha(vaquinha);
+      final erros = formulario.validar(hoje);
+      if (numeroPeriodo < 1 || numeroPeriodo > calendario.numeroAtual(hoje)) {
+        erros.add(
+          const ErroCampo(
+            FormularioPagamento.campoPeriodo,
+            FormularioPagamento.periodoFuturo,
+          ),
+        );
+      } else if (!participante.participaDo(calendario.periodo(numeroPeriodo))) {
+        erros.add(
+          const ErroCampo(
+            FormularioPagamento.campoPeriodo,
+            FormularioPagamento.foraDoPeriodo,
+          ),
+        );
+      }
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
+
+      final existente = await _pagamentos.doPeriodo(
+        participanteId,
+        numeroPeriodo,
+      );
+      if (existente != null) return Falha(PagamentoJaExiste(existente.id));
+
+      return await _pagamentos.inserir(
+        Pagamento(
+          id: _ids.novo(),
+          participanteId: participanteId,
+          numeroPeriodo: numeroPeriodo,
+          dataPagamento: formulario.dataPagamento,
+          valor: formulario.valor,
+          forma: formulario.forma,
+          observacao: formulario.observacaoLimpa,
+          registradoEm: _clock.now().toUtc(),
         ),
       );
-    } else if (!participante.participaDo(calendario.periodo(numeroPeriodo))) {
-      erros.add(
-        const ErroCampo(
-          FormularioPagamento.campoPeriodo,
-          FormularioPagamento.foraDoPeriodo,
-        ),
-      );
-    }
-    if (erros.isNotEmpty) return Falha(Validacao(erros));
-
-    final existente = await _pagamentos.doPeriodo(
-      participanteId,
-      numeroPeriodo,
-    );
-    if (existente != null) return Falha(PagamentoJaExiste(existente.id));
-
-    return await _pagamentos.inserir(
-      Pagamento(
-        id: _ids.novo(),
-        participanteId: participanteId,
-        numeroPeriodo: numeroPeriodo,
-        dataPagamento: formulario.dataPagamento,
-        valor: formulario.valor,
-        forma: formulario.forma,
-        observacao: formulario.observacaoLimpa,
-        registradoEm: _clock.now().toUtc(),
-      ),
-    );
+    });
   }
 }

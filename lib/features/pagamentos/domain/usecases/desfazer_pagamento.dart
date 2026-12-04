@@ -10,11 +10,13 @@ final class DesfazerPagamento {
   final PagamentoRepository _pagamentos;
 
   /// Apaga o pagamento [id].
-  Future<Result<void>> call(String id) async {
-    if (await _pagamentos.porId(id) == null) {
-      return const Falha(NaoEncontrado());
-    }
-    await _pagamentos.remover(id);
-    return const Sucesso(null);
+  Future<Result<void>> call(String id) {
+    return protegido(() async {
+      if (await _pagamentos.porId(id) == null) {
+        return const Falha(NaoEncontrado());
+      }
+      await _pagamentos.remover(id);
+      return const Sucesso(null);
+    });
   }
 }

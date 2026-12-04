@@ -12,14 +12,16 @@ final class CompartilharRelatorio {
   final CompartilhamentoGateway _gateway;
 
   /// Abre o compartilhamento com o relatório do período [numero].
-  Future<Result<void>> call(String vaquinhaId, {int? numero}) async {
-    final relatorio = await _relatorio(vaquinhaId, numero: numero).first;
-    switch (relatorio) {
-      case Falha(:final failure):
-        return Falha(failure);
-      case Sucesso(:final valor):
-        await _gateway.texto(textoDoRelatorio(valor));
-        return const Sucesso(null);
-    }
+  Future<Result<void>> call(String vaquinhaId, {int? numero}) {
+    return protegido(() async {
+      final relatorio = await _relatorio(vaquinhaId, numero: numero).first;
+      switch (relatorio) {
+        case Falha(:final failure):
+          return Falha(failure);
+        case Sucesso(:final valor):
+          await _gateway.texto(textoDoRelatorio(valor));
+          return const Sucesso(null);
+      }
+    });
   }
 }

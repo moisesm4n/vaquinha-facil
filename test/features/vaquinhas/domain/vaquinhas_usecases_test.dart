@@ -275,6 +275,7 @@ void main() {
       final nova = await reabrir()('v1', novoFim: TrocarFim(d(2027, 2, 1)));
       expect(nova.valorOuNulo!.dataFinalizacao, d(2027, 2, 1));
 
+      banco.semear(v: [vaquinhaDeTeste(finalizacao: d(2026, 11, 30))]);
       final removida = await reabrir()('v1', novoFim: const RemoverFim());
       expect(removida.valorOuNulo!.dataFinalizacao, isNull);
     });
@@ -299,6 +300,13 @@ void main() {
 
     test('vaquinha inexistente', () async {
       expect((await reabrir()('x')).falhaOuNula, isA<NaoEncontrado>());
+    });
+
+    test('vaquinha que não está encerrada não é reaberta', () async {
+      banco.semear(v: [vaquinhaDeTeste(finalizacao: d(2027, 1, 30))]);
+      final r = await reabrir()('v1', novoFim: const RemoverFim());
+      expect(r.falhaOuNula, isA<VaquinhaNaoEncerrada>());
+      expect(banco.vaquinhas['v1']!.dataFinalizacao, d(2027, 1, 30));
     });
   });
 

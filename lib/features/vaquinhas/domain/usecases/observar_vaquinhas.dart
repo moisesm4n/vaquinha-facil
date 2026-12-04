@@ -1,5 +1,7 @@
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/calendar/clock.dart';
+import 'package:vaquinha_facil/core/calendar/dias.dart';
+import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/stream/switch_map.dart';
 import 'package:vaquinha_facil/core/text/ordenacao.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
@@ -18,9 +20,17 @@ final class ObservarVaquinhas {
   final Clock _clock;
 
   /// Ativas em ordem alfabética; encerradas da mais recente à mais antiga.
-  Stream<ListaDeVaquinhas> call() {
+  ///
+  /// Recalcula na virada do dia; erros viram `ErroInesperado` (SDD 10.1).
+  Stream<Result<ListaDeVaquinhas>> call() {
+    return observarDias(_clock)
+        .switchMap(_observar)
+        .map<Result<ListaDeVaquinhas>>(Sucesso.new)
+        .protegido();
+  }
+
+  Stream<ListaDeVaquinhas> _observar(CalendarDate hoje) {
     return _vaquinhas.watchTodas().switchMap((lista) {
-      final hoje = CalendarDate.hoje(_clock);
       final periodos = <String, Periodo>{
         for (final v in lista) v.id: CalendarioVaquinha(v).periodoAtual(hoje),
       };

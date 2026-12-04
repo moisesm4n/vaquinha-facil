@@ -33,7 +33,7 @@ void main() {
     await SalvarPreferencias(repo)(onboardingVisto: true);
     await SalvarPreferencias(repo)();
     expect(repo.gravacoes, 2);
-    final p = await ObterPreferencias(repo)();
+    final p = (await ObterPreferencias(repo)()).valorOuNulo!;
     expect(p.tamanhoTexto, TamanhoTexto.grande);
     expect(p.onboardingVisto, isTrue);
   });

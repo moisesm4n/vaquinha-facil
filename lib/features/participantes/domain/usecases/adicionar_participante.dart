@@ -26,37 +26,41 @@ final class AdicionarParticipante {
     String vaquinhaId,
     FormularioParticipante formulario, {
     bool confirmarDuplicado = false,
-  }) async {
-    final vaquinha = await _vaquinhas.porId(vaquinhaId);
-    if (vaquinha == null) return const Falha(NaoEncontrado());
-    final hoje = CalendarDate.hoje(_clock);
-    if (vaquinha.encerradaEmDia(hoje)) return const Falha(VaquinhaEncerrada());
+  }) {
+    return protegido(() async {
+      final vaquinha = await _vaquinhas.porId(vaquinhaId);
+      if (vaquinha == null) return const Falha(NaoEncontrado());
+      final hoje = CalendarDate.hoje(_clock);
+      if (vaquinha.encerradaEmDia(hoje)) {
+        return const Falha(VaquinhaEncerrada());
+      }
 
-    final (:telefone, :erros) = formulario.validar();
-    if (erros.isNotEmpty) return Falha(Validacao(erros));
+      final (:telefone, :erros) = formulario.validar();
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
 
-    final limite = vaquinha.limiteParticipantes;
-    if (limite != null &&
-        await _participantes.contarAtivos(vaquinhaId) >= limite) {
-      return Falha(LimiteAtingido(limite));
-    }
+      final limite = vaquinha.limiteParticipantes;
+      if (limite != null &&
+          await _participantes.contarAtivos(vaquinhaId) >= limite) {
+        return Falha(LimiteAtingido(limite));
+      }
 
-    if (!confirmarDuplicado) {
-      final outro = await _participantes.ativoComTelefone(
-        vaquinhaId,
-        telefone!,
+      if (!confirmarDuplicado) {
+        final outro = await _participantes.ativoComTelefone(
+          vaquinhaId,
+          telefone!,
+        );
+        if (outro != null) return Falha(TelefoneDuplicado(outro.nome));
+      }
+
+      final participante = Participante(
+        id: _ids.novo(),
+        vaquinhaId: vaquinhaId,
+        nome: formulario.nomeLimpo,
+        telefone: telefone!,
+        entradaEm: hoje,
       );
-      if (outro != null) return Falha(TelefoneDuplicado(outro.nome));
-    }
-
-    final participante = Participante(
-      id: _ids.novo(),
-      vaquinhaId: vaquinhaId,
-      nome: formulario.nomeLimpo,
-      telefone: telefone!,
-      entradaEm: hoje,
-    );
-    await _participantes.salvar(participante);
-    return Sucesso(participante);
+      await _participantes.salvar(participante);
+      return Sucesso(participante);
+    });
   }
 }

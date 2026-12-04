@@ -34,6 +34,8 @@ final class RemoverFim extends NovoFim {
 }
 
 /// Reabre a vaquinha (RN-14): limpa o encerramento e, se preciso, o fim.
+///
+/// Vaquinha que não está encerrada devolve [VaquinhaNaoEncerrada].
 final class ReabrirVaquinha {
   /// Cria o caso de uso.
   const new(this._repositorio, this._clock);
@@ -45,44 +47,49 @@ final class ReabrirVaquinha {
   Future<Result<Vaquinha>> call(
     String id, {
     NovoFim novoFim = const ManterFim(),
-  }) async {
-    final atual = await _repositorio.porId(id);
-    if (atual == null) return const Falha(NaoEncontrado());
-    final hoje = CalendarDate.hoje(_clock);
+  }) {
+    return protegido(() async {
+      final atual = await _repositorio.porId(id);
+      if (atual == null) return const Falha(NaoEncontrado());
+      final hoje = CalendarDate.hoje(_clock);
+      if (!atual.encerradaEmDia(hoje)) {
+        return const Falha(VaquinhaNaoEncerrada());
+      }
 
-    final fim = switch (novoFim) {
-      ManterFim() => atual.dataFinalizacao,
-      TrocarFim(:final data) => data,
-      RemoverFim() => null,
-    };
-    if (fim != null && fim.isBefore(hoje)) {
-      final codigo = novoFim is ManterFim
-          ? FormularioVaquinha.fimObrigatorioAoReabrir
-          : FormularioVaquinha.fimNoPassado;
-      return Falha(
-        Validacao.um(
-          FormularioVaquinha.campoFinalizacao,
-          codigo,
-          dataMinima: hoje,
-        ),
-      );
-    }
-    final minimo = await inicioDaUltimaSemanaPaga(_repositorio, atual);
-    if (fim != null && minimo != null && fim.isBefore(minimo)) {
-      return Falha(
-        Validacao.um(
-          FormularioVaquinha.campoFinalizacao,
-          FormularioVaquinha.fimAntesDeSemanaPaga,
-          dataMinima: minimo,
-        ),
-      );
-    }
+      final fim = switch (novoFim) {
+        ManterFim() => atual.dataFinalizacao,
+        TrocarFim(:final data) => data,
+        RemoverFim() => null,
+      };
+      if (fim != null && fim.isBefore(hoje)) {
+        final codigo = novoFim is ManterFim
+            ? FormularioVaquinha.fimObrigatorioAoReabrir
+            : FormularioVaquinha.fimNoPassado;
+        return Falha(
+          Validacao.um(
+            FormularioVaquinha.campoFinalizacao,
+            codigo,
+            dataMinima: hoje,
+          ),
+        );
+      }
+      final minimo = await inicioDaUltimaSemanaPaga(_repositorio, atual);
+      if (fim != null && minimo != null && fim.isBefore(minimo)) {
+        return Falha(
+          Validacao.um(
+            FormularioVaquinha.campoFinalizacao,
+            FormularioVaquinha.fimAntesDeSemanaPaga,
+            dataMinima: minimo,
+          ),
+        );
+      }
 
-    final reaberta = atual.copyWith(
-      encerradaEm: () => null,
-      dataFinalizacao: () => fim,
-    );
-    await _repositorio.salvar(reaberta);
-    return Sucesso(reaberta);
+      final reaberta = atual.copyWith(
+        encerradaEm: () => null,
+        dataFinalizacao: () => fim,
+      );
+      await _repositorio.salvar(reaberta);
+      return Sucesso(reaberta);
+    });
   }
 }

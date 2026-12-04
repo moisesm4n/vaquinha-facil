@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:vaquinha_facil/core/errors/failure.dart';
 
 /// Resultado de um caso de uso: [Sucesso] com o valor ou [Falha].
@@ -33,4 +35,26 @@ final class Falha<T> extends Result<T> {
 
   /// Motivo.
   final Failure failure;
+}
+
+/// Roda [operacao] e converte qualquer exceção em [ErroInesperado].
+///
+/// Erros do banco ou dado corrompido nunca escapam do [Result] (SDD 10.1).
+Future<Result<T>> protegido<T>(Future<Result<T>> Function() operacao) async {
+  try {
+    return await operacao();
+  } on Object catch (erro, stack) {
+    return Falha(ErroInesperado(erro, stack));
+  }
+}
+
+/// Converte os erros de um stream de [Result] em [ErroInesperado].
+extension ProtegerStream<T> on Stream<Result<T>> {
+  /// Emite `Falha(ErroInesperado)` no lugar de cada erro e segue ouvindo.
+  Stream<Result<T>> protegido() => transform(
+    StreamTransformer.fromHandlers(
+      handleError: (erro, stack, sink) =>
+          sink.add(Falha(ErroInesperado(erro, stack))),
+    ),
+  );
 }

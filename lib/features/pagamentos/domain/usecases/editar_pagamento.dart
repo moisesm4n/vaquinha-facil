@@ -15,26 +15,25 @@ final class EditarPagamento {
   final Clock _clock;
 
   /// Aplica o [formulario] ao pagamento [id]; o período não muda.
-  Future<Result<Pagamento>> call(
-    String id,
-    FormularioPagamento formulario,
-  ) async {
-    final atual = await _pagamentos.porId(id);
-    if (atual == null) return const Falha(NaoEncontrado());
-    final erros = formulario.validar(CalendarDate.hoje(_clock));
-    if (erros.isNotEmpty) return Falha(Validacao(erros));
+  Future<Result<Pagamento>> call(String id, FormularioPagamento formulario) {
+    return protegido(() async {
+      final atual = await _pagamentos.porId(id);
+      if (atual == null) return const Falha(NaoEncontrado());
+      final erros = formulario.validar(CalendarDate.hoje(_clock));
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
 
-    final editado = Pagamento(
-      id: atual.id,
-      participanteId: atual.participanteId,
-      numeroPeriodo: atual.numeroPeriodo,
-      dataPagamento: formulario.dataPagamento,
-      valor: formulario.valor,
-      forma: formulario.forma,
-      observacao: formulario.observacaoLimpa,
-      registradoEm: atual.registradoEm,
-    );
-    await _pagamentos.atualizar(editado);
-    return Sucesso(editado);
+      final editado = Pagamento(
+        id: atual.id,
+        participanteId: atual.participanteId,
+        numeroPeriodo: atual.numeroPeriodo,
+        dataPagamento: formulario.dataPagamento,
+        valor: formulario.valor,
+        forma: formulario.forma,
+        observacao: formulario.observacaoLimpa,
+        registradoEm: atual.registradoEm,
+      );
+      await _pagamentos.atualizar(editado);
+      return Sucesso(editado);
+    });
   }
 }

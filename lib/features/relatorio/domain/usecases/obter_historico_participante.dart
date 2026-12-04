@@ -25,28 +25,30 @@ final class ObterHistoricoParticipante {
   final Clock _clock;
 
   /// Períodos do participante [participanteId] até o atual.
-  Future<Result<HistoricoParticipante>> call(String participanteId) async {
-    final participante = await _participantes.porId(participanteId);
-    if (participante == null) return const Falha(NaoEncontrado());
-    final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
-    if (vaquinha == null) return const Falha(NaoEncontrado());
+  Future<Result<HistoricoParticipante>> call(String participanteId) {
+    return protegido(() async {
+      final participante = await _participantes.porId(participanteId);
+      if (participante == null) return const Falha(NaoEncontrado());
+      final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
+      if (vaquinha == null) return const Falha(NaoEncontrado());
 
-    final hoje = CalendarDate.hoje(_clock);
-    final calendario = CalendarioVaquinha(vaquinha);
-    final pagamentos = {
-      for (final p in await _pagamentos.doParticipante(participanteId))
-        p.numeroPeriodo: p,
-    };
-    final periodos = [
-      for (var n = calendario.numeroAtual(hoje); n >= 1; n--)
-        if (calendario.periodo(n) case final periodo
-            when participante.participaDo(periodo))
-          PeriodoDoHistorico(
-            periodo,
-            situacaoNoPeriodo(periodo, pagamentos[n], hoje),
-            pagamentos[n],
-          ),
-    ];
-    return Sucesso(HistoricoParticipante(participante, periodos));
+      final hoje = CalendarDate.hoje(_clock);
+      final calendario = CalendarioVaquinha(vaquinha);
+      final pagamentos = {
+        for (final p in await _pagamentos.doParticipante(participanteId))
+          p.numeroPeriodo: p,
+      };
+      final periodos = [
+        for (var n = calendario.numeroAtual(hoje); n >= 1; n--)
+          if (calendario.periodo(n) case final periodo
+              when participante.participaDo(periodo))
+            PeriodoDoHistorico(
+              periodo,
+              situacaoNoPeriodo(periodo, pagamentos[n], hoje),
+              pagamentos[n],
+            ),
+      ];
+      return Sucesso(HistoricoParticipante(participante, periodos));
+    });
   }
 }

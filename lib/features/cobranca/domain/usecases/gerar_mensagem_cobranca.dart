@@ -23,25 +23,24 @@ final class GerarMensagemCobranca {
   /// Mensagem do participante [participanteId] no período [numero].
   ///
   /// Número nulo ou que não existe usa o período atual.
-  Future<Result<MensagemPronta>> call(
-    String participanteId, {
-    int? numero,
-  }) async {
-    final participante = await _participantes.porId(participanteId);
-    if (participante == null) return const Falha(NaoEncontrado());
-    final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
-    if (vaquinha == null) return const Falha(NaoEncontrado());
+  Future<Result<MensagemPronta>> call(String participanteId, {int? numero}) {
+    return protegido(() async {
+      final participante = await _participantes.porId(participanteId);
+      if (participante == null) return const Falha(NaoEncontrado());
+      final vaquinha = await _vaquinhas.porId(participante.vaquinhaId);
+      if (vaquinha == null) return const Falha(NaoEncontrado());
 
-    final calendario = CalendarioVaquinha(vaquinha);
-    final hoje = CalendarDate.hoje(_clock);
-    final periodo = calendario.periodo(calendario.numeroValido(numero, hoje));
-    return Sucesso((
-      participante: participante,
-      texto: MensagemCobranca.gerar(
-        vaquinha: vaquinha,
+      final calendario = CalendarioVaquinha(vaquinha);
+      final hoje = CalendarDate.hoje(_clock);
+      final periodo = calendario.periodo(calendario.numeroValido(numero, hoje));
+      return Sucesso((
         participante: participante,
-        periodo: periodo,
-      ),
-    ));
+        texto: MensagemCobranca.gerar(
+          vaquinha: vaquinha,
+          participante: participante,
+          periodo: periodo,
+        ),
+      ));
+    });
   }
 }

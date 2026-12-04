@@ -13,12 +13,14 @@ final class RemoverParticipante {
   final Clock _clock;
 
   /// Marca a saída do participante [id] hoje; já removido não muda.
-  Future<Result<void>> call(String id) async {
-    final atual = await _participantes.porId(id);
-    if (atual == null) return const Falha(NaoEncontrado());
-    if (atual.ativo) {
-      await _participantes.marcarSaida(id, CalendarDate.hoje(_clock));
-    }
-    return const Sucesso(null);
+  Future<Result<void>> call(String id) {
+    return protegido(() async {
+      final atual = await _participantes.porId(id);
+      if (atual == null) return const Falha(NaoEncontrado());
+      if (atual.ativo) {
+        await _participantes.marcarSaida(id, CalendarDate.hoje(_clock));
+      }
+      return const Sucesso(null);
+    });
   }
 }

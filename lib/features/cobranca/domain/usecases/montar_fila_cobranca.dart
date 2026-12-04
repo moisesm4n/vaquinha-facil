@@ -10,16 +10,15 @@ final class MontarFilaCobranca {
   final ObservarRelatorioPeriodo _relatorio;
 
   /// Quem falta no período [numero], em ordem alfabética.
-  Future<Result<List<Participante>>> call(
-    String vaquinhaId, {
-    int? numero,
-  }) async {
-    final relatorio = await _relatorio(vaquinhaId, numero: numero).first;
-    return switch (relatorio) {
-      Falha(:final failure) => Falha(failure),
-      Sucesso(:final valor) => Sucesso([
-        for (final l in valor.faltam) l.participante,
-      ]),
-    };
+  Future<Result<List<Participante>>> call(String vaquinhaId, {int? numero}) {
+    return protegido(() async {
+      final relatorio = await _relatorio(vaquinhaId, numero: numero).first;
+      return switch (relatorio) {
+        Falha(:final failure) => Falha(failure),
+        Sucesso(:final valor) => Sucesso([
+          for (final l in valor.faltam) l.participante,
+        ]),
+      };
+    });
   }
 }

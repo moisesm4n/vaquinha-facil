@@ -32,7 +32,7 @@ void main() {
     final ids = IdsSequenciais();
     final vaquinhas = VaquinhaRepositoryImpl(VaquinhaDao(db));
     final participantes = ParticipanteRepositoryImpl(ParticipanteDao(db));
-    final pagamentos = PagamentoRepositoryImpl(db, PagamentoDao(db));
+    final pagamentos = PagamentoRepositoryImpl(PagamentoDao(db));
 
     final v = (await CriarVaquinha(vaquinhas, clock, ids)(
       FormularioVaquinha(
@@ -58,7 +58,7 @@ void main() {
     final relatorio = ObservarRelatorioPeriodo(vaquinhas, pagamentos, clock);
     final inicio = ObservarVaquinhas(vaquinhas, pagamentos, clock);
     final pagos = relatorio(v.id).map((r) => r.valorOuNulo!.resumo.pagos);
-    final cartao = inicio().map((l) => l.ativas.single.pagos);
+    final cartao = inicio().map((l) => l.valorOuNulo!.ativas.single.pagos);
     final esperado = expectLater(pagos, emitsInOrder([0, 1, 0]));
     final esperadoCartao = expectLater(cartao, emitsInOrder([0, 1, 0]));
     await Future<void>.delayed(Duration.zero);

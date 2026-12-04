@@ -15,61 +15,60 @@ final class EditarVaquinha {
   final ParticipanteRepository _participantes;
 
   /// Aplica o [formulario] à vaquinha [id].
-  Future<Result<Vaquinha>> call(
-    String id,
-    FormularioVaquinha formulario,
-  ) async {
-    final atual = await _vaquinhas.porId(id);
-    if (atual == null) return const Falha(NaoEncontrado());
+  Future<Result<Vaquinha>> call(String id, FormularioVaquinha formulario) {
+    return protegido(() async {
+      final atual = await _vaquinhas.porId(id);
+      if (atual == null) return const Falha(NaoEncontrado());
 
-    final recorrenciaMudou =
-        formulario.dataRecorrencia != atual.dataRecorrencia;
-    if (recorrenciaMudou && await _vaquinhas.temPagamentos(id)) {
-      return const Falha(RecorrenciaBloqueada());
-    }
+      final recorrenciaMudou =
+          formulario.dataRecorrencia != atual.dataRecorrencia;
+      if (recorrenciaMudou && await _vaquinhas.temPagamentos(id)) {
+        return const Falha(RecorrenciaBloqueada());
+      }
 
-    final erros = formulario.validarCampos(inicio: atual.dataCriacao);
+      final erros = formulario.validarCampos(inicio: atual.dataCriacao);
 
-    final limite = formulario.limiteParticipantes;
-    if (limite != null &&
-        !erros.any((e) => e.campo == FormularioVaquinha.campoLimite)) {
-      final ativos = await _participantes.contarAtivos(id);
-      if (limite < ativos) {
+      final limite = formulario.limiteParticipantes;
+      if (limite != null &&
+          !erros.any((e) => e.campo == FormularioVaquinha.campoLimite)) {
+        final ativos = await _participantes.contarAtivos(id);
+        if (limite < ativos) {
+          erros.add(
+            ErroCampo(
+              FormularioVaquinha.campoLimite,
+              FormularioVaquinha.limiteAbaixoDosAtivos,
+              numero: ativos,
+            ),
+          );
+        }
+      }
+
+      final fim = formulario.dataFinalizacao;
+      final minimo = await inicioDaUltimaSemanaPaga(_vaquinhas, atual);
+      if (fim != null &&
+          minimo != null &&
+          fim.isBefore(minimo) &&
+          !erros.any((e) => e.campo == FormularioVaquinha.campoFinalizacao)) {
         erros.add(
           ErroCampo(
-            FormularioVaquinha.campoLimite,
-            FormularioVaquinha.limiteAbaixoDosAtivos,
-            numero: ativos,
+            FormularioVaquinha.campoFinalizacao,
+            FormularioVaquinha.fimAntesDeSemanaPaga,
+            dataMinima: minimo,
           ),
         );
       }
-    }
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
 
-    final fim = formulario.dataFinalizacao;
-    final minimo = await inicioDaUltimaSemanaPaga(_vaquinhas, atual);
-    if (fim != null &&
-        minimo != null &&
-        fim.isBefore(minimo) &&
-        !erros.any((e) => e.campo == FormularioVaquinha.campoFinalizacao)) {
-      erros.add(
-        ErroCampo(
-          FormularioVaquinha.campoFinalizacao,
-          FormularioVaquinha.fimAntesDeSemanaPaga,
-          dataMinima: minimo,
-        ),
+      final editada = atual.copyWith(
+        titulo: formulario.tituloLimpo,
+        dataRecorrencia: () => formulario.dataRecorrencia,
+        dataFinalizacao: () => formulario.dataFinalizacao,
+        limiteParticipantes: () => formulario.limiteParticipantes,
+        valorContribuicao: () => formulario.valorContribuicao,
+        chavePix: () => formulario.chavePixLimpa,
       );
-    }
-    if (erros.isNotEmpty) return Falha(Validacao(erros));
-
-    final editada = atual.copyWith(
-      titulo: formulario.tituloLimpo,
-      dataRecorrencia: () => formulario.dataRecorrencia,
-      dataFinalizacao: () => formulario.dataFinalizacao,
-      limiteParticipantes: () => formulario.limiteParticipantes,
-      valorContribuicao: () => formulario.valorContribuicao,
-      chavePix: () => formulario.chavePixLimpa,
-    );
-    await _vaquinhas.salvar(editada);
-    return Sucesso(editada);
+      await _vaquinhas.salvar(editada);
+      return Sucesso(editada);
+    });
   }
 }

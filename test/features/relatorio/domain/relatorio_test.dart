@@ -265,7 +265,7 @@ void main() {
           ),
         ],
       );
-      final lista = await observarTodas()().first;
+      final lista = (await observarTodas()().first).valorOuNulo!;
       expect(lista.ativas.map((r) => r.vaquinha.titulo), [
         'Água',
         'Natal',
@@ -285,7 +285,9 @@ void main() {
     });
 
     test('atualiza quando uma vaquinha nova é criada', () async {
-      final titulos = observarTodas()().map((l) => l.ativas.length);
+      final titulos = observarTodas()().map(
+        (l) => l.valorOuNulo!.ativas.length,
+      );
       final esperado = expectLater(titulos, emitsInOrder([1, 2]));
       await Future<void>.delayed(Duration.zero);
       await banco.vaquinhaRepo.salvar(vaquinhaDeTeste(id: 'v9'));
