@@ -534,6 +534,7 @@
   "semWhatsApp": "O WhatsApp não foi encontrado. Escolha outro app para enviar a mensagem.",
   "erroCobrar": "Não foi possível abrir a cobrança. Tente de novo.",
   "erroGravarPagamento": "Não foi possível salvar o pagamento.",
+  "erroDesfazerPagamento": "Não foi possível desfazer o pagamento.",
   "erroDataFutura": "Escolha hoje ou um dia que já passou",
   "erroObservacaoLonga": "Use no máximo 140 letras",
   "erroPeriodoFuturo": "Esta semana ainda não começou",

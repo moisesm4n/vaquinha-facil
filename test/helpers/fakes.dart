@@ -230,7 +230,7 @@ final class ParticipanteRepositoryFalso implements ParticipanteRepository {
   }
 }
 
-final class PagamentoRepositoryFalso implements PagamentoRepository {
+class PagamentoRepositoryFalso implements PagamentoRepository {
   new(this._b);
 
   final BancoFalso _b;

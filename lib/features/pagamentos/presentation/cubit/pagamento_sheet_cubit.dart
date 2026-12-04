@@ -13,6 +13,15 @@ import 'package:vaquinha_facil/features/pagamentos/domain/usecases/obter_pagamen
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/registrar_pagamento.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
 
+/// Gravação que a folha tentou por último.
+enum OperacaoFolha {
+  /// Registrar ou salvar a alteração.
+  salvar,
+
+  /// Desfazer o pagamento.
+  desfazer,
+}
+
 /// Estado da folha de pagamento (SDD 7.2).
 final class PagamentoSheetState extends Equatable {
   /// Cria o estado.
@@ -25,7 +34,7 @@ final class PagamentoSheetState extends Equatable {
     this.observacao = '',
     this.erros = const [],
     this.salvando = false,
-    this.erroGravacao = false,
+    this.falhou,
   });
 
   /// Código do valor que não é um valor em reais.
@@ -55,8 +64,11 @@ final class PagamentoSheetState extends Equatable {
   /// Gravando agora; evita toque duplo.
   final bool salvando;
 
+  /// Gravação que falhou por último; a folha oferece repeti-la.
+  final OperacaoFolha? falhou;
+
   /// A última gravação falhou; a folha mostra "Tentar de novo".
-  final bool erroGravacao;
+  bool get erroGravacao => falhou != null;
 
   /// Já há pagamento: a folha edita em vez de registrar (RN-08).
   bool get edicao => dados?.pagamento != null;
@@ -75,7 +87,7 @@ final class PagamentoSheetState extends Equatable {
     String? observacao,
     List<ErroCampo>? erros,
     bool? salvando,
-    bool? erroGravacao,
+    OperacaoFolha? Function()? falhou,
   }) => PagamentoSheetState(
     carga: carga ?? this.carga,
     dados: dados ?? this.dados,
@@ -85,7 +97,7 @@ final class PagamentoSheetState extends Equatable {
     observacao: observacao ?? this.observacao,
     erros: erros ?? this.erros,
     salvando: salvando ?? this.salvando,
-    erroGravacao: erroGravacao ?? this.erroGravacao,
+    falhou: falhou == null ? this.falhou : falhou(),
   );
 
   @override
@@ -98,7 +110,7 @@ final class PagamentoSheetState extends Equatable {
     observacao,
     erros,
     salvando,
-    erroGravacao,
+    falhou,
   ];
 }
 
@@ -208,12 +220,12 @@ class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
       observacao: state.observacao,
     );
 
-    emit(state.copyWith(salvando: true, erros: const [], erroGravacao: false));
+    emit(state.copyWith(salvando: true, erros: const [], falhou: () => null));
     final nome = dados.participante.nome;
     final existente = dados.pagamento;
     if (existente != null) {
       final r = await _editar(existente.id, formulario);
-      return _tratar(r, (_) => PagamentoAlterado(nome));
+      return _tratar(r, OperacaoFolha.salvar, (_) => PagamentoAlterado(nome));
     }
     final r = await _registrar(participanteId, numeroPeriodo, formulario);
     if (r case Falha(failure: PagamentoJaExiste())) {
@@ -221,7 +233,11 @@ class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
       await carregar();
       return null;
     }
-    return _tratar(r, (g) => PagamentoRegistrado(nome, g.id));
+    return _tratar(
+      r,
+      OperacaoFolha.salvar,
+      (g) => PagamentoRegistrado(nome, g.id),
+    );
   }
 
   /// Apaga o pagamento em edição, já confirmado pela pessoa (RF-24).
@@ -229,13 +245,18 @@ class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
     final dados = state.dados;
     final existente = dados?.pagamento;
     if (dados == null || existente == null || state.salvando) return null;
-    emit(state.copyWith(salvando: true, erroGravacao: false));
+    emit(state.copyWith(salvando: true, falhou: () => null));
     final r = await _desfazer(existente.id);
-    return _tratar(r, (_) => PagamentoDesfeito(dados.participante.nome));
+    return _tratar(
+      r,
+      OperacaoFolha.desfazer,
+      (_) => PagamentoDesfeito(dados.participante.nome),
+    );
   }
 
   ResultadoPagamento? _tratar<T>(
     Result<T> r,
+    OperacaoFolha operacao,
     ResultadoPagamento Function(T valor) fim,
   ) {
     if (isClosed) return null;
@@ -246,7 +267,7 @@ class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
       case Falha(failure: Validacao(:final erros)):
         emit(state.copyWith(salvando: false, erros: erros));
       case Falha():
-        emit(state.copyWith(salvando: false, erroGravacao: true));
+        emit(state.copyWith(salvando: false, falhou: () => operacao));
     }
     return null;
   }

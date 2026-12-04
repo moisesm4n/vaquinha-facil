@@ -30,6 +30,19 @@ final class _VaquinhasQueFalham extends VaquinhaRepositoryFalso {
   }
 }
 
+/// Falha ao apagar, para simular erro no desfazer.
+final class _PagamentosQueNaoApagam extends PagamentoRepositoryFalso {
+  new(super._b);
+
+  bool falhar = true;
+
+  @override
+  Future<void> remover(String id) {
+    if (falhar) throw StateError('disco cheio');
+    return super.remover(id);
+  }
+}
+
 void main() {
   late BancoFalso banco;
   // Semanas a partir de 23/11/2026; hoje (02/12) está no período 2.
@@ -203,8 +216,43 @@ void main() {
     c.dia(d(2026, 12, 1));
     expect(await c.confirmar(), isNull);
     expect(c.state.erroGravacao, isTrue);
+    expect(c.state.falhou, OperacaoFolha.salvar);
     expect(c.state.salvando, isFalse);
     expect(c.state.data, d(2026, 12, 1));
+    await c.close();
+  });
+
+  test('falha ao desfazer guarda a operação para repetir', () async {
+    banco.semear(g: [pagamentoDeTeste(numero: 2)]);
+    final pagamentos = _PagamentosQueNaoApagam(banco);
+    final c = PagamentoSheetCubit(
+      ObterPagamentoDoPeriodo(
+        banco.vaquinhaRepo,
+        banco.participanteRepo,
+        pagamentos,
+        relogio(),
+      ),
+      RegistrarPagamento(
+        banco.vaquinhaRepo,
+        banco.participanteRepo,
+        pagamentos,
+        relogio(),
+        IdsSequenciais(),
+      ),
+      EditarPagamento(pagamentos, relogio()),
+      DesfazerPagamento(pagamentos),
+      participanteId: 'p1',
+      numeroPeriodo: 2,
+    );
+    await c.carregar();
+    expect(await c.desfazer(), isNull);
+    expect(c.state.falhou, OperacaoFolha.desfazer);
+    expect(banco.pagamentos, hasLength(1));
+
+    pagamentos.falhar = false;
+    expect(await c.desfazer(), isA<PagamentoDesfeito>());
+    expect(c.state.falhou, isNull);
+    expect(banco.pagamentos, isEmpty);
     await c.close();
   });
 

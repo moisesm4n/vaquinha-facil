@@ -104,6 +104,7 @@ class _Formulario extends StatefulWidget {
 class _FormularioState extends State<_Formulario> {
   late final _valor = TextEditingController(text: widget.s.valor);
   late final _observacao = TextEditingController(text: widget.s.observacao);
+  final _detalhes = ExpansibleController();
 
   @override
   void didUpdateWidget(_Formulario antigo) {
@@ -113,12 +114,21 @@ class _FormularioState extends State<_Formulario> {
       _valor.text = widget.s.valor;
       _observacao.text = widget.s.observacao;
     }
+    // Erro no valor ou na observação não pode ficar escondido no bloco fechado.
+    if (_erroNosDetalhes(widget.s) && !_erroNosDetalhes(antigo.s)) {
+      _detalhes.expand();
+    }
   }
+
+  static bool _erroNosDetalhes(PagamentoSheetState s) =>
+      s.erroDe(FormularioPagamento.campoValor) != null ||
+      s.erroDe(FormularioPagamento.campoObservacao) != null;
 
   @override
   void dispose() {
     _valor.dispose();
     _observacao.dispose();
+    _detalhes.dispose();
     super.dispose();
   }
 
@@ -147,6 +157,11 @@ class _FormularioState extends State<_Formulario> {
       destrutivo: true,
     );
     if (!ok || !mounted) return;
+    await _repetirDesfazer();
+  }
+
+  /// Desfaz sem perguntar de novo: a pessoa já confirmou antes.
+  Future<void> _repetirDesfazer() async {
     final r = await _cubit.desfazer();
     if (r != null && mounted) Navigator.of(context).pop(r);
   }
@@ -199,12 +214,18 @@ class _FormularioState extends State<_Formulario> {
           ),
           if (erroPeriodo != null)
             AvisoCard(texto: erroPeriodo, tipo: TipoAviso.erro),
-          if (s.erroGravacao)
+          if (s.falhou case final operacao?)
             AvisoCard(
-              texto: textos.erroGravarPagamento,
+              texto: switch (operacao) {
+                OperacaoFolha.salvar => textos.erroGravarPagamento,
+                OperacaoFolha.desfazer => textos.erroDesfazerPagamento,
+              },
               tipo: TipoAviso.erro,
               rotuloAcao: textos.tentarDeNovo,
-              onAcao: _confirmar,
+              onAcao: switch (operacao) {
+                OperacaoFolha.salvar => _confirmar,
+                OperacaoFolha.desfazer => _repetirDesfazer,
+              },
             ),
           Text(textos.dataDoPagamento, style: tema.textTheme.labelMedium),
           SeletorDataPagamento(
@@ -217,6 +238,7 @@ class _FormularioState extends State<_Formulario> {
           Theme(
             data: tema.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              controller: _detalhes,
               initiallyExpanded: temDetalhes,
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),

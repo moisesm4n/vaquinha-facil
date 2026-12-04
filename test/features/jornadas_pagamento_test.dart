@@ -152,6 +152,19 @@ void main() {
       },
     );
 
+    testWidgets('erro nos detalhes reabre o bloco recolhido', (tester) async {
+      await abrir(tester, '/vaquinhas/v1');
+      await tocar(tester, botaoDe('Maria Souza', 'Marcar como pago'));
+      await tocar(tester, texto('Mais detalhes (opcional)'));
+      await tester.enterText(find.byType(TextField).first, 'dez reais');
+      await tocar(tester, texto('Mais detalhes (opcional)'));
+      expect(find.byType(TextField), findsNothing);
+      await tocar(tester, texto('Confirmar pagamento'));
+      expect(banco.pagamentos, isEmpty);
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.text('Digite um valor como 10,00'), findsOneWidget);
+    });
+
     testWidgets('"Ver pagamento" edita e "Desfazer pagamento" confirma antes', (
       tester,
     ) async {
@@ -200,7 +213,7 @@ void main() {
     },
   );
 
-  testWidgets('semana que ainda não começou não oferece "Marcar como pago"', (
+  testWidgets('semana que ainda não começou não oferece marcar nem cobrar', (
     tester,
   ) async {
     banco.semear(
@@ -210,7 +223,7 @@ void main() {
     await abrir(tester, '/vaquinhas/v2');
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Marcar como pago'), findsNothing);
-    expect(find.text('Cobrar'), findsOneWidget);
+    expect(find.text('Cobrar'), findsNothing);
   });
 
   group('HU-08 Cobrar participante', () {
@@ -288,6 +301,17 @@ void main() {
       await abrir(tester, '/vaquinhas/v1/participantes/p2');
       await tocar(tester, texto('Cobrar'));
       expect(whatsapp.enviados.single.$2, contains('de 30/11 a 06/12'));
+    });
+
+    testWidgets('com a semana atual paga, o histórico não tem "Cobrar"', (
+      tester,
+    ) async {
+      banco.semear(
+        g: [pagamentoDeTeste(id: 'g9', participanteId: 'p2', numero: 2)],
+      );
+      await abrir(tester, '/vaquinhas/v1/participantes/p2');
+      expect(find.text('Ver pagamento'), findsOneWidget);
+      expect(find.text('Cobrar'), findsNothing);
     });
   });
 }

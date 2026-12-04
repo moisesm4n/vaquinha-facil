@@ -94,6 +94,9 @@ class _Historico extends StatelessWidget {
     final cubit = context.read<HistoricoCubit>();
     final p = h.participante;
     final saida = p.saidaEm;
+    // Cobra só quem deve a semana atual, a primeira da lista (RF-32).
+    final atualPendente = h.periodos.firstOrNull?.pagamento == null;
+    final podeCobrar = saida == null && h.periodos.isNotEmpty && atualPendente;
 
     Future<void> pagamento(int numero) async {
       final r = await abrirPagamento(
@@ -125,7 +128,7 @@ class _Historico extends StatelessWidget {
         ),
         if (saida != null)
           Text(textos.saiuEm(saida.ddMmAaaa), style: tema.textTheme.bodyLarge),
-        if (saida == null) ...[
+        if (podeCobrar) ...[
           const SizedBox(height: AppSpacing.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
