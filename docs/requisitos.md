@@ -105,7 +105,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 
 | ID    | Requisito                                                                                           | Prioridade |
 |-------|-----------------------------------------------------------------------------------------------------|------------|
-| RF-13 | Adicionar participante à vaquinha com nome (2 a 60 caracteres) e telefone, ambos obrigatórios.      | Essencial  |
+| RF-13 | Adicionar participante à vaquinha com nome (2 a 60 caracteres) e telefone, ambos obrigatórios, e data de entrada opcional: hoje por padrão, ou um dia anterior (não antes do início da vaquinha), para vaquinhas que já estavam em andamento. | Essencial  |
 | RF-14 | Aplicar máscara e validar telefone brasileiro: DDD + 8 ou 9 dígitos, com ou sem +55.                | Essencial  |
 | RF-15 | Importar nome e telefone de um contato da agenda do aparelho.                                       | Desejável  |
 | RF-16 | Impedir novo participante quando o limite da vaquinha for atingido, explicando o motivo.            | Essencial  |
@@ -227,6 +227,8 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 2.  Dado que digitei um telefone com menos de 10 dígitos, quando salvo, então vejo "Telefone incompleto. Inclua o DDD."
 
 3.  Dado que a vaquinha tem limite 20 e 20 participantes ativos, quando toco em "Adicionar participante", então vejo "Esta vaquinha já tem 20 participantes, o limite máximo" e o formulário não abre.
+
+4.  Dado que a vaquinha semanal começou em 02/11/2026 e hoje é 02/12/2026, quando adiciono "Maria Souza" com "Participa desde" 02/11/2026, então ela aparece nas semanas desde 02/11 e posso marcar os pagamentos dessas semanas.
 
 ### HU-04 Registrar pagamento (RF-21, RF-22, RF-24)
 
