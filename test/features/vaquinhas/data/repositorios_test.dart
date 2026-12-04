@@ -28,7 +28,7 @@ void main() {
     db = bancoEmMemoria();
     vaquinhas = VaquinhaRepositoryImpl(VaquinhaDao(db));
     participantes = ParticipanteRepositoryImpl(ParticipanteDao(db));
-    pagamentos = PagamentoRepositoryImpl(db, PagamentoDao(db));
+    pagamentos = PagamentoRepositoryImpl(PagamentoDao(db));
   });
   tearDown(() => db.close());
 
@@ -221,6 +221,25 @@ void main() {
       final unico = Periodo(1, d(2026, 11, 1), null);
       final todos = await pagamentos.watchRelatorio('v1', unico).first;
       expect(todos, hasLength(3));
+    });
+
+    test('contagens agregadas de várias vaquinhas numa consulta', () async {
+      await semear();
+      await vaquinhas.salvar(vaquinhaDeTeste(id: 'v2', titulo: 'Rateio'));
+      await participantes.salvar(
+        participanteDeTeste(id: 'p9', vaquinhaId: 'v2', fone: '11900000000'),
+      );
+      await vaquinhas.salvar(vaquinhaDeTeste(id: 'v3', titulo: 'Vazia'));
+      await pagamentos.inserir(pagamentoDeTeste(participanteId: 'p9'));
+      final contagens = await pagamentos.watchContagens({
+        'v1': Periodo(2, d(2026, 11, 9), d(2026, 11, 15)),
+        'v2': Periodo(1, d(2026, 11, 1), null),
+        'v3': Periodo(1, d(2026, 11, 1), null),
+      }).first;
+      expect(contagens['v1'], (participantes: 1, pagos: 0));
+      expect(contagens['v2'], (participantes: 1, pagos: 1));
+      expect(contagens.containsKey('v3'), isFalse);
+      expect(await pagamentos.watchContagens({}).first, isEmpty);
     });
 
     test('contagens por vaquinha reagem a pagamentos novos', () async {

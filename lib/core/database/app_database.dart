@@ -29,17 +29,4 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
-
-  /// Stream que recarrega [carregar] a cada mudança nas [tabelas].
-  ///
-  /// Serve às leituras que juntam várias consultas, como as contagens.
-  Stream<T> observar<T>(
-    Set<ResultSetImplementation<dynamic, dynamic>> tabelas,
-    Future<T> Function() carregar,
-  ) async* {
-    yield await carregar();
-    await for (final _ in tableUpdates(TableUpdateQuery.onAllTables(tabelas))) {
-      yield await carregar();
-    }
-  }
 }

@@ -132,8 +132,8 @@ final class BancoFalso {
       .where((g) => participantes[g.participanteId]?.vaquinhaId == id);
 }
 
-final class VaquinhaRepositoryFalso implements VaquinhaRepository {
-  new(this._b);
+class VaquinhaRepositoryFalso implements VaquinhaRepository {
+  new(BancoFalso banco) : _b = banco;
 
   final BancoFalso _b;
 

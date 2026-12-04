@@ -57,13 +57,46 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     String? fim,
   ) => _relatorio(vaquinhaId, numero, inicio, fim).watch().map(_linhas);
 
-  /// Relatório do período, lido uma vez.
-  Future<List<LinhaDoPeriodoRow>> relatorio(
-    String vaquinhaId,
-    int numero,
-    String inicio,
-    String? fim,
-  ) async => _linhas(await _relatorio(vaquinhaId, numero, inicio, fim).get());
+  /// Participantes e pagos do período de cada vaquinha, numa só consulta.
+  ///
+  /// Mesmo filtro da consulta do relatório (SDD 6.2), agrupado por vaquinha
+  /// para o Início (RF-05, RNF-13). Vaquinha sem participantes não aparece.
+  Stream<Map<String, ({int participantes, int pagos})>> watchContagens(
+    List<({String vaquinhaId, int numero, String inicio, String? fim})>
+    periodos,
+  ) {
+    if (periodos.isEmpty) return Stream.value(const {});
+    final valores = List.filled(periodos.length, '(?, ?, ?, ?)').join(', ');
+    return customSelect(
+      'WITH periodo(vaquinha_id, numero, inicio, fim) AS (VALUES $valores) '
+      'SELECT p.vaquinha_id AS vaquinha_id, COUNT(p.id) AS participantes, '
+      'COUNT(g.id) AS pagos '
+      'FROM participantes p '
+      'JOIN periodo ON periodo.vaquinha_id = p.vaquinha_id '
+      'LEFT JOIN pagamentos g '
+      'ON g.participante_id = p.id AND g.numero_periodo = periodo.numero '
+      'WHERE (periodo.fim IS NULL OR p.entrada_em <= periodo.fim) '
+      'AND (p.saida_em IS NULL OR p.saida_em >= periodo.inicio) '
+      'GROUP BY p.vaquinha_id',
+      variables: [
+        for (final p in periodos) ...[
+          Variable.withString(p.vaquinhaId),
+          Variable.withInt(p.numero),
+          Variable.withString(p.inicio),
+          Variable<String>(p.fim),
+        ],
+      ],
+      readsFrom: {participantes, pagamentos},
+    ).watch().map(
+      (linhas) => {
+        for (final l in linhas)
+          l.read<String>('vaquinha_id'): (
+            participantes: l.read<int>('participantes'),
+            pagos: l.read<int>('pagos'),
+          ),
+      },
+    );
+  }
 
   /// Pagamentos de um participante.
   Future<List<PagamentoRow>> doParticipante(String participanteId) =>

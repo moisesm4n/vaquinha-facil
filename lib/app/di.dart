@@ -64,7 +64,7 @@ Future<void> configurarDependencias({
       () => ParticipanteRepositoryImpl(ParticipanteDao(getIt())),
     )
     ..registerLazySingleton<PagamentoRepository>(
-      () => PagamentoRepositoryImpl(getIt(), PagamentoDao(getIt())),
+      () => PagamentoRepositoryImpl(PagamentoDao(getIt())),
     );
   _registrarCasosDeUso();
 }

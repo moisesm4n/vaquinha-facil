@@ -1,4 +1,7 @@
-import 'package:vaquinha_facil/core/database/app_database.dart';
+// Única forma de ler o erro do SQLite vindo do isolate do banco.
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/pagamentos/data/datasources/pagamento_dao.dart';
@@ -10,9 +13,8 @@ import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 /// [PagamentoRepository] sobre o Drift.
 final class PagamentoRepositoryImpl implements PagamentoRepository {
   /// Cria o repositório.
-  const new(this._db, this._dao);
+  const new(this._dao);
 
-  final AppDatabase _db;
   final PagamentoDao _dao;
 
   List<LinhaDoPeriodo> _paraEntidades(List<LinhaDoPeriodoRow> linhas) => [
@@ -39,26 +41,15 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
   @override
   Stream<Map<String, ContagemPeriodo>> watchContagens(
     Map<String, Periodo> periodos,
-  ) {
-    return _db.observar({_db.participantes, _db.pagamentos}, () async {
-      final contagens = <String, ContagemPeriodo>{};
-      for (final MapEntry(key: id, value: periodo) in periodos.entries) {
-        final linhas = _paraEntidades(
-          await _dao.relatorio(
-            id,
-            periodo.numero,
-            periodo.inicio.toIso(),
-            periodo.fim?.toIso(),
-          ),
-        ).where((l) => l.participante.participaDo(periodo));
-        contagens[id] = (
-          participantes: linhas.length,
-          pagos: linhas.where((l) => l.pagamento != null).length,
-        );
-      }
-      return contagens;
-    });
-  }
+  ) => _dao.watchContagens([
+    for (final MapEntry(key: id, value: p) in periodos.entries)
+      (
+        vaquinhaId: id,
+        numero: p.numero,
+        inicio: p.inicio.toIso(),
+        fim: p.fim?.toIso(),
+      ),
+  ]);
 
   @override
   Future<List<Pagamento>> doParticipante(String participanteId) async => [
@@ -81,7 +72,8 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
     try {
       await _dao.inserir(pagamento.paraLinha());
       return Sucesso(pagamento);
-    } on Object {
+    } on Object catch (erro) {
+      if (!_violouUnique(erro)) rethrow;
       // Toque duplo: a UNIQUE (RN-08) recusou; devolve o que já está gravado.
       final existente = await _dao.doPeriodo(
         pagamento.participanteId,
@@ -91,6 +83,16 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
       return Falha(PagamentoJaExiste(existente.id));
     }
   }
+
+  /// Restrição UNIQUE do SQLite, vinda direto ou do isolate do banco.
+  static bool _violouUnique(Object erro) {
+    final causa = erro is DriftRemoteException ? erro.remoteCause : erro;
+    return causa is SqliteException &&
+        causa.extendedResultCode == _sqliteConstraintUnique;
+  }
+
+  /// SQLITE_CONSTRAINT_UNIQUE.
+  static const _sqliteConstraintUnique = 2067;
 
   @override
   Future<void> atualizar(Pagamento pagamento) =>

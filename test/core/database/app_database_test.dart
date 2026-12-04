@@ -102,14 +102,4 @@ void main() {
       throwsA(anything),
     );
   });
-
-  test('observar recarrega a cada mudança nas tabelas', () async {
-    final contagens = db.observar({
-      db.vaquinhas,
-    }, () async => (await db.select(db.vaquinhas).get()).length);
-    final esperado = expectLater(contagens, emitsInOrder([0, 1]));
-    await Future<void>.delayed(Duration.zero);
-    await db.into(db.vaquinhas).insert(vaquinha());
-    await esperado;
-  });
 }
