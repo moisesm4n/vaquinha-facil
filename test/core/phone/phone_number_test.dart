@@ -16,6 +16,16 @@ void main() {
       }
     });
 
+    test('tira o zero de longa distância e o código da operadora', () {
+      expect(PhoneNumber.tryParse('011 3456-7890')?.e164, '+551134567890');
+      expect(
+        PhoneNumber.tryParse('0 21 11 98765-4321')?.e164,
+        '+5511987654321',
+      );
+      expect(PhoneNumber.tryParse('0 15 21 3456-7890')?.e164, '+552134567890');
+      expect(PhoneNumber.validar('0 11 9876'), ErroTelefone.incompleto);
+    });
+
     test('aceita fixo de 8 dígitos', () {
       final p = PhoneNumber.tryParse('(21) 3456-7890')!;
       expect(p.e164, '+552134567890');

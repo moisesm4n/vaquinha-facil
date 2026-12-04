@@ -43,12 +43,14 @@ final class PhoneNumber extends Equatable {
 
   static (PhoneNumber?, ErroTelefone?) _ler(String texto) {
     var digitos = texto.replaceAll(RegExp(r'\D'), '');
-    // +55 só é removido quando sobram 10 ou 11 dígitos; "55" também é DDD.
-    if (digitos.length > 11 && digitos.startsWith('55')) {
-      digitos = digitos.substring(2);
-    }
-    if (digitos.length > 11 && digitos.startsWith('0')) {
+    if (digitos.startsWith('0')) {
+      // Nenhum DDD começa com 0: é o zero de longa distância, às vezes
+      // seguido do código da operadora (0 21 11 ...), que também sai.
       digitos = digitos.substring(1);
+      if (digitos.length > 11) digitos = digitos.substring(2);
+    } else if (digitos.length > 11 && digitos.startsWith('55')) {
+      // +55 só sai quando sobram 10 ou 11 dígitos; "55" também é DDD.
+      digitos = digitos.substring(2);
     }
     if (digitos.length < 10) return (null, ErroTelefone.incompleto);
     if (digitos.length > 11) return (null, ErroTelefone.invalido);
