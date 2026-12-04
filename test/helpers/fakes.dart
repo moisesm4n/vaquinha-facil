@@ -5,6 +5,7 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
@@ -45,6 +46,8 @@ Vaquinha vaquinhaDeTeste({
   CalendarDate? encerradaEm,
   CalendarDate? criacao,
   int? limite,
+  Money? valor,
+  String? pix,
 }) => Vaquinha(
   id: id,
   titulo: titulo,
@@ -52,6 +55,8 @@ Vaquinha vaquinhaDeTeste({
   dataFinalizacao: finalizacao,
   encerradaEm: encerradaEm,
   limiteParticipantes: limite,
+  valorContribuicao: valor,
+  chavePix: pix,
   dataCriacao: criacao ?? CalendarDate(2026, 11, 1),
   criadaEm: DateTime.utc(2026, 11, 1, 12),
 );
