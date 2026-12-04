@@ -1,16 +1,26 @@
+import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 
 /// Campos do formulário de participante (RF-13, RF-14).
 final class FormularioParticipante {
   /// Cria o formulário com o texto digitado.
-  const new({required this.nome, required this.telefone});
+  const new({required this.nome, required this.telefone, this.entradaEm});
 
   /// Campo do nome.
   static const campoNome = 'nome';
 
   /// Campo do telefone.
   static const campoTelefone = 'telefone';
+
+  /// Campo da data de entrada ("Participa desde").
+  static const campoEntrada = 'entradaEm';
+
+  /// Data de entrada depois de hoje.
+  static const entradaFutura = 'entradaFutura';
+
+  /// Data de entrada antes do início da vaquinha.
+  static const entradaAntesDoInicio = 'entradaAntesDoInicio';
 
   /// Nome vazio.
   static const vazio = 'vazio';
@@ -26,6 +36,11 @@ final class FormularioParticipante {
 
   /// Telefone como foi digitado, com ou sem máscara.
   final String telefone;
+
+  /// Desde quando a pessoa participa; nulo = hoje (RF-13, RN-10).
+  ///
+  /// Serve à vaquinha que já corria antes do app. Só vale ao adicionar.
+  final CalendarDate? entradaEm;
 
   /// Nome sem espaços nas pontas.
   String get nomeLimpo => nome.trim();

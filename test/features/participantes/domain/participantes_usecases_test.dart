@@ -102,6 +102,54 @@ void main() {
       }
     });
 
+    test('entrada anterior a hoje, para vaquinha já em andamento', () async {
+      banco.semear(v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))]);
+      final r = await adicionar()(
+        'v1',
+        FormularioParticipante(
+          nome: 'Maria',
+          telefone: '11987654321',
+          entradaEm: d(2026, 11, 2),
+        ),
+      );
+      expect(r.valorOuNulo!.entradaEm, d(2026, 11, 2));
+    });
+
+    test('entrada futura ou antes do início da vaquinha', () async {
+      // Criada em 01/11, primeira semana em 25/10: o início é 25/10.
+      banco.semear(v: [vaquinhaDeTeste(recorrencia: d(2026, 10, 25))]);
+      Future<ErroCampo> erro(CalendarDate entrada) async {
+        final r = await adicionar()(
+          'v1',
+          FormularioParticipante(
+            nome: 'Maria',
+            telefone: '11987654321',
+            entradaEm: entrada,
+          ),
+        );
+        return (r.falhaOuNula! as Validacao).erros.single;
+      }
+
+      final futura = await erro(d(2026, 12, 3));
+      expect(futura.campo, FormularioParticipante.campoEntrada);
+      expect(futura.codigo, FormularioParticipante.entradaFutura);
+      expect(futura.dataMinima, hojeDosTestes);
+
+      final antes = await erro(d(2026, 10, 24));
+      expect(antes.codigo, FormularioParticipante.entradaAntesDoInicio);
+      expect(antes.dataMinima, d(2026, 10, 25));
+
+      final ok = await adicionar()(
+        'v1',
+        FormularioParticipante(
+          nome: 'Maria',
+          telefone: '11987654321',
+          entradaEm: d(2026, 10, 25),
+        ),
+      );
+      expect(ok, isA<Sucesso<Object?>>());
+    });
+
     test('limite conta só ativos (RF-16, RN-07)', () async {
       banco.semear(
         v: [vaquinhaDeTeste(limite: 1)],
