@@ -1,0 +1,132 @@
+import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
+import 'package:vaquinha_facil/core/errors/failure.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
+
+/// Campos do formulário de vaquinha, já convertidos pela tela (RF-01 a RF-07).
+final class FormularioVaquinha {
+  /// Cria o formulário.
+  const new({
+    required this.titulo,
+    this.dataRecorrencia,
+    this.dataFinalizacao,
+    this.limiteParticipantes,
+    this.valorContribuicao,
+    this.chavePix,
+  });
+
+  /// Campo do título.
+  static const campoTitulo = 'titulo';
+
+  /// Campo da data de recorrência.
+  static const campoRecorrencia = 'dataRecorrencia';
+
+  /// Campo da data de fim.
+  static const campoFinalizacao = 'dataFinalizacao';
+
+  /// Campo do limite de participantes.
+  static const campoLimite = 'limiteParticipantes';
+
+  /// Campo do valor por pessoa.
+  static const campoValor = 'valorContribuicao';
+
+  /// Título vazio.
+  static const vazio = 'vazio';
+
+  /// Texto mais curto que o mínimo.
+  static const curto = 'curto';
+
+  /// Texto mais longo que o máximo.
+  static const longo = 'longo';
+
+  /// Número fora da faixa permitida.
+  static const foraDaFaixa = 'foraDaFaixa';
+
+  /// Valor zero.
+  static const naoPositivo = 'naoPositivo';
+
+  /// Data de fim antes do início ou da criação (RF-02).
+  static const fimAntesDoInicio = 'fimAntesDoInicio';
+
+  /// Data de fim antes de hoje.
+  static const fimNoPassado = 'fimNoPassado';
+
+  /// Data de fim antes da última semana com pagamento (RN-19).
+  static const fimAntesDeSemanaPaga = 'fimAntesDeSemanaPaga';
+
+  /// Limite menor que os participantes ativos (RN-06).
+  static const limiteAbaixoDosAtivos = 'limiteAbaixoDosAtivos';
+
+  /// Data de fim obrigatória ao reabrir com o fim já passado (RN-14).
+  static const fimObrigatorioAoReabrir = 'fimObrigatorioAoReabrir';
+
+  /// Título digitado.
+  final String titulo;
+
+  /// Início da primeira semana.
+  final CalendarDate? dataRecorrencia;
+
+  /// Último dia.
+  final CalendarDate? dataFinalizacao;
+
+  /// Limite de participantes.
+  final int? limiteParticipantes;
+
+  /// Valor por pessoa.
+  final Money? valorContribuicao;
+
+  /// Chave Pix.
+  final String? chavePix;
+
+  /// Título sem espaços nas pontas.
+  String get tituloLimpo => titulo.trim();
+
+  /// Chave Pix sem espaços; vazia vira `null`.
+  String? get chavePixLimpa {
+    final c = chavePix?.trim();
+    return c == null || c.isEmpty ? null : c;
+  }
+
+  /// Erros dos campos que não dependem do que está gravado.
+  ///
+  /// [inicio] é o dia da criação. Com [fimMinimo], o fim não pode ficar
+  /// antes dele: a criação passa hoje (SDD 5.4); a edição usa só o RN-19.
+  List<ErroCampo> validarCampos({
+    required CalendarDate inicio,
+    CalendarDate? fimMinimo,
+  }) {
+    final erros = <ErroCampo>[];
+    final t = tituloLimpo;
+    if (t.isEmpty) {
+      erros.add(const ErroCampo(campoTitulo, vazio));
+    } else if (t.length < 3) {
+      erros.add(const ErroCampo(campoTitulo, curto));
+    } else if (t.length > 60) {
+      erros.add(const ErroCampo(campoTitulo, longo));
+    }
+    final fim = dataFinalizacao;
+    if (fim != null) {
+      final recorrencia = dataRecorrencia;
+      final minimo = recorrencia == null
+          ? inicio
+          : maiorData(inicio, recorrencia);
+      if (fim.isBefore(minimo)) {
+        erros.add(
+          ErroCampo(campoFinalizacao, fimAntesDoInicio, dataMinima: minimo),
+        );
+      } else if (fimMinimo != null && fim.isBefore(fimMinimo)) {
+        erros.add(
+          ErroCampo(campoFinalizacao, fimNoPassado, dataMinima: fimMinimo),
+        );
+      }
+    }
+    final limite = limiteParticipantes;
+    if (limite != null && (limite < 1 || limite > 500)) {
+      erros.add(const ErroCampo(campoLimite, foraDaFaixa));
+    }
+    final valor = valorContribuicao;
+    if (valor != null && !valor.positivo) {
+      erros.add(const ErroCampo(campoValor, naoPositivo));
+    }
+    return erros;
+  }
+}
