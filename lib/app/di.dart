@@ -3,6 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
+import 'package:vaquinha_facil/features/cobranca/data/gateways/cobranca_gateway_impl.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/montar_fila_cobranca.dart';
 import 'package:vaquinha_facil/features/configuracoes/data/repositories/preferencias_repository_impl.dart';
@@ -13,6 +16,7 @@ import 'package:vaquinha_facil/features/pagamentos/data/repositories/pagamento_r
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/editar_pagamento.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/usecases/obter_pagamento_do_periodo.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/registrar_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/data/datasources/participante_dao.dart';
 import 'package:vaquinha_facil/features/participantes/data/repositories/participante_repository_impl.dart';
@@ -40,13 +44,15 @@ final GetIt getIt = GetIt.instance;
 
 /// Composition root: único lugar que conhece as implementações concretas.
 ///
-/// Os parâmetros trocam relógio, banco, preferências e ids nos testes.
-/// Cobrar e compartilhar entram com os gateways, nas fases 4 e 5.
+/// Os parâmetros trocam relógio, banco, preferências, ids e os gateways
+/// de cobrança e compartilhamento nos testes.
 Future<void> configurarDependencias({
   Clock? clock,
   AppDatabase Function()? banco,
   SharedPreferencesAsync? preferencias,
   GeradorId? ids,
+  CobrancaGateway? cobranca,
+  CompartilhamentoGateway? compartilhamento,
 }) async {
   await getIt.reset();
   getIt
@@ -68,6 +74,12 @@ Future<void> configurarDependencias({
     )
     ..registerLazySingleton<PagamentoRepository>(
       () => PagamentoRepositoryImpl(PagamentoDao(getIt())),
+    )
+    ..registerSingleton<CobrancaGateway>(
+      cobranca ?? const CobrancaGatewayImpl(),
+    )
+    ..registerSingleton<CompartilhamentoGateway>(
+      compartilhamento ?? const CompartilhamentoGatewayImpl(),
     );
   _registrarCasosDeUso();
 }
@@ -95,11 +107,15 @@ void _registrarCasosDeUso() {
     )
     ..registerFactory(() => EditarPagamento(getIt(), getIt()))
     ..registerFactory(() => DesfazerPagamento(getIt()))
+    ..registerFactory(
+      () => ObterPagamentoDoPeriodo(getIt(), getIt(), getIt(), getIt()),
+    )
     ..registerFactory(() => ObservarRelatorioPeriodo(getIt(), getIt(), getIt()))
     ..registerFactory(
       () => ObterHistoricoParticipante(getIt(), getIt(), getIt(), getIt()),
     )
     ..registerFactory(() => GerarMensagemCobranca(getIt(), getIt(), getIt()))
+    ..registerFactory(() => CobrarParticipante(getIt(), getIt()))
     ..registerFactory(() => MontarFilaCobranca(getIt()))
     ..registerFactory(() => ObterPreferencias(getIt()))
     ..registerFactory(() => SalvarPreferencias(getIt()));

@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
@@ -24,7 +27,11 @@ CalendarDate d(int a, int m, int dia) => CalendarDate(a, m, dia);
 
 void main() {
   late BancoFalso banco;
-  setUp(() => banco = BancoFalso());
+  late CobrancaGatewayFalso gateway;
+  setUp(() {
+    banco = BancoFalso();
+    gateway = CobrancaGatewayFalso();
+  });
   tearDown(() => banco.fechar());
 
   VaquinhaFormCubit formCubit({String? id}) => VaquinhaFormCubit(
@@ -78,6 +85,15 @@ void main() {
         relogio(),
       ),
       ReabrirVaquinha(banco.vaquinhaRepo, relogio()),
+      CobrarParticipante(
+        GerarMensagemCobranca(
+          banco.vaquinhaRepo,
+          banco.participanteRepo,
+          relogio(),
+        ),
+        gateway,
+      ),
+      DesfazerPagamento(banco.pagamentoRepo),
       vaquinhaId: 'v1',
       numero: numero,
     );

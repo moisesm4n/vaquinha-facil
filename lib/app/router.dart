@@ -5,6 +5,7 @@ import 'package:vaquinha_facil/features/cobranca/presentation/pages/cobrar_todos
 import 'package:vaquinha_facil/features/cobranca/presentation/pages/mensagem_cobranca_page.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/pages/ajustes_page.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/pages/boas_vindas_page.dart';
+import 'package:vaquinha_facil/features/pagamentos/presentation/widgets/pagamento_sheet.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_form_page.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_historico_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page.dart';
@@ -54,6 +55,7 @@ GoRouter criarRouter({
             builder: (_, state) => VaquinhaDetalhePage(
               vaquinhaId: _vaquinhaId(state),
               semana: _semana(state),
+              abrirPagamento: showPagamentoSheet,
             ),
             routes: _rotasDaVaquinha,
           ),
@@ -90,6 +92,7 @@ final _rotasDaVaquinha = <RouteBase>[
     builder: (_, state) => ParticipanteHistoricoPage(
       vaquinhaId: _vaquinhaId(state),
       participanteId: _participanteId(state),
+      abrirPagamento: showPagamentoSheet,
     ),
     routes: [
       GoRoute(

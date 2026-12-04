@@ -9,6 +9,7 @@ import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/text/ordenacao.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/resultado_pagamento.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/reabrir_vaquinha.dart';
@@ -17,6 +18,7 @@ import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/escolher_
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
 import 'package:vaquinha_facil/shared/ui/aviso_card.dart';
+import 'package:vaquinha_facil/shared/ui/avisos_pagamento.dart';
 import 'package:vaquinha_facil/shared/ui/barra_acao_inferior.dart';
 import 'package:vaquinha_facil/shared/ui/barra_periodo.dart';
 import 'package:vaquinha_facil/shared/ui/barra_superior.dart';
@@ -32,13 +34,21 @@ import 'package:vaquinha_facil/shared/ui/textos_periodo.dart';
 /// Relatório da semana de uma vaquinha (RF-12, RF-28 a RF-30, Design 5.4).
 class VaquinhaDetalhePage extends StatelessWidget {
   /// Cria a tela da [vaquinhaId] na [semana] dada, ou na atual.
-  const new({required this.vaquinhaId, super.key, this.semana});
+  const new({
+    required this.vaquinhaId,
+    required this.abrirPagamento,
+    super.key,
+    this.semana,
+  });
 
   /// Vaquinha exibida.
   final String vaquinhaId;
 
   /// Número do período (RN-02); nulo = período atual.
   final int? semana;
+
+  /// Abre a folha de pagamento, entregue pelo router.
+  final AbrirPagamento abrirPagamento;
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +57,21 @@ class VaquinhaDetalhePage extends StatelessWidget {
         getIt(),
         getIt(),
         getIt(),
+        getIt(),
+        getIt(),
         vaquinhaId: vaquinhaId,
         numero: semana,
       )..iniciar(),
-      child: _DetalheView(semana: semana),
+      child: _DetalheView(semana: semana, abrirPagamento: abrirPagamento),
     );
   }
 }
 
 class _DetalheView extends StatefulWidget {
-  const new({required this.semana});
+  const new({required this.semana, required this.abrirPagamento});
 
   final int? semana;
+  final AbrirPagamento abrirPagamento;
 
   @override
   State<_DetalheView> createState() => _DetalheViewState();
@@ -66,6 +79,9 @@ class _DetalheView extends StatefulWidget {
 
 class _DetalheViewState extends State<_DetalheView> {
   late final AppLifecycleListener _ciclo;
+
+  /// Foco de cada "Marcar como pago", por participante (Design 7.2).
+  final _focos = <String, FocusNode>{};
 
   @override
   void initState() {
@@ -85,6 +101,9 @@ class _DetalheViewState extends State<_DetalheView> {
   @override
   void dispose() {
     _ciclo.dispose();
+    for (final f in _focos.values) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -127,6 +146,27 @@ class _DetalheViewState extends State<_DetalheView> {
         }
       case Falha(:final failure):
         await mostrarFalha(context, failure);
+    }
+  }
+
+  /// Abre a folha; ao registrar, o foco vai para a próxima pessoa que falta.
+  Future<void> _pagamento(RelatorioPeriodo r, LinhaRelatorio l) async {
+    final faltam = r.faltam;
+    final i = faltam.indexOf(l);
+    final proxima = i < 0
+        ? null
+        : (faltam.skip(i + 1).firstOrNull ?? faltam.take(i).firstOrNull);
+    final resultado = await widget.abrirPagamento(
+      context,
+      participanteId: l.participante.id,
+      numeroPeriodo: r.periodo.numero,
+    );
+    if (resultado == null || !mounted) return;
+    avisarPagamento(context, resultado, desfazer: _cubit.desfazer);
+    if (resultado is PagamentoRegistrado && proxima != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _focos[proxima.participante.id]?.requestFocus(),
+      );
     }
   }
 
@@ -261,6 +301,18 @@ class _DetalheViewState extends State<_DetalheView> {
                 linha: l,
                 periodoTexto: periodoTexto,
                 onTapNome: () => historico(l),
+                focoMarcar: _focos.putIfAbsent(
+                  l.participante.id,
+                  FocusNode.new,
+                ),
+                // Semana que ainda não começou não aceita pagamento.
+                onMarcarPago: r.comecaDepois ? null : () => _pagamento(r, l),
+                onCobrar: l.participante.saidaEm != null
+                    ? null
+                    : () => cobrarComAviso(
+                        context,
+                        () => _cubit.cobrar(l.participante.id),
+                      ),
               ),
           ],
           if (pagaram.isNotEmpty) ...[
@@ -272,6 +324,7 @@ class _DetalheViewState extends State<_DetalheView> {
                 linha: l,
                 periodoTexto: periodoTexto,
                 onTapNome: () => historico(l),
+                onVerPagamento: () => _pagamento(r, l),
               ),
           ],
           const SizedBox(height: AppSpacing.lg),
