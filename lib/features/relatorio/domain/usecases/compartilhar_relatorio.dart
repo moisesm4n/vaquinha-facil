@@ -1,4 +1,5 @@
 import 'package:vaquinha_facil/core/errors/result.dart';
+import 'package:vaquinha_facil/core/stream/switch_map.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/texto_relatorio.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
@@ -14,7 +15,7 @@ final class CompartilharRelatorio {
   /// Abre o compartilhamento com o relatório do período [numero].
   Future<Result<void>> call(String vaquinhaId, {int? numero}) {
     return protegido(() async {
-      final relatorio = await _relatorio(vaquinhaId, numero: numero).first;
+      final relatorio = await _relatorio(vaquinhaId, numero: numero).primeiro();
       switch (relatorio) {
         case Falha(:final failure):
           return Falha(failure);

@@ -109,6 +109,12 @@ void main() {
           isTrue,
         );
         expect(r.podeAvancar, isTrue);
+        // Quem saiu deve a semana, mas não é cobrado (RF-32, RF-33).
+        expect(r.cobraveis.map((l) => l.participante.nome), [
+          'Álvaro',
+          'Bruno',
+          'Zélia',
+        ]);
       },
     );
 

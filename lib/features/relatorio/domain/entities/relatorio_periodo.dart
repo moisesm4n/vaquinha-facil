@@ -130,6 +130,16 @@ final class RelatorioPeriodo extends Equatable {
   /// Vaquinha do relatório.
   final Vaquinha vaquinha;
 
+  /// Quem falta e pode ser cobrado: semana já começou e a pessoa não saiu.
+  ///
+  /// Regra única do "Cobrar" da linha e do "Cobrar todos" (RF-32, RF-33).
+  List<LinhaRelatorio> get cobraveis => comecaDepois
+      ? const []
+      : [
+          for (final l in faltam)
+            if (l.participante.saidaEm == null) l,
+        ];
+
   /// Período exibido.
   final Periodo periodo;
 

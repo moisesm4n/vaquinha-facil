@@ -9,6 +9,7 @@ import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_particip
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/relatorio_periodo.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/usecases/compartilhar_relatorio.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/reabrir_vaquinha.dart';
@@ -40,7 +41,8 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
     this._verificarAdicao,
     this._reabrir,
     this._cobrar,
-    this._desfazer, {
+    this._desfazer,
+    this._compartilhar, {
     required this.vaquinhaId,
     int? numero,
   }) : super(VaquinhaDetalheState(numero: numero));
@@ -50,6 +52,7 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
   final ReabrirVaquinha _reabrir;
   final CobrarParticipante _cobrar;
   final DesfazerPagamento _desfazer;
+  final CompartilharRelatorio _compartilhar;
 
   /// Vaquinha exibida.
   final String vaquinhaId;
@@ -113,6 +116,12 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
     final numero = state.relatorio?.periodo.numero ?? state.numero;
     return _cobrar(participanteId, numero: numero);
   }
+
+  /// Compartilha o resumo do período exibido como texto (RF-31).
+  Future<Result<void>> compartilhar() => _compartilhar(
+    vaquinhaId,
+    numero: state.relatorio?.periodo.numero ?? state.numero,
+  );
 
   /// "Desfazer" da snackbar, sem confirmação, nos 10 s (RF-24, RNF-08).
   Future<Result<void>> desfazer(String pagamentoId) => _desfazer(pagamentoId);

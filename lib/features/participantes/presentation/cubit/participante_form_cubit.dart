@@ -8,6 +8,7 @@ import 'package:vaquinha_facil/features/participantes/domain/entities/formulario
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/adicionar_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/usecases/escolher_contato.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
@@ -159,6 +160,7 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
     required this._obter,
     required this._remover,
     required this._verificar,
+    required this._contatos,
     required Clock clock,
     required this.vaquinhaId,
     this.participanteId,
@@ -169,6 +171,7 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
   final ObterParticipante _obter;
   final RemoverParticipante _remover;
   final VerificarAdicaoParticipante _verificar;
+  final EscolherContato _contatos;
 
   /// Vaquinha da pessoa.
   final String vaquinhaId;
@@ -231,6 +234,20 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
     state.copyWith(entrada: data ?? state.hoje),
     FormularioParticipante.campoEntrada,
   );
+
+  /// Falso se a explicação deve vir antes do pedido do Android (RNF-22).
+  Future<bool> temAcessoContatos() => _contatos.temAcesso();
+
+  /// Preenche nome e telefone com um contato da agenda (RF-15).
+  Future<Result<ContatoParaFormulario?>> escolherContato() async {
+    final r = await _contatos();
+    if (r case Sucesso(valor: final c?) when !isClosed) {
+      // Contato sem nome não apaga o que a pessoa já digitou.
+      if (c.nome.isNotEmpty) nome(c.nome);
+      if (c.telefone case final t?) telefone(t);
+    }
+    return r;
+  }
 
   void _mudou(ParticipanteFormState novo, String campo) {
     emit(novo.copyWith(alterado: true, erros: {...novo.erros}..remove(campo)));

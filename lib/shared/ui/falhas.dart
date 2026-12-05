@@ -16,6 +16,8 @@ Future<void> mostrarFalha(BuildContext context, Failure falha) async {
       await avisar(context, texto: textos.vaquinhaEncerradaParticipante);
     case RecorrenciaBloqueada():
       await avisar(context, texto: textos.recorrenciaBloqueada);
+    case BackupInvalido():
+      await avisar(context, texto: textos.backupInvalido);
     case NaoEncontrado():
       _snack(context, textos.vaquinhaNaoEncontrada);
     case Validacao() ||

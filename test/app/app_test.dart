@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
-import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/router.dart';
 import 'package:vaquinha_facil/app/theme/app_text_scaler.dart';
@@ -40,9 +39,7 @@ Future<void> abrirApp(
 }) async {
   final router = criarRouter(onboardingVisto: () => true, localInicial: local);
   addTearDown(router.dispose);
-  await tester.pumpWidget(
-    VaquinhaFacilApp(router: router, tamanhoTexto: tamanho),
-  );
+  await tester.pumpWidget(appDeTeste(router, tamanho: tamanho));
   await tester.pumpAndSettle();
 }
 
@@ -130,6 +127,10 @@ void main() {
 
     testWidgets('"Começar" no onboarding leva ao Início', (tester) async {
       await abrirApp(tester, local: caminhoBoasVindas);
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Próximo'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Começar'));
       await tester.pumpAndSettle();
       expect(find.byType(InicioPage), findsOneWidget);

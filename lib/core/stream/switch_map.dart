@@ -47,3 +47,29 @@ extension SwitchMap<T> on Stream<T> {
     return controller.stream;
   }
 }
+
+/// Primeiro valor de um stream que observa o banco.
+extension PrimeiroValor<T> on Stream<T> {
+  /// Como `first`, mas sem esperar o cancelamento terminar.
+  ///
+  /// O `first` só completa depois do cancelamento, e os streams do banco
+  /// podem demorar a cancelar; quem só quer uma leitura não precisa esperar.
+  Future<T> primeiro() {
+    final valor = Completer<T>();
+    late final StreamSubscription<T> assinatura;
+    assinatura = listen(
+      (v) {
+        if (valor.isCompleted) return;
+        valor.complete(v);
+        unawaited(assinatura.cancel());
+      },
+      onError: (Object e, StackTrace s) {
+        if (!valor.isCompleted) valor.completeError(e, s);
+      },
+      onDone: () {
+        if (!valor.isCompleted) valor.completeError(StateError('sem valor'));
+      },
+    );
+    return valor.future;
+  }
+}

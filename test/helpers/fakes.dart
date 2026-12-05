@@ -8,9 +8,14 @@ import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/gateways/arquivo_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
@@ -343,4 +348,91 @@ final class CompartilhamentoGatewayFalso implements CompartilhamentoGateway {
 
   @override
   Future<void> texto(String texto) async => textos.add(texto);
+}
+
+/// Preferências em memória, já com a apresentação vista.
+final class PreferenciasRepositoryFalso implements PreferenciasRepository {
+  new({this.tamanho = TamanhoTexto.normal, this.visto = true});
+
+  TamanhoTexto tamanho;
+  bool visto;
+
+  @override
+  Future<Preferencias> obter() async =>
+      (tamanhoTexto: tamanho, onboardingVisto: visto);
+
+  @override
+  Future<void> salvarTamanhoTexto(TamanhoTexto tamanho) async =>
+      this.tamanho = tamanho;
+
+  @override
+  Future<void> salvarOnboardingVisto({required bool visto}) async =>
+      this.visto = visto;
+}
+
+/// Agenda falsa: devolve o [contato] e anota os pedidos de permissão.
+final class ContatosGatewayFalso implements ContatosGateway {
+  new({this.contato, this.acesso = false, this.negar = false});
+
+  ContatoDaAgenda? contato;
+  bool acesso;
+  bool negar;
+  int pedidos = 0;
+
+  @override
+  Future<bool> temAcesso() async => acesso;
+
+  @override
+  Future<ContatoDaAgenda?> escolher() async {
+    pedidos++;
+    if (negar) throw const AcessoContatosNegado();
+    acesso = true;
+    return contato;
+  }
+}
+
+/// Arquivos falsos: anota o que foi salvo e devolve o [aberto].
+final class ArquivoGatewayFalso implements ArquivoGateway {
+  new({this.aberto, this.aceitarSalvar = true});
+
+  ArquivoLido? aberto;
+
+  /// O que [salvar] devolve: falso simula a folha fechada.
+  bool aceitarSalvar;
+  final salvos = <ArquivoLido>[];
+
+  @override
+  Future<bool> salvar(String nome, String conteudo) async {
+    salvos.add((nome: nome, conteudo: conteudo));
+    return aceitarSalvar;
+  }
+
+  @override
+  Future<ArquivoLido?> abrir() async => aberto;
+}
+
+/// Cópia falsa: aceita só o texto "copia-valida".
+final class BackupRepositoryFalso implements BackupRepository {
+  static const valida = 'copia-valida';
+  final restaurados = <String>[];
+
+  @override
+  Future<String> exportarJson(DateTime agora) async => valida;
+
+  @override
+  ResumoCopia ler(String json) {
+    if (json != valida) throw const CopiaInvalida();
+    return (
+      exportadaEm: DateTime.utc(2026, 12, 1, 15),
+      vaquinhas: 2,
+      participantes: 5,
+      pagamentos: 7,
+    );
+  }
+
+  @override
+  Future<void> restaurarJson(String json) async {
+    ler(json);
+    restaurados.add(json);
+  }
 }
