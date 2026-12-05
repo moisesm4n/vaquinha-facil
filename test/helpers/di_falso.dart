@@ -9,6 +9,7 @@ import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_te
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
+import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
@@ -24,6 +25,7 @@ Future<BancoFalso> configurarComFakes({
   CobrancaGateway? cobranca,
   CompartilhamentoGateway? compartilhamento,
   PreferenciasRepository? preferencias,
+  ContatosGateway? contatos,
 }) async {
   final b = banco ?? BancoFalso();
   await getIt.reset();
@@ -39,7 +41,8 @@ Future<BancoFalso> configurarComFakes({
     )
     ..registerSingleton<PreferenciasRepository>(
       preferencias ?? PreferenciasRepositoryFalso(),
-    );
+    )
+    ..registerSingleton<ContatosGateway>(contatos ?? ContatosGatewayFalso());
   registrarCasosDeUso();
   return b;
 }

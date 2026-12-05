@@ -652,5 +652,11 @@
   "tamanhoMuitoGrande": "Muito grande",
   "assimFicaOTexto": "Assim fica o texto",
   "exemploTamanhoTexto": "Maria Souza pagou em 02/12/2026.",
-  "verApresentacao": "Ver a apresentação de novo"
+  "verApresentacao": "Ver a apresentação de novo",
+  "escolherDaAgenda": "Escolher da agenda",
+  "pedidoContatosTitulo": "Buscar na agenda",
+  "pedidoContatosTexto": "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher.",
+  "continuar": "Continuar",
+  "agoraNao": "Agora não",
+  "semAcessoAgenda": "Sem acesso à agenda. Digite o nome e o telefone."
 }

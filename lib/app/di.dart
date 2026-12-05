@@ -20,10 +20,13 @@ import 'package:vaquinha_facil/features/pagamentos/domain/usecases/editar_pagame
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/obter_pagamento_do_periodo.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/registrar_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/data/datasources/participante_dao.dart';
+import 'package:vaquinha_facil/features/participantes/data/gateways/contatos_gateway_impl.dart';
 import 'package:vaquinha_facil/features/participantes/data/repositories/participante_repository_impl.dart';
+import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/adicionar_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/usecases/escolher_contato.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
@@ -47,7 +50,7 @@ final GetIt getIt = GetIt.instance;
 /// Composition root: único lugar que conhece as implementações concretas.
 ///
 /// Os parâmetros trocam relógio, banco, preferências, ids e os gateways
-/// de cobrança e compartilhamento nos testes.
+/// de cobrança, compartilhamento e contatos nos testes.
 Future<void> configurarDependencias({
   Clock? clock,
   AppDatabase Function()? banco,
@@ -55,6 +58,7 @@ Future<void> configurarDependencias({
   GeradorId? ids,
   CobrancaGateway? cobranca,
   CompartilhamentoGateway? compartilhamento,
+  ContatosGateway? contatos,
 }) async {
   await getIt.reset();
   getIt
@@ -82,6 +86,9 @@ Future<void> configurarDependencias({
     )
     ..registerSingleton<CompartilhamentoGateway>(
       compartilhamento ?? const CompartilhamentoGatewayImpl(),
+    )
+    ..registerSingleton<ContatosGateway>(
+      contatos ?? const ContatosGatewayImpl(),
     );
   registrarCasosDeUso();
 }
@@ -106,6 +113,7 @@ void registrarCasosDeUso() {
       () => AdicionarParticipante(getIt(), getIt(), getIt(), getIt()),
     )
     ..registerFactory(() => EditarParticipante(getIt()))
+    ..registerFactory(() => EscolherContato(getIt()))
     ..registerFactory(() => RemoverParticipante(getIt(), getIt()))
     ..registerFactory(
       () => RegistrarPagamento(getIt(), getIt(), getIt(), getIt(), getIt()),

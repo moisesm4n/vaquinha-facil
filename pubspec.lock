@@ -310,6 +310,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.1.2"
+  flutter_contacts:
+    dependency: "direct main"
+    description:
+      name: flutter_contacts
+      sha256: d60096aa1175d9b858719c5dc6e95aba9818fc98661cf5d03c8814191a20be59
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.6.2"
   flutter_localizations:
     dependency: "direct main"
     description: flutter

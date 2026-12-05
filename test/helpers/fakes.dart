@@ -13,6 +13,7 @@ import 'package:vaquinha_facil/features/configuracoes/domain/repositories/prefer
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
@@ -365,4 +366,25 @@ final class PreferenciasRepositoryFalso implements PreferenciasRepository {
   @override
   Future<void> salvarOnboardingVisto({required bool visto}) async =>
       this.visto = visto;
+}
+
+/// Agenda falsa: devolve o [contato] e anota os pedidos de permissão.
+final class ContatosGatewayFalso implements ContatosGateway {
+  new({this.contato, this.acesso = false, this.negar = false});
+
+  ContatoDaAgenda? contato;
+  bool acesso;
+  bool negar;
+  int pedidos = 0;
+
+  @override
+  Future<bool> temAcesso() async => acesso;
+
+  @override
+  Future<ContatoDaAgenda?> escolher() async {
+    pedidos++;
+    if (negar) throw const AcessoContatosNegado();
+    acesso = true;
+    return contato;
+  }
 }
