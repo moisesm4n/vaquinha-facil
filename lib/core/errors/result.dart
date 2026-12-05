@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:vaquinha_facil/core/errors/error_reporter.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 
 /// Resultado de um caso de uso: [Sucesso] com o valor ou [Falha].
@@ -44,6 +45,7 @@ Future<Result<T>> protegido<T>(Future<Result<T>> Function() operacao) async {
   try {
     return await operacao();
   } on Object catch (erro, stack) {
+    Erros.registrar(erro, stack);
     return Falha(ErroInesperado(erro, stack));
   }
 }
@@ -53,8 +55,10 @@ extension ProtegerStream<T> on Stream<Result<T>> {
   /// Emite `Falha(ErroInesperado)` no lugar de cada erro e segue ouvindo.
   Stream<Result<T>> protegido() => transform(
     StreamTransformer.fromHandlers(
-      handleError: (erro, stack, sink) =>
-          sink.add(Falha(ErroInesperado(erro, stack))),
+      handleError: (erro, stack, sink) {
+        Erros.registrar(erro, stack);
+        sink.add(Falha(ErroInesperado(erro, stack)));
+      },
     ),
   );
 }
