@@ -408,5 +408,135 @@
         "type": "String"
       }
     }
-  }
+  },
+  "marcarComoPago": "Marcar como pago",
+  "marcarComoPagoSemantica": "Marcar {nome} como pago",
+  "@marcarComoPagoSemantica": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "cobrar": "Cobrar",
+  "cobrarSemantica": "Cobrar {nome} pelo WhatsApp",
+  "@cobrarSemantica": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "verPagamento": "Ver pagamento",
+  "verPagamentoSemantica": "Ver pagamento de {nome}",
+  "@verPagamentoSemantica": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarPagamento": "Confirmar pagamento",
+  "pagamentoDe": "Pagamento de {nome}",
+  "@pagamentoDe": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "dataDoPagamento": "Data do pagamento",
+  "dataHoje": "Hoje, {diaSemana}, {data}",
+  "@dataHoje": {
+    "placeholders": {
+      "diaSemana": {
+        "type": "String"
+      },
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "dataHojeSemantica": "hoje, {data}",
+  "@dataHojeSemantica": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "dataDoPagamentoSemantica": "Data do pagamento: {data}",
+  "@dataDoPagamentoSemantica": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "diaAnterior": "Dia anterior",
+  "diaSeguinte": "Dia seguinte",
+  "escolherNoCalendario": "Escolher no calendário",
+  "maisDetalhes": "Mais detalhes (opcional)",
+  "valorPago": "Valor pago",
+  "formaDePagamento": "Forma de pagamento",
+  "formaPix": "Pix",
+  "formaDinheiro": "Dinheiro",
+  "formaOutro": "Outro",
+  "observacao": "Observação",
+  "salvarAlteracao": "Salvar alteração",
+  "desfazerPagamento": "Desfazer pagamento",
+  "pagamentoMarcado": "Pagamento de {nome} marcado.",
+  "@pagamentoMarcado": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "pagamentoDesfeito": "Pagamento desfeito. {nome} voltou para \"Falta pagar\".",
+  "@pagamentoDesfeito": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarDesfazerTitulo": "Desfazer o pagamento de {nome}?",
+  "@confirmarDesfazerTitulo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarDesfazerTextoSemana": "{nome} volta para Falta pagar na semana de {inicio} a {fim}.",
+  "@confirmarDesfazerTextoSemana": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      },
+      "inicio": {
+        "type": "String"
+      },
+      "fim": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarDesfazerTexto": "{nome} volta para Falta pagar.",
+  "@confirmarDesfazerTexto": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "semWhatsApp": "O WhatsApp não foi encontrado. Escolha outro app para enviar a mensagem.",
+  "erroCobrar": "Não foi possível abrir a cobrança. Tente de novo.",
+  "erroGravarPagamento": "Não foi possível salvar o pagamento.",
+  "erroDesfazerPagamento": "Não foi possível desfazer o pagamento.",
+  "erroDataFutura": "Escolha hoje ou um dia que já passou",
+  "erroObservacaoLonga": "Use no máximo 140 letras",
+  "erroPeriodoFuturo": "Esta semana ainda não começou",
+  "erroForaDoPeriodo": "Esta pessoa não participa desta semana"
 }

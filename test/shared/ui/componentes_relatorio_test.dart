@@ -306,12 +306,104 @@ void main() {
       expect(find.text('(11) 98765-4321'), findsNothing);
     });
 
+    testWidgets('botões leem o nome da pessoa (Design 7.1)', (tester) async {
+      final semantica = tester.ensureSemantics();
+      final tocados = <String>[];
+      await tester.pumpComTema(
+        Column(
+          children: [
+            ParticipanteTile(
+              linha: pendente,
+              periodoTexto: '',
+              onTapNome: () {},
+              onMarcarPago: () => tocados.add('marcar'),
+              onCobrar: () => tocados.add('cobrar'),
+            ),
+            ParticipanteTile(
+              linha: pago,
+              periodoTexto: '',
+              onTapNome: () {},
+              onVerPagamento: () => tocados.add('ver'),
+            ),
+          ],
+        ),
+      );
+      for (final rotulo in [
+        'Marcar Maria Souza como pago',
+        'Cobrar Maria Souza pelo WhatsApp',
+        'Ver pagamento de Maria Souza',
+      ]) {
+        expect(find.bySemanticsLabel(rotulo), findsOneWidget);
+      }
+      await tester.tap(find.text('Marcar como pago'));
+      await tester.tap(find.text('Cobrar'));
+      await tester.tap(find.text('Ver pagamento'));
+      expect(tocados, ['marcar', 'cobrar', 'ver']);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      semantica.dispose();
+    });
+
+    testWidgets('lado a lado com espaço e empilhados com fonte grande', (
+      tester,
+    ) async {
+      Future<double> distancia({
+        required double escala,
+        TamanhoTexto tamanho = TamanhoTexto.normal,
+      }) async {
+        await tester.pumpComTema(
+          ParticipanteTile(
+            linha: pendente,
+            periodoTexto: '',
+            onTapNome: () {},
+            onMarcarPago: () {},
+            onCobrar: () {},
+          ),
+          escalaSistema: escala,
+          tamanho: tamanho,
+          tela: const Size(800, 900),
+        );
+        final marcar = tester.getRect(find.byType(FilledButton));
+        final cobrar = tester.getRect(find.byType(OutlinedButton));
+        return cobrar.top - marcar.top;
+      }
+
+      expect(await distancia(escala: 1), 0);
+      expect(
+        await distancia(escala: 2, tamanho: TamanhoTexto.muitoGrande),
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('sem ação, a linha pendente não mostra botões', (tester) async {
+      await tester.pumpComTema(
+        ParticipanteTile(
+          linha: pendente,
+          periodoTexto: '',
+          onTapNome: () {},
+          onCobrar: () {},
+        ),
+      );
+      expect(find.text('Marcar como pago'), findsNothing);
+      expect(find.text('Cobrar'), findsOneWidget);
+    });
+
     testGolden(
       'participante_tile',
       () => Column(
         children: [
-          ParticipanteTile(linha: pendente, periodoTexto: '', onTapNome: () {}),
-          ParticipanteTile(linha: pago, periodoTexto: '', onTapNome: () {}),
+          ParticipanteTile(
+            linha: pendente,
+            periodoTexto: '',
+            onTapNome: () {},
+            onMarcarPago: () {},
+            onCobrar: () {},
+          ),
+          ParticipanteTile(
+            linha: pago,
+            periodoTexto: '',
+            onTapNome: () {},
+            onVerPagamento: () {},
+          ),
         ],
       ),
     );
