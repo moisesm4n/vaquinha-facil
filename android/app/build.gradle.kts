@@ -36,10 +36,25 @@ android {
         }
     }
 
+    // Assinatura de produção pelas variáveis do release.yml (SDD 12).
+    // Sem elas, o release local sai com a chave de debug.
+    val keystore = System.getenv("VAQUINHA_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) {
+            create("producao") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("VAQUINHA_KEYSTORE_SENHA")
+                keyAlias = System.getenv("VAQUINHA_CHAVE_ALIAS")
+                keyPassword = System.getenv("VAQUINHA_CHAVE_SENHA")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // A assinatura de produção entra com o release.yml (fase 6).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (keystore != null) "producao" else "debug",
+            )
             isMinifyEnabled = true
             isShrinkResources = true
         }
