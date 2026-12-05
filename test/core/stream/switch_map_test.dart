@@ -57,4 +57,23 @@ void main() {
     await externa.close();
     await interna.close();
   });
+
+  group('primeiro', () {
+    test('completa sem esperar o cancelamento', () async {
+      final cancelou = Completer<void>();
+      final c = StreamController<int>(onCancel: () => cancelou.future);
+      final valor = c.stream.primeiro();
+      c
+        ..add(1)
+        ..add(2);
+      expect(await valor, 1);
+      expect(cancelou.isCompleted, isFalse);
+      cancelou.complete();
+    });
+
+    test('repassa erro e reclama de stream vazio', () async {
+      expect(Stream<int>.error(StateError('x')).primeiro(), throwsStateError);
+      expect(const Stream<int>.empty().primeiro(), throwsStateError);
+    });
+  });
 }

@@ -7,6 +7,7 @@ import 'package:vaquinha_facil/features/cobranca/data/gateways/cobranca_gateway_
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/usecases/modelo_mensagem.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/montar_fila_cobranca.dart';
 import 'package:vaquinha_facil/features/configuracoes/data/repositories/preferencias_repository_impl.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
@@ -26,6 +27,7 @@ import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_par
 import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/usecases/compartilhar_relatorio.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/obter_historico_participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/data/datasources/vaquinha_dao.dart';
@@ -81,10 +83,13 @@ Future<void> configurarDependencias({
     ..registerSingleton<CompartilhamentoGateway>(
       compartilhamento ?? const CompartilhamentoGatewayImpl(),
     );
-  _registrarCasosDeUso();
+  registrarCasosDeUso();
 }
 
-void _registrarCasosDeUso() {
+/// Registra os casos de uso sobre os repositórios e gateways já registrados.
+///
+/// Os testes de tela chamam direto, depois de registrar os dublês.
+void registrarCasosDeUso() {
   getIt
     ..registerFactory(() => CriarVaquinha(getIt(), getIt(), getIt()))
     ..registerFactory(() => EditarVaquinha(getIt(), getIt()))
@@ -117,6 +122,9 @@ void _registrarCasosDeUso() {
     ..registerFactory(() => GerarMensagemCobranca(getIt(), getIt(), getIt()))
     ..registerFactory(() => CobrarParticipante(getIt(), getIt()))
     ..registerFactory(() => MontarFilaCobranca(getIt()))
+    ..registerFactory(() => CompartilharRelatorio(getIt(), getIt()))
+    ..registerFactory(() => ObterModeloMensagem(getIt(), getIt(), getIt()))
+    ..registerFactory(() => SalvarModeloMensagem(getIt()))
     ..registerFactory(() => ObterPreferencias(getIt()))
     ..registerFactory(() => SalvarPreferencias(getIt()));
 }

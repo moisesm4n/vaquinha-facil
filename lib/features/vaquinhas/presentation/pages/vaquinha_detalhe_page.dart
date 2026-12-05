@@ -59,6 +59,7 @@ class VaquinhaDetalhePage extends StatelessWidget {
         getIt(),
         getIt(),
         getIt(),
+        getIt(),
         vaquinhaId: vaquinhaId,
         numero: semana,
       )..iniciar(),
@@ -170,6 +171,18 @@ class _DetalheViewState extends State<_DetalheView> {
     }
   }
 
+  Future<void> _compartilhar() async {
+    final r = await _cubit.compartilhar();
+    if (!mounted) return;
+    if (r case Falha(:final failure)) await mostrarFalha(context, failure);
+  }
+
+  void _cobrarTodos(RelatorioPeriodo r) => context.pushNamed(
+    Rotas.cobrarTodos,
+    pathParameters: {ParametrosRota.vaquinhaId: _cubit.vaquinhaId},
+    queryParameters: {ParametrosRota.semana: '${r.periodo.numero}'},
+  );
+
   Future<void> _reabrir([NovoFim novoFim = const ManterFim()]) async {
     final textos = AppLocalizations.of(context);
     final r = await _cubit.reabrir(novoFim);
@@ -248,6 +261,10 @@ class _DetalheViewState extends State<_DetalheView> {
             : compararNomes(a.participante.nome, b.participante.nome);
       });
     final ninguem = r.resumo.total == 0;
+    // Quem saiu não é cobrado, nem um a um nem em sequência (RF-32, RF-33).
+    final cobraveis = r.comecaDepois
+        ? 0
+        : r.faltam.where((l) => l.participante.saidaEm == null).length;
 
     void historico(LinhaRelatorio l) => context.pushNamed(
       Rotas.participanteHistorico,
@@ -295,6 +312,13 @@ class _DetalheViewState extends State<_DetalheView> {
                 textos.faltaPagar,
                 r.faltam.length,
               ),
+              acao: cobraveis == 0
+                  ? null
+                  : OutlinedButton.icon(
+                      onPressed: () => _cobrarTodos(r),
+                      icon: const Icon(Icons.campaign_rounded),
+                      label: Text(textos.cobrarTodos(cobraveis)),
+                    ),
             ),
             for (final l in r.faltam)
               ParticipanteTile(
@@ -327,7 +351,14 @@ class _DetalheViewState extends State<_DetalheView> {
                 onVerPagamento: () => _pagamento(r, l),
               ),
           ],
-          const SizedBox(height: AppSpacing.lg),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: OutlinedButton.icon(
+              onPressed: _compartilhar,
+              icon: const Icon(Icons.share_rounded),
+              label: Text(textos.compartilharResumo),
+            ),
+          ),
         ],
       ],
     );

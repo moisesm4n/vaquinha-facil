@@ -7,6 +7,7 @@ import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_particip
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/usecases/compartilhar_relatorio.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/criar_vaquinha.dart';
@@ -28,9 +29,11 @@ CalendarDate d(int a, int m, int dia) => CalendarDate(a, m, dia);
 void main() {
   late BancoFalso banco;
   late CobrancaGatewayFalso gateway;
+  late CompartilhamentoGatewayFalso compartilhado;
   setUp(() {
     banco = BancoFalso();
     gateway = CobrancaGatewayFalso();
+    compartilhado = CompartilhamentoGatewayFalso();
   });
   tearDown(() => banco.fechar());
 
@@ -94,6 +97,14 @@ void main() {
         gateway,
       ),
       DesfazerPagamento(banco.pagamentoRepo),
+      CompartilharRelatorio(
+        ObservarRelatorioPeriodo(
+          banco.vaquinhaRepo,
+          banco.pagamentoRepo,
+          relogio(),
+        ),
+        compartilhado,
+      ),
       vaquinhaId: 'v1',
       numero: numero,
     );

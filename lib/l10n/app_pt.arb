@@ -538,5 +538,95 @@
   "erroDataFutura": "Escolha hoje ou um dia que já passou",
   "erroObservacaoLonga": "Use no máximo 140 letras",
   "erroPeriodoFuturo": "Esta semana ainda não começou",
-  "erroForaDoPeriodo": "Esta pessoa não participa desta semana"
+  "erroForaDoPeriodo": "Esta pessoa não participa desta semana",
+  "cobrarTodos": "Cobrar todos ({quantidade})",
+  "@cobrarTodos": {
+    "placeholders": {
+      "quantidade": {
+        "type": "int"
+      }
+    }
+  },
+  "compartilharResumo": "Compartilhar resumo",
+  "progressoCobranca": "{atual} de {total}",
+  "@progressoCobranca": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "abrirWhatsAppDe": "Abrir WhatsApp de {nome}",
+  "@abrirWhatsAppDe": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "proximoNome": "Próximo: {nome}",
+  "@proximoNome": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "pularNome": "Pular {nome}",
+  "@pularNome": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "abrirDeNovo": "Abrir de novo",
+  "cobrancaFim": "Pronto! Você abriu a cobrança de {quantidade} pessoas.",
+  "@cobrancaFim": {
+    "placeholders": {
+      "quantidade": {
+        "type": "int"
+      }
+    }
+  },
+  "cobrancaFimUma": "Pronto! Você abriu a cobrança de 1 pessoa.",
+  "voltarParaVaquinha": "Voltar para a vaquinha",
+  "cobrancaAberta": "Aberto",
+  "cobrancaPulada": "Pulado",
+  "ninguemParaCobrar": "Ninguém falta pagar nesta semana.",
+  "terminarCobranca": "Terminar",
+  "campoMensagem": "Texto da mensagem",
+  "inserirCampo": "Toque para pôr no texto:",
+  "campoNomeBotao": "Nome",
+  "campoVaquinhaBotao": "Vaquinha",
+  "campoSemanaBotao": "Semana",
+  "campoPrazoBotao": "Prazo",
+  "campoValorBotao": "Valor",
+  "campoPixBotao": "Pix",
+  "inserirCampoSemantica": "Pôr o campo {campo} no texto",
+  "@inserirCampoSemantica": {
+    "placeholders": {
+      "campo": {
+        "type": "String"
+      }
+    }
+  },
+  "verComoFica": "Ver como fica",
+  "esconderPrevia": "Esconder a prévia",
+  "previaPara": "Como {nome} vai receber:",
+  "@previaPara": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "nomeExemplo": "Maria",
+  "voltarTextoPadrao": "Voltar ao texto padrão",
+  "confirmarTextoPadraoTitulo": "Voltar ao texto padrão?",
+  "confirmarTextoPadraoTexto": "O que você escreveu será trocado pelo texto padrão.",
+  "salvarMensagem": "Salvar mensagem"
 }
