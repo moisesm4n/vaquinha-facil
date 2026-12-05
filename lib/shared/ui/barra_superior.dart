@@ -106,12 +106,19 @@ class TelaBase extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BarraSuperior(titulo: titulo, voltar: voltar, acoes: acoes),
-            Expanded(child: corpo),
+        // A barra rola com o conteúdo: com fonte grande em tela estreita,
+        // presa no topo ela deixaria o conteúdo sem altura (RNF-04).
+        child: NestedScrollView(
+          headerSliverBuilder: (_, _) => [
+            SliverToBoxAdapter(
+              child: BarraSuperior(
+                titulo: titulo,
+                voltar: voltar,
+                acoes: acoes,
+              ),
+            ),
           ],
+          body: corpo,
         ),
       ),
       bottomNavigationBar: rodape,

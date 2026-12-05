@@ -9,10 +9,13 @@ import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 /// É relido pelo TalkBack quando muda (`liveRegion`).
 class ResumoPeriodoCard extends StatelessWidget {
   /// Cria o cartão do [resumo].
-  const new({required this.resumo, super.key});
+  const new({required this.resumo, super.key, this.foco});
 
   /// Totais do período.
   final ResumoPeriodo resumo;
+
+  /// Recebe o foco quando não sobra ninguém para marcar (Design 7.2).
+  final FocusNode? foco;
 
   @override
   Widget build(BuildContext context) {
@@ -27,49 +30,53 @@ class ResumoPeriodoCard extends StatelessWidget {
       if (pendente != null && pendente.positivo)
         textos.falta(pendente.semSimbolo),
     ];
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                textos.pagaram(resumo.pagos, resumo.total),
-                style: tema.textTheme.headlineMedium,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  minHeight: 12,
-                  value: resumo.total == 0 ? 0 : resumo.pagos / resumo.total,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (todos)
-                Row(
-                  children: [
-                    Icon(Icons.check_circle_rounded, color: cores.pago),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        textos.todosPagaramSemana,
-                        style: tema.textTheme.bodyLarge,
-                      ),
-                    ),
-                  ],
-                )
-              else
+    return Focus(
+      focusNode: foco,
+      canRequestFocus: foco != null,
+      child: Semantics(
+        liveRegion: true,
+        container: true,
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  textos.faltamPessoas(resumo.faltam),
-                  style: tema.textTheme.bodyLarge,
+                  textos.pagaram(resumo.pagos, resumo.total),
+                  style: tema.textTheme.headlineMedium,
                 ),
-              if (valores.isNotEmpty)
-                Text(valores.join(' · '), style: tema.textTheme.bodyLarge),
-            ],
+                const SizedBox(height: AppSpacing.sm),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    minHeight: 12,
+                    value: resumo.total == 0 ? 0 : resumo.pagos / resumo.total,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (todos)
+                  Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: cores.pago),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          textos.todosPagaramSemana,
+                          style: tema.textTheme.bodyLarge,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Text(
+                    textos.faltamPessoas(resumo.faltam),
+                    style: tema.textTheme.bodyLarge,
+                  ),
+                if (valores.isNotEmpty)
+                  Text(valores.join(' · '), style: tema.textTheme.bodyLarge),
+              ],
+            ),
           ),
         ),
       ),

@@ -40,8 +40,13 @@ class _BoasVindasPageState extends State<BoasVindasPage> {
 
   Future<void> _proximo(int total) async {
     if (_atual + 1 >= total) return await _concluir();
+    // Com "Remover animações" ligado, a troca é imediata (Design 7.2).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _paginas.jumpToPage(_atual + 1);
+      return;
+    }
     await _paginas.nextPage(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
   }

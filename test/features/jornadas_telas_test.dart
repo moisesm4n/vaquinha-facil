@@ -34,7 +34,11 @@ void main() {
   }
 
   Future<void> tocar(WidgetTester tester, String texto) async {
-    await tester.ensureVisible(find.text(texto).last);
+    // Só rola se precisar: rolar à toa esconde a barra superior.
+    if (find.text(texto).hitTestable().evaluate().isEmpty) {
+      await tester.ensureVisible(find.text(texto).last);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text(texto).last);
     await tester.pumpAndSettle();
   }

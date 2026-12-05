@@ -84,6 +84,9 @@ class _DetalheViewState extends State<_DetalheView> {
   /// Foco de cada "Marcar como pago", por participante (Design 7.2).
   final _focos = <String, FocusNode>{};
 
+  /// Foco do resumo, quando não sobra ninguém para marcar.
+  final _focoResumo = FocusNode();
+
   @override
   void initState() {
     super.initState();
@@ -102,6 +105,7 @@ class _DetalheViewState extends State<_DetalheView> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _focoResumo.dispose();
     for (final f in _focos.values) {
       f.dispose();
     }
@@ -163,11 +167,17 @@ class _DetalheViewState extends State<_DetalheView> {
       numeroPeriodo: r.periodo.numero,
     );
     if (resultado == null || !mounted) return;
-    avisarPagamento(context, resultado, desfazer: _cubit.desfazer);
-    if (resultado is PagamentoRegistrado && proxima != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _focos[proxima.participante.id]?.requestFocus(),
-      );
+    void focar(FocusNode? no) =>
+        WidgetsBinding.instance.addPostFrameCallback((_) => no?.requestFocus());
+    avisarPagamento(
+      context,
+      resultado,
+      desfazer: _cubit.desfazer,
+      // A pessoa volta para "Falta pagar"; o foco volta para a linha dela.
+      depoisDeDesfazer: () => focar(_focos[l.participante.id]),
+    );
+    if (resultado is PagamentoRegistrado) {
+      focar(proxima == null ? _focoResumo : _focos[proxima.participante.id]);
     }
   }
 
@@ -301,7 +311,7 @@ class _DetalheViewState extends State<_DetalheView> {
         else ...[
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: ResumoPeriodoCard(resumo: r.resumo),
+            child: ResumoPeriodoCard(resumo: r.resumo, foco: _focoResumo),
           ),
           if (r.faltam.isNotEmpty) ...[
             SecaoCabecalho(
