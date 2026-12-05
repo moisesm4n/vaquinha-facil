@@ -167,8 +167,10 @@ class _DetalheViewState extends State<_DetalheView> {
       numeroPeriodo: r.periodo.numero,
     );
     if (resultado == null || !mounted) return;
-    void focar(FocusNode? no) =>
-        WidgetsBinding.instance.addPostFrameCallback((_) => no?.requestFocus());
+    // A snackbar dura mais que a tela: sem ela, não há foco a mover.
+    void focar(FocusNode? no) => WidgetsBinding.instance.addPostFrameCallback(
+      (_) => mounted ? no?.requestFocus() : null,
+    );
     avisarPagamento(
       context,
       resultado,

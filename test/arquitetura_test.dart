@@ -46,6 +46,37 @@ void main() {
     );
   });
 
+  test('domain não depende de Flutter nem por import indireto', () {
+    final permitidos = [
+      'dart:',
+      'package:vaquinha_facil/',
+      'package:equatable/',
+      'package:uuid/',
+    ];
+    final porCaminho = {for (final a in arquivos) a.caminho: a.texto};
+    String? local(String importacao) =>
+        importacao.startsWith('package:vaquinha_facil/')
+        ? 'lib/${importacao.substring('package:vaquinha_facil/'.length)}'
+        : null;
+
+    final erros = <String>[];
+    for (final inicio in porCaminho.keys.where((c) => c.contains('/domain/'))) {
+      final vistos = <String>{};
+      final fila = [inicio];
+      while (fila.isNotEmpty) {
+        final atual = fila.removeLast();
+        if (!vistos.add(atual)) continue;
+        for (final i in importacoes(porCaminho[atual] ?? '')) {
+          if (!permitidos.any(i.startsWith)) {
+            erros.add('$inicio ... $atual -> $i');
+          }
+          if (local(i) case final c?) fila.add(c);
+        }
+      }
+    }
+    expect(erros, isEmpty);
+  });
+
   test('domain não importa data nem presentation', () {
     expect(
       violacoes(

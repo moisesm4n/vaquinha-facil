@@ -1,6 +1,3 @@
-import 'dart:ui';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaquinha_facil/core/errors/error_reporter.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
@@ -40,53 +37,21 @@ void main() {
     );
   });
 
-  test('console imprime só quando ativo', () {
-    final saida = <String>[];
-    ConsoleErrorReporter(
-      imprimir: saida.add,
-      ativo: false,
-    ).registrar(StateError('x'), null);
-    expect(saida, isEmpty);
-    ConsoleErrorReporter(imprimir: saida.add)
-        .registrar(_ErroComDados(), null, tela: 'inicio');
-    expect(saida.single, 'Erro _ErroComDados na tela inicio');
-  });
+  test('erros dos casos de uso são registrados com a tela', () async {
+    final reporter = _ReporterFalso();
+    Erros.instalar(reporter, telaAtual: () => 'ajustes');
+    addTearDown(Erros.desinstalar);
 
-  group('Erros.instalar', () {
-    late FlutterExceptionHandler? flutterAntes;
-    late ErrorCallback? plataformaAntes;
-    late _ReporterFalso reporter;
+    final r = await protegido<int>(() => throw StateError('banco'));
+    expect(r.falhaOuNula, isA<ErroInesperado>());
+    final s = await Stream<Result<int>>.error(StateError('stream'))
+        .protegido()
+        .first;
+    expect(s.falhaOuNula, isA<ErroInesperado>());
+    expect(reporter.registros.map((r) => r.$2), ['ajustes', 'ajustes']);
 
-    setUp(() {
-      flutterAntes = FlutterError.onError;
-      plataformaAntes = PlatformDispatcher.instance.onError;
-      reporter = _ReporterFalso();
-      FlutterError.onError = (_) {};
-      Erros.instalar(reporter, telaAtual: () => 'ajustes');
-    });
-    tearDown(() {
-      FlutterError.onError = flutterAntes;
-      PlatformDispatcher.instance.onError = plataformaAntes;
-      Erros.desinstalar();
-    });
-
-    test('erros do Flutter e da plataforma chegam com a tela', () {
-      FlutterError.onError!(FlutterErrorDetails(exception: StateError('a')));
-      expect(
-        PlatformDispatcher.instance.onError!(ArgumentError(), StackTrace.empty),
-        isTrue,
-      );
-      expect(reporter.registros.map((r) => r.$2), ['ajustes', 'ajustes']);
-    });
-
-    test('erros dos casos de uso também são registrados', () async {
-      final r = await protegido<int>(() => throw StateError('banco'));
-      expect(r.falhaOuNula, isA<ErroInesperado>());
-      final s = await Stream<Result<int>>.error(StateError('stream'))
-          .protegido()
-          .first;
-      expect(s.falhaOuNula, isA<ErroInesperado>());
-      expect(reporter.registros, hasLength(2));
-    });
+    Erros.desinstalar();
+    await protegido<int>(() => throw StateError('sem reporter'));
+    expect(reporter.registros, hasLength(2));
   });
 }

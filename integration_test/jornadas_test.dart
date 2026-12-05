@@ -1,25 +1,33 @@
-import 'package:drift/native.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/di.dart';
-import 'package:vaquinha_facil/app/router.dart';
+import 'package:vaquinha_facil/app/inicializacao.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
-import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
 
 import '../test/helpers/fakes.dart';
 
-/// Jornadas principais no aparelho, com o banco SQLite real (SDD 11).
+/// Jornadas principais no aparelho, com o banco SQLite em arquivo (SDD 11).
 ///
+/// Banco com nome próprio, para não tocar nos dados do app instalado.
 /// WhatsApp e agenda são dublês: o teste não pode sair do app.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   late CobrancaGatewayFalso whatsapp;
   late ContatosGatewayFalso agenda;
+
+  /// Configura como o app, com o banco em arquivo e os dublês.
+  Future<void> configurar() => configurarDependencias(
+    clock: relogio(),
+    banco: () => AppDatabase(driftDatabase(name: 'vaquinha_facil_integracao')),
+    preferencias: SharedPreferencesAsync(),
+    cobranca: whatsapp,
+    contatos: agenda,
+  );
 
   setUp(() async {
     whatsapp = CobrancaGatewayFalso();
@@ -30,28 +38,16 @@ void main() {
       ),
       acesso: true,
     );
-    final prefs = SharedPreferencesAsync();
-    await prefs.clear();
-    await configurarDependencias(
-      clock: relogio(),
-      banco: () => AppDatabase(NativeDatabase.memory()),
-      preferencias: prefs,
-      cobranca: whatsapp,
-      contatos: agenda,
-    );
+    await SharedPreferencesAsync().clear();
+    await configurar();
+    // O arquivo sobra da execução anterior: começa vazio.
+    final db = getIt<AppDatabase>();
+    await db.delete(db.vaquinhas).go();
   });
   tearDown(getIt.reset);
 
   Future<void> abrirApp(WidgetTester tester) async {
-    final preferencias = PreferenciasCubit(getIt(), getIt());
-    await preferencias.carregar();
-    final router = criarRouter(
-      onboardingVisto: () => preferencias.state.onboardingVisto,
-      atualizar: OnboardingListenable(preferencias),
-    );
-    await tester.pumpWidget(
-      VaquinhaFacilComPreferencias(preferencias: preferencias, router: router),
-    );
+    await tester.pumpWidget(await montarApp());
     await tester.pumpAndSettle();
   }
 
@@ -122,5 +118,11 @@ void main() {
     await backup.restaurarJson(json);
     await tester.pumpAndSettle();
     expect(find.text('Rifa da escola'), findsOneWidget);
+
+    // Fecha o banco e abre de novo: a vaquinha continua no arquivo.
+    await getIt.reset();
+    await configurar();
+    final db = getIt<AppDatabase>();
+    expect(await db.select(db.vaquinhas).get(), hasLength(1));
   });
 }
