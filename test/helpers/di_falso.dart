@@ -1,7 +1,13 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
+import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
@@ -17,6 +23,7 @@ Future<BancoFalso> configurarComFakes({
   Clock? clock,
   CobrancaGateway? cobranca,
   CompartilhamentoGateway? compartilhamento,
+  PreferenciasRepository? preferencias,
 }) async {
   final b = banco ?? BancoFalso();
   await getIt.reset();
@@ -29,7 +36,28 @@ Future<BancoFalso> configurarComFakes({
     ..registerSingleton<CobrancaGateway>(cobranca ?? CobrancaGatewayFalso())
     ..registerSingleton<CompartilhamentoGateway>(
       compartilhamento ?? CompartilhamentoGatewayFalso(),
+    )
+    ..registerSingleton<PreferenciasRepository>(
+      preferencias ?? PreferenciasRepositoryFalso(),
     );
   registrarCasosDeUso();
   return b;
 }
+
+/// App de teste com as preferências globais, como o `main` monta.
+///
+/// Usa os casos de uso do `get_it`; a apresentação já conta como vista.
+Widget appDeTeste(
+  GoRouter router, {
+  TamanhoTexto tamanho = TamanhoTexto.normal,
+  PreferenciasCubit? preferencias,
+}) => VaquinhaFacilComPreferencias(
+  preferencias:
+      preferencias ??
+      PreferenciasCubit(
+        getIt(),
+        getIt(),
+        PreferenciasState(tamanhoTexto: tamanho, onboardingVisto: true),
+      ),
+  router: router,
+);

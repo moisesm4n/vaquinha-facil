@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/router.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 
@@ -25,7 +24,7 @@ void main() {
       localInicial: local,
     );
     addTearDown(router.dispose);
-    await tester.pumpWidget(VaquinhaFacilApp(router: router));
+    await tester.pumpWidget(appDeTeste(router));
     await tester.pumpAndSettle();
   }
 

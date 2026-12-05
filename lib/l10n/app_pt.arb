@@ -628,5 +628,29 @@
   "voltarTextoPadrao": "Voltar ao texto padrão",
   "confirmarTextoPadraoTitulo": "Voltar ao texto padrão?",
   "confirmarTextoPadraoTexto": "O que você escreveu será trocado pelo texto padrão.",
-  "salvarMensagem": "Salvar mensagem"
+  "salvarMensagem": "Salvar mensagem",
+  "passoDe": "{atual} de {total}",
+  "@passoDe": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "boasVindasTitulo2": "Marque com um toque",
+  "boasVindasTexto2": "Recebeu? Toque em Marcar como pago. Errou? Toque em Desfazer.",
+  "boasVindasTitulo3": "Lembre pelo WhatsApp",
+  "boasVindasTexto3": "O app escreve a mensagem. Você só toca em Enviar.",
+  "pular": "Pular",
+  "proximo": "Próximo",
+  "tamanhoTexto": "Tamanho do texto",
+  "tamanhoNormal": "Normal",
+  "tamanhoGrande": "Grande",
+  "tamanhoMuitoGrande": "Muito grande",
+  "assimFicaOTexto": "Assim fica o texto",
+  "exemploTamanhoTexto": "Maria Souza pagou em 02/12/2026.",
+  "verApresentacao": "Ver a apresentação de novo"
 }

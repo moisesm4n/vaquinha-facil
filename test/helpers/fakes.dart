@@ -8,6 +8,8 @@ import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
@@ -343,4 +345,24 @@ final class CompartilhamentoGatewayFalso implements CompartilhamentoGateway {
 
   @override
   Future<void> texto(String texto) async => textos.add(texto);
+}
+
+/// Preferências em memória, já com a apresentação vista.
+final class PreferenciasRepositoryFalso implements PreferenciasRepository {
+  new({this.tamanho = TamanhoTexto.normal, this.visto = true});
+
+  TamanhoTexto tamanho;
+  bool visto;
+
+  @override
+  Future<Preferencias> obter() async =>
+      (tamanhoTexto: tamanho, onboardingVisto: visto);
+
+  @override
+  Future<void> salvarTamanhoTexto(TamanhoTexto tamanho) async =>
+      this.tamanho = tamanho;
+
+  @override
+  Future<void> salvarOnboardingVisto({required bool visto}) async =>
+      this.visto = visto;
 }

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/app/router.dart';
 import 'package:vaquinha_facil/features/cobranca/presentation/pages/cobrar_todos_page.dart';
@@ -26,7 +25,7 @@ Future<GoRouter> abrir(
     localInicial: local,
   );
   addTearDown(router.dispose);
-  await tester.pumpWidget(VaquinhaFacilApp(router: router));
+  await tester.pumpWidget(appDeTeste(router));
   await tester.pumpAndSettle();
   return router;
 }
@@ -199,7 +198,7 @@ void main() {
         atualizar: aviso,
       );
       addTearDown(router.dispose);
-      await tester.pumpWidget(VaquinhaFacilApp(router: router));
+      await tester.pumpWidget(appDeTeste(router));
       await tester.pumpAndSettle();
       expect(find.byType(BoasVindasPage), findsOneWidget);
 
