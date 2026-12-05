@@ -186,6 +186,9 @@ abstract final class AppTheme {
           side: BorderSide(color: scheme.outline, width: AppSizes.borda),
           selectedBackgroundColor: scheme.primaryContainer,
           selectedForegroundColor: scheme.onPrimaryContainer,
+          // Travado (RN-05) segue legível; os 38% padrão não chegam a 4,5:1.
+          disabledForegroundColor: scheme.onSurfaceVariant,
+          disabledBackgroundColor: scheme.surfaceContainerHighest,
         ),
       ),
       iconButtonTheme: IconButtonThemeData(

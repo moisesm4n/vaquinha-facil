@@ -90,6 +90,18 @@ void main() {
       expect(find.byType(InicioPage), findsOneWidget);
     });
 
+    testWidgets('com "Remover animações", a troca é imediata', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await abrir(tester);
+      await tester.tap(find.text('Próximo'));
+      await tester.pump();
+      expect(find.text('2 de 3'), findsOneWidget);
+    });
+
     testWidgets('deslizar também troca de passo', (tester) async {
       await abrir(tester);
       await tester.drag(find.byType(PageView), const Offset(-400, 0));

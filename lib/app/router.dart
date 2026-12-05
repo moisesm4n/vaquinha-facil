@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show NavigatorObserver;
 import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/features/cobranca/presentation/pages/cobrar_todos_page.dart';
 import 'package:vaquinha_facil/features/cobranca/presentation/pages/mensagem_cobranca_page.dart';
@@ -23,9 +24,11 @@ GoRouter criarRouter({
   required bool Function() onboardingVisto,
   Listenable? atualizar,
   String localInicial = '/',
+  List<NavigatorObserver>? observers,
 }) {
   return GoRouter(
     initialLocation: localInicial,
+    observers: observers,
     refreshListenable: atualizar,
     redirect: (context, state) {
       final naBoasVindas = state.matchedLocation == caminhoBoasVindas;

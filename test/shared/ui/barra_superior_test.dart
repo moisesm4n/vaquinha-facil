@@ -90,6 +90,46 @@ void main() {
     expect(find.text('rodapé'), findsOneWidget);
   });
 
+  group('barra que rola (RNF-04)', () {
+    Future<void> montar(WidgetTester tester, TamanhoTexto tamanho) =>
+        tester.pumpComTema(
+          TelaBase(
+            titulo: 'Nova vaquinha',
+            corpo: ListView(
+              children: [for (var i = 0; i < 60; i++) Text('linha $i')],
+            ),
+          ),
+          tamanho: tamanho,
+          escalaSistema: tamanho == TamanhoTexto.normal ? 1 : 2,
+        );
+
+    bool barraVisivel(WidgetTester tester) =>
+        find.text('Voltar').hitTestable().evaluate().isNotEmpty;
+
+    testWidgets('sai ao rolar para baixo e volta ao rolar para cima', (
+      tester,
+    ) async {
+      await montar(tester, TamanhoTexto.normal);
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('linha 3'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(barraVisivel(tester), isFalse);
+      await tester.drag(find.byType(ListView), const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(barraVisivel(tester), isTrue);
+      expect(find.text('linha 0'), findsNothing);
+    });
+
+    testWidgets('alta demais, não flutua e nunca corta o Voltar', (
+      tester,
+    ) async {
+      await montar(tester, TamanhoTexto.muitoGrande);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(BarraSuperior)).dy, 0);
+      expect(find.byType(SliverFloatingHeader), findsNothing);
+    });
+  });
+
   testGolden(
     'barra_superior',
     () => Column(

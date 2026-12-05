@@ -106,15 +106,60 @@ class TelaBase extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BarraSuperior(titulo: titulo, voltar: voltar, acoes: acoes),
-            Expanded(child: corpo),
-          ],
+        child: _BarraQueRola(
+          barra: BarraSuperior(titulo: titulo, voltar: voltar, acoes: acoes),
+          corpo: corpo,
         ),
       ),
       bottomNavigationBar: rodape,
+    );
+  }
+}
+
+/// Barra que rola com o conteúdo e volta ao rolar para cima (RNF-04).
+///
+/// Presa no topo, com fonte grande em tela estreita, não sobraria altura.
+/// Flutua só se couber em metade da altura; senão, rola sem voltar.
+class _BarraQueRola extends StatefulWidget {
+  const new({required this.barra, required this.corpo});
+
+  final Widget barra;
+  final Widget corpo;
+
+  @override
+  State<_BarraQueRola> createState() => _BarraQueRolaState();
+}
+
+class _BarraQueRolaState extends State<_BarraQueRola> {
+  final GlobalKey _chave = GlobalKey();
+  bool _flutua = false;
+
+  void _medir(double alturaDisponivel) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final altura = _chave.currentContext?.size?.height;
+      if (!mounted || altura == null) return;
+      final cabe = altura <= alturaDisponivel / 2;
+      if (cabe != _flutua) setState(() => _flutua = cabe);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, limites) {
+        _medir(limites.maxHeight);
+        final barra = KeyedSubtree(key: _chave, child: widget.barra);
+        return NestedScrollView(
+          floatHeaderSlivers: _flutua,
+          headerSliverBuilder: (_, _) => [
+            if (_flutua)
+              SliverFloatingHeader(child: barra)
+            else
+              SliverToBoxAdapter(child: barra),
+          ],
+          body: widget.corpo,
+        );
+      },
     );
   }
 }
