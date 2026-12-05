@@ -19,8 +19,7 @@ typedef AbrirPagamento = Future<ResultadoPagamento?> Function(
 
 /// Snackbar de quando a folha de pagamento fecha (Design 5.5).
 ///
-/// Registro novo ganha "Desfazer" por 10 s, sem confirmação (RF-24, RNF-08).
-/// O mensageiro é guardado antes: a snackbar pode durar mais que a tela.
+/// Registro novo ganha "Desfazer" por 10 s, sem confirmação (RF-24, RNF-08);
 /// [depoisDeDesfazer] devolve o foco à linha da pessoa (Design 7.2).
 void avisarPagamento(
   BuildContext context,
@@ -29,6 +28,7 @@ void avisarPagamento(
   VoidCallback? depoisDeDesfazer,
 }) {
   final textos = AppLocalizations.of(context);
+  // Guardado antes: a snackbar pode durar mais que a tela.
   final mensageiro = ScaffoldMessenger.of(context);
   void aviso(String texto) => mensageiro
     ..hideCurrentSnackBar()
