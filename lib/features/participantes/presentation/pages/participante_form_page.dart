@@ -121,7 +121,7 @@ class _FormViewState extends State<_FormView> {
     if (!mounted) return;
     switch (r) {
       case Sucesso(valor: final c?):
-        _nome.text = c.nome;
+        if (c.nome.isNotEmpty) _nome.text = c.nome;
         if (c.telefone case final t?) _telefone.text = t;
       case Sucesso():
         break;

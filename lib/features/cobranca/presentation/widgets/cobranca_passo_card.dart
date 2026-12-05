@@ -79,7 +79,7 @@ class CobrancaPassoCard extends StatelessWidget {
               ),
             ] else ...[
               FilledButton.icon(
-                onPressed: onProximo,
+                onPressed: abrindo ? null : onProximo,
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: Text(
                   proximo == null

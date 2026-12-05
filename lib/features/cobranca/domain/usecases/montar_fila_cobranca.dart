@@ -10,17 +10,16 @@ final class MontarFilaCobranca {
 
   final ObservarRelatorioPeriodo _relatorio;
 
-  /// Quem falta no período [numero], em ordem alfabética.
+  /// Quem pode ser cobrado no período [numero], em ordem alfabética.
   ///
-  /// Quem saiu da vaquinha fica de fora, como no "Cobrar" da linha.
+  /// Usa a mesma regra do "Cobrar" da linha (`RelatorioPeriodo.cobraveis`).
   Future<Result<List<Participante>>> call(String vaquinhaId, {int? numero}) {
     return protegido(() async {
       final relatorio = await _relatorio(vaquinhaId, numero: numero).primeiro();
       return switch (relatorio) {
         Falha(:final failure) => Falha(failure),
         Sucesso(:final valor) => Sucesso([
-          for (final l in valor.faltam)
-            if (l.participante.saidaEm == null) l.participante,
+          for (final l in valor.cobraveis) l.participante,
         ]),
       };
     });

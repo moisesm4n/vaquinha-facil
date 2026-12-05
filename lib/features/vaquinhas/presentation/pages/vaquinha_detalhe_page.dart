@@ -261,10 +261,7 @@ class _DetalheViewState extends State<_DetalheView> {
             : compararNomes(a.participante.nome, b.participante.nome);
       });
     final ninguem = r.resumo.total == 0;
-    // Quem saiu não é cobrado, nem um a um nem em sequência (RF-32, RF-33).
-    final cobraveis = r.comecaDepois
-        ? 0
-        : r.faltam.where((l) => l.participante.saidaEm == null).length;
+    final cobraveis = r.cobraveis;
 
     void historico(LinhaRelatorio l) => context.pushNamed(
       Rotas.participanteHistorico,
@@ -312,12 +309,12 @@ class _DetalheViewState extends State<_DetalheView> {
                 textos.faltaPagar,
                 r.faltam.length,
               ),
-              acao: cobraveis == 0
+              acao: cobraveis.isEmpty
                   ? null
                   : OutlinedButton.icon(
                       onPressed: () => _cobrarTodos(r),
                       icon: const Icon(Icons.campaign_rounded),
-                      label: Text(textos.cobrarTodos(cobraveis)),
+                      label: Text(textos.cobrarTodos(cobraveis.length)),
                     ),
             ),
             for (final l in r.faltam)
@@ -331,7 +328,7 @@ class _DetalheViewState extends State<_DetalheView> {
                 ),
                 // Semana que ainda não começou: sem pagamento e sem cobrança.
                 onMarcarPago: r.comecaDepois ? null : () => _pagamento(r, l),
-                onCobrar: r.comecaDepois || l.participante.saidaEm != null
+                onCobrar: !cobraveis.contains(l)
                     ? null
                     : () => cobrarComAviso(
                         context,

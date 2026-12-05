@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
+import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/entities/mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/cobranca/presentation/cubit/mensagem_cobranca_cubit.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
@@ -84,9 +85,11 @@ class _EditorState extends State<_Editor> {
   Future<void> _salvar() async {
     final textos = AppLocalizations.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
-    final falha = await _cubit.salvar();
-    if (!mounted) return;
-    if (falha != null) return await mostrarFalha(context, falha);
+    final r = await _cubit.salvar();
+    if (r == null || !mounted) return;
+    if (r case Falha(:final failure)) {
+      return await mostrarFalha(context, failure);
+    }
     context.pop();
     mensageiro
       ..hideCurrentSnackBar()

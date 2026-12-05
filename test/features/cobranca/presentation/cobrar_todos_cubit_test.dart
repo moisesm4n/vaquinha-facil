@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
@@ -16,6 +18,18 @@ final class _GatewayQueFalha implements CobrancaGateway {
   @override
   Future<CanalCobranca> enviar(PhoneNumber telefone, String mensagem) =>
       Future.error(StateError('sem app'));
+}
+
+/// Gateway que só responde quando o teste manda.
+final class _GatewayLento implements CobrancaGateway {
+  final pendentes = <Completer<CanalCobranca>>[];
+
+  @override
+  Future<CanalCobranca> enviar(PhoneNumber telefone, String mensagem) {
+    final c = Completer<CanalCobranca>();
+    pendentes.add(c);
+    return c.future;
+  }
 }
 
 void main() {
@@ -75,4 +89,40 @@ void main() {
     expect(c.state.abertas, 0);
     await c.close();
   });
+
+  test(
+    'enquanto abre, a fila não anda e o resultado fica na pessoa certa',
+    () async {
+      banco.semear(
+        p: [participanteDeTeste(id: 'p2', nome: 'Ana', fone: '11912345678')],
+      );
+      final lento = _GatewayLento();
+      final c = cubit(gateway: lento);
+      await c.carregar();
+      expect(c.state.daVez!.participante.nome, 'Ana');
+
+      final primeira = c.abrir();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.abrindo, isTrue);
+      lento.pendentes.single.complete(CanalCobranca.whatsapp);
+      await primeira;
+
+      // "Abrir de novo" e, logo depois, "Próximo" e "Pular": ignorados.
+      final denovo = c.abrir();
+      await Future<void>.delayed(Duration.zero);
+      c
+        ..proximo()
+        ..pular();
+      expect(c.state.atual, 0);
+      lento.pendentes.last.complete(CanalCobranca.whatsapp);
+      await denovo;
+
+      expect(c.state.itens[0].situacao, SituacaoCobranca.aberta);
+      expect(c.state.itens[1].situacao, SituacaoCobranca.aguardando);
+      expect(c.state.itens[1].participante.nome, 'Maria Souza');
+      c.proximo();
+      expect(c.state.daVez!.participante.nome, 'Maria Souza');
+      await c.close();
+    },
+  );
 }

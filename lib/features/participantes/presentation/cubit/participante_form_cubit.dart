@@ -242,7 +242,8 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
   Future<Result<ContatoParaFormulario?>> escolherContato() async {
     final r = await _contatos();
     if (r case Sucesso(valor: final c?) when !isClosed) {
-      nome(c.nome);
+      // Contato sem nome não apaga o que a pessoa já digitou.
+      if (c.nome.isNotEmpty) nome(c.nome);
       if (c.telefone case final t?) telefone(t);
     }
     return r;

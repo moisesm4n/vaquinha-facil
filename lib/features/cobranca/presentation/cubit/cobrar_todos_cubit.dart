@@ -158,25 +158,27 @@ class CobrarTodosCubit extends Cubit<CobrarTodosState> {
   Future<Result<CanalCobranca>?> abrir() async {
     final item = state.daVez;
     if (item == null || state.abrindo) return null;
+    // Guarda a posição antes de esperar: a fila não pode andar no meio.
+    final posicao = state.atual;
     emit(state.copyWith(abrindo: true));
     final r = await _cobrar(item.participante.id, numero: numero);
     if (isClosed) return r;
     final itens = [...state.itens];
-    if (r is Sucesso) itens[state.atual] = item.com(SituacaoCobranca.aberta);
+    if (r is Sucesso) itens[posicao] = item.com(SituacaoCobranca.aberta);
     emit(state.copyWith(itens: itens, abrindo: false));
     return r;
   }
 
   /// Passa para a próxima pessoa ("Próximo: {nome}").
   void proximo() {
-    if (state.daVez == null) return;
+    if (state.daVez == null || state.abrindo) return;
     emit(state.copyWith(atual: state.atual + 1));
   }
 
   /// Pula a pessoa da vez sem abrir nada.
   void pular() {
     final item = state.daVez;
-    if (item == null) return;
+    if (item == null || state.abrindo) return;
     final itens = [...state.itens];
     itens[state.atual] = item.com(SituacaoCobranca.pulada);
     emit(state.copyWith(itens: itens, atual: state.atual + 1));

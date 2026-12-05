@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:drift/isolate.dart' show DriftRemoteException;
+import 'package:drift/native.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
+import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
 
 /// Linhas lidas de uma cópia, já conferidas.
@@ -24,9 +27,14 @@ final class BackupRepositoryImpl implements BackupRepository {
 
   @override
   Future<String> exportarJson(DateTime agora) async {
-    final vaquinhas = await _db.select(_db.vaquinhas).get();
-    final participantes = await _db.select(_db.participantes).get();
-    final pagamentos = await _db.select(_db.pagamentos).get();
+    // Lidas numa transação: a cópia não mistura antes e depois de uma gravação.
+    final (vaquinhas, participantes, pagamentos) = await _db.transaction(
+      () async => (
+        await _db.select(_db.vaquinhas).get(),
+        await _db.select(_db.participantes).get(),
+        await _db.select(_db.pagamentos).get(),
+      ),
+    );
     return const JsonEncoder.withIndent(' ').convert({
       'formato': formato,
       'exportadoEm': agora.toUtc().toIso8601String(),
@@ -63,9 +71,19 @@ final class BackupRepositoryImpl implements BackupRepository {
             ..insertAll(_db.pagamentos, l.pagamentos);
         });
       });
-    } on Object {
-      throw const CopiaInvalida();
+    } on Object catch (erro) {
+      // Só regra do banco quebrada é culpa da cópia; disco e trava sobem.
+      if (_violouRegra(erro)) throw const CopiaInvalida();
+      rethrow;
     }
+  }
+
+  /// O SQLite recusou a linha por uma regra (CHECK, UNIQUE, FOREIGN KEY).
+  static bool _violouRegra(Object erro) {
+    final causa = erro is DriftRemoteException ? erro.remoteCause : erro;
+    const sqliteConstraint = 19;
+    return causa is SqliteException &&
+        causa.extendedResultCode & 0xff == sqliteConstraint;
   }
 
   /// Lê o JSON e confere formato, tipos, datas e referências.
@@ -106,6 +124,8 @@ final class BackupRepositoryImpl implements BackupRepository {
     final participantes = <String>{};
     for (final p in l.participantes) {
       if (!vaquinhas.contains(p.vaquinhaId)) throw const CopiaInvalida();
+      // Telefone ruim só quebraria na hora de cobrar.
+      if (PhoneNumber.tryParse(p.telefone) == null) throw const CopiaInvalida();
       data(p.entradaEm);
       data(p.saidaEm);
       participantes.add(p.id);

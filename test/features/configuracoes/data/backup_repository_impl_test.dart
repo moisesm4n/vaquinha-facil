@@ -112,6 +112,12 @@ void main() {
       await recusa(jsonEncode(c));
     });
 
+    test('telefone que não é do Brasil', () async {
+      final c = await copia();
+      linha(c, 'participantes')['telefone'] = '123';
+      await recusa(jsonEncode(c));
+    });
+
     test('pagamento de participante que não está na cópia', () async {
       final c = await copia();
       linha(c, 'pagamentos')['participanteId'] = 'sumiu';

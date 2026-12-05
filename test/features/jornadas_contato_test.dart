@@ -63,6 +63,20 @@ void main() {
     expect(banco.participantes.values.single.nome, 'Ana Lima');
   });
 
+  testWidgets('contato sem nome não apaga o nome digitado', (tester) async {
+    agenda
+      ..acesso = true
+      ..contato = (
+        nome: '',
+        telefones: [(numero: '11912345678', celular: true)],
+      );
+    await abrir(tester);
+    await tester.enterText(find.byType(TextField).first, 'Ana');
+    await tocar(tester, 'Escolher da agenda');
+    expect(campo(tester, 0), 'Ana');
+    expect(campo(tester, 1), '(11) 91234-5678');
+  });
+
   testWidgets('"Agora não" não pede nada', (tester) async {
     await abrir(tester);
     await tocar(tester, 'Escolher da agenda');

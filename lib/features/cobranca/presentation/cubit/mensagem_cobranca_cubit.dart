@@ -92,19 +92,14 @@ class MensagemCobrancaCubit extends Cubit<MensagemCobrancaState> {
     emit(state.copyWith(texto: texto, alterado: true));
   }
 
-  /// Grava o texto; devolve a falha, ou `null` se deu certo.
-  Future<Failure?> salvar() async {
+  /// Grava o texto; `null` quando o toque foi ignorado (já gravando).
+  Future<Result<void>?> salvar() async {
     if (state.salvando || state.dados == null) return null;
     emit(state.copyWith(salvando: true));
     final r = await _salvar(vaquinhaId, state.texto);
-    if (isClosed) return null;
-    switch (r) {
-      case Sucesso():
-        emit(state.copyWith(salvando: false, alterado: false));
-        return null;
-      case Falha(:final failure):
-        emit(state.copyWith(salvando: false));
-        return failure;
+    if (!isClosed) {
+      emit(state.copyWith(salvando: false, alterado: r is Falha));
     }
+    return r;
   }
 }
