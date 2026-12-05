@@ -658,5 +658,43 @@
   "pedidoContatosTexto": "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher.",
   "continuar": "Continuar",
   "agoraNao": "Agora não",
-  "semAcessoAgenda": "Sem acesso à agenda. Digite o nome e o telefone."
+  "semAcessoAgenda": "Sem acesso à agenda. Digite o nome e o telefone.",
+  "copiaDeSeguranca": "Cópia de segurança",
+  "copiaExplicacao": "Guarde uma cópia fora do celular para não perder nada se ele for trocado ou perdido. O arquivo tem nomes e telefones: guarde com cuidado.",
+  "salvarCopia": "Salvar cópia",
+  "restaurarCopia": "Restaurar cópia",
+  "copiaSalva": "Cópia salva: {arquivo}",
+  "@copiaSalva": {
+    "placeholders": {
+      "arquivo": {
+        "type": "String"
+      }
+    }
+  },
+  "backupInvalido": "Este arquivo não é uma cópia do Vaquinha Fácil.",
+  "confirmarRestaurarTitulo": "Restaurar a cópia de {data}?",
+  "@confirmarRestaurarTitulo": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarRestaurarTexto": "Ela tem {vaquinhas} vaquinha(s), {participantes} participante(s) e {pagamentos} pagamento(s). Tudo o que está no app agora será trocado por ela.",
+  "@confirmarRestaurarTexto": {
+    "placeholders": {
+      "vaquinhas": {
+        "type": "int"
+      },
+      "participantes": {
+        "type": "int"
+      },
+      "pagamentos": {
+        "type": "int"
+      }
+    }
+  },
+  "botaoRestaurar": "Restaurar",
+  "copiaRestaurada": "Cópia restaurada.",
+  "salvandoCopia": "Preparando a cópia…"
 }

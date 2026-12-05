@@ -9,8 +9,13 @@ import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_particip
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/modelo_mensagem.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/montar_fila_cobranca.dart';
+import 'package:vaquinha_facil/features/configuracoes/data/gateways/arquivo_gateway_impl.dart';
+import 'package:vaquinha_facil/features/configuracoes/data/repositories/backup_repository_impl.dart';
 import 'package:vaquinha_facil/features/configuracoes/data/repositories/preferencias_repository_impl.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/gateways/arquivo_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/usecases/backup.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/usecases/preferencias.dart';
 import 'package:vaquinha_facil/features/pagamentos/data/datasources/pagamento_dao.dart';
 import 'package:vaquinha_facil/features/pagamentos/data/repositories/pagamento_repository_impl.dart';
@@ -50,7 +55,7 @@ final GetIt getIt = GetIt.instance;
 /// Composition root: único lugar que conhece as implementações concretas.
 ///
 /// Os parâmetros trocam relógio, banco, preferências, ids e os gateways
-/// de cobrança, compartilhamento e contatos nos testes.
+/// de cobrança, compartilhamento, contatos e arquivos nos testes.
 Future<void> configurarDependencias({
   Clock? clock,
   AppDatabase Function()? banco,
@@ -59,6 +64,7 @@ Future<void> configurarDependencias({
   CobrancaGateway? cobranca,
   CompartilhamentoGateway? compartilhamento,
   ContatosGateway? contatos,
+  ArquivoGateway? arquivos,
 }) async {
   await getIt.reset();
   getIt
@@ -89,6 +95,10 @@ Future<void> configurarDependencias({
     )
     ..registerSingleton<ContatosGateway>(
       contatos ?? const ContatosGatewayImpl(),
+    )
+    ..registerSingleton<ArquivoGateway>(arquivos ?? const ArquivoGatewayImpl())
+    ..registerLazySingleton<BackupRepository>(
+      () => BackupRepositoryImpl(getIt()),
     );
   registrarCasosDeUso();
 }
@@ -134,5 +144,8 @@ void registrarCasosDeUso() {
     ..registerFactory(() => ObterModeloMensagem(getIt(), getIt(), getIt()))
     ..registerFactory(() => SalvarModeloMensagem(getIt()))
     ..registerFactory(() => ObterPreferencias(getIt()))
-    ..registerFactory(() => SalvarPreferencias(getIt()));
+    ..registerFactory(() => SalvarPreferencias(getIt()))
+    ..registerFactory(() => ExportarBackup(getIt(), getIt(), getIt()))
+    ..registerFactory(() => EscolherBackup(getIt(), getIt()))
+    ..registerFactory(() => RestaurarBackup(getIt()));
 }

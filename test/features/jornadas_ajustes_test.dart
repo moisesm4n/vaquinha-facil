@@ -15,10 +15,18 @@ import '../helpers/fakes.dart';
 void main() {
   late BancoFalso banco;
   late PreferenciasRepositoryFalso repo;
+  late ArquivoGatewayFalso arquivos;
+  late BackupRepositoryFalso backup;
 
   setUp(() async {
     repo = PreferenciasRepositoryFalso(visto: false);
-    banco = await configurarComFakes(preferencias: repo);
+    arquivos = ArquivoGatewayFalso();
+    backup = BackupRepositoryFalso();
+    banco = await configurarComFakes(
+      preferencias: repo,
+      arquivos: arquivos,
+      backup: backup,
+    );
   });
   tearDown(() => banco.fechar());
 
@@ -49,6 +57,7 @@ void main() {
   Future<void> tocar(WidgetTester tester, String texto) async {
     final alvo = find.text(texto).last;
     await tester.ensureVisible(alvo);
+    await tester.pumpAndSettle();
     await tester.tap(alvo);
     await tester.pumpAndSettle();
   }
@@ -128,6 +137,63 @@ void main() {
       expect(find.text('1 de 3'), findsOneWidget);
       await tocar(tester, 'Pular');
       expect(find.byType(AjustesPage), findsOneWidget);
+    });
+  });
+
+  group('Cópia de segurança (RF-35)', () {
+    setUp(() => repo.visto = true);
+
+    testWidgets('salvar mostra o nome do arquivo', (tester) async {
+      await abrir(tester, '/ajustes');
+      await tocar(tester, 'Salvar cópia');
+      expect(
+        arquivos.salvos.single.nome,
+        'vaquinha-facil-backup-2026-12-02.json',
+      );
+      expect(
+        find.text('Cópia salva: vaquinha-facil-backup-2026-12-02.json'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('fechar a folha sem salvar não avisa nada', (tester) async {
+      arquivos.aceitarSalvar = false;
+      await abrir(tester, '/ajustes');
+      await tocar(tester, 'Salvar cópia');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('restaurar mostra o resumo e pede confirmação', (tester) async {
+      arquivos.aberto = (
+        nome: 'b.json',
+        conteudo: BackupRepositoryFalso.valida,
+      );
+      await abrir(tester, '/ajustes');
+      await tocar(tester, 'Restaurar cópia');
+      expect(find.text('Restaurar a cópia de 01/12/2026?'), findsOneWidget);
+      expect(
+        find.textContaining('2 vaquinha(s), 5 participante(s)'),
+        findsOneWidget,
+      );
+
+      await tocar(tester, 'Cancelar');
+      expect(backup.restaurados, isEmpty);
+
+      await tocar(tester, 'Restaurar cópia');
+      await tocar(tester, 'Restaurar');
+      expect(backup.restaurados, [BackupRepositoryFalso.valida]);
+      expect(find.text('Cópia restaurada.'), findsOneWidget);
+    });
+
+    testWidgets('arquivo que não é cópia avisa e não grava', (tester) async {
+      arquivos.aberto = (nome: 'foto.json', conteudo: '{}');
+      await abrir(tester, '/ajustes');
+      await tocar(tester, 'Restaurar cópia');
+      expect(
+        find.text('Este arquivo não é uma cópia do Vaquinha Fácil.'),
+        findsOneWidget,
+      );
+      expect(backup.restaurados, isEmpty);
     });
   });
 }

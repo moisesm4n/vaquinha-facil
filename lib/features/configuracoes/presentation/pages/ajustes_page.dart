@@ -1,10 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/ajustes_cubit.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
+import 'package:vaquinha_facil/features/configuracoes/presentation/widgets/copia_seguranca_secao.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/ui/barra_superior.dart';
 import 'package:vaquinha_facil/shared/ui/secao_cabecalho.dart';
@@ -14,34 +17,32 @@ import 'package:vaquinha_facil/shared/ui/secao_cabecalho.dart';
 /// Design 5.10.
 class AjustesPage extends StatelessWidget {
   /// Cria a tela.
-  const new({super.key, this.copiaDeSeguranca});
-
-  /// Seção da cópia de segurança, montada pelo router (RF-35).
-  final Widget? copiaDeSeguranca;
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
     final textos = AppLocalizations.of(context);
-    return TelaBase(
-      titulo: textos.ajustesTitulo,
-      corpo: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-        children: [
-          const SeletorTamanhoTexto(),
-          const Divider(height: AppSpacing.xl),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: OutlinedButton.icon(
-              onPressed: () => context.pushNamed(Rotas.boasVindas),
-              icon: const Icon(Icons.slideshow_rounded),
-              label: Text(textos.verApresentacao),
-            ),
-          ),
-          if (copiaDeSeguranca case final copia?) ...[
+    return BlocProvider(
+      create: (_) => AjustesCubit(getIt(), getIt(), getIt()),
+      child: TelaBase(
+        titulo: textos.ajustesTitulo,
+        corpo: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          children: [
+            const SeletorTamanhoTexto(),
             const Divider(height: AppSpacing.xl),
-            copia,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: OutlinedButton.icon(
+                onPressed: () => context.pushNamed(Rotas.boasVindas),
+                icon: const Icon(Icons.slideshow_rounded),
+                label: Text(textos.verApresentacao),
+              ),
+            ),
+            const Divider(height: AppSpacing.xl),
+            const CopiaSegurancaSecao(),
           ],
-        ],
+        ),
       ),
     );
   }

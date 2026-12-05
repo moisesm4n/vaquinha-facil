@@ -9,6 +9,8 @@ import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/gateways/arquivo_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
@@ -386,5 +388,51 @@ final class ContatosGatewayFalso implements ContatosGateway {
     if (negar) throw const AcessoContatosNegado();
     acesso = true;
     return contato;
+  }
+}
+
+/// Arquivos falsos: anota o que foi salvo e devolve o [aberto].
+final class ArquivoGatewayFalso implements ArquivoGateway {
+  new({this.aberto, this.aceitarSalvar = true});
+
+  ArquivoLido? aberto;
+
+  /// O que [salvar] devolve: falso simula a folha fechada.
+  bool aceitarSalvar;
+  final salvos = <ArquivoLido>[];
+
+  @override
+  Future<bool> salvar(String nome, String conteudo) async {
+    salvos.add((nome: nome, conteudo: conteudo));
+    return aceitarSalvar;
+  }
+
+  @override
+  Future<ArquivoLido?> abrir() async => aberto;
+}
+
+/// Cópia falsa: aceita só o texto "copia-valida".
+final class BackupRepositoryFalso implements BackupRepository {
+  static const valida = 'copia-valida';
+  final restaurados = <String>[];
+
+  @override
+  Future<String> exportarJson(DateTime agora) async => valida;
+
+  @override
+  ResumoCopia ler(String json) {
+    if (json != valida) throw const CopiaInvalida();
+    return (
+      exportadaEm: DateTime.utc(2026, 12, 1, 15),
+      vaquinhas: 2,
+      participantes: 5,
+      pagamentos: 7,
+    );
+  }
+
+  @override
+  Future<void> restaurarJson(String json) async {
+    ler(json);
+    restaurados.add(json);
   }
 }
