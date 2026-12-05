@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lido só quando a pessoa toca em "Escolher da agenda" (RF-15, RNF-22). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <application
         android:label="${appName}"
         android:name="${applicationName}"

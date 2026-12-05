@@ -1,41 +1,35 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vaquinha_facil/app/app.dart';
 import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
-import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
-import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/gateways/arquivo_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
+import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/usecases/editar_pagamento.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/usecases/obter_pagamento_do_periodo.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/usecases/registrar_pagamento.dart';
+import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
-import 'package:vaquinha_facil/features/participantes/domain/usecases/adicionar_participante.dart';
-import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_participante.dart';
-import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
-import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
-import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
-import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
-import 'package:vaquinha_facil/features/relatorio/domain/usecases/obter_historico_participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/criar_vaquinha.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/editar_vaquinha.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/encerrar_vaquinha.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/excluir_vaquinha.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/observar_vaquinhas.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/obter_vaquinha.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/reabrir_vaquinha.dart';
 
 import 'fakes.dart';
 
 /// Registra no `get_it` os casos de uso das telas sobre o [banco] falso.
 ///
 /// As telas reais rodam nos testes de widget sem SQLite nem timers do Drift.
-/// O [cobranca] falso anota as mensagens em vez de abrir o WhatsApp.
+/// Os gateways falsos anotam o que receberiam em vez de abrir outro app.
 Future<BancoFalso> configurarComFakes({
   BancoFalso? banco,
   Clock? clock,
   CobrancaGateway? cobranca,
+  CompartilhamentoGateway? compartilhamento,
+  PreferenciasRepository? preferencias,
+  ContatosGateway? contatos,
+  ArquivoGateway? arquivos,
+  BackupRepository? backup,
 }) async {
   final b = banco ?? BancoFalso();
   await getIt.reset();
@@ -46,35 +40,33 @@ Future<BancoFalso> configurarComFakes({
     ..registerSingleton<ParticipanteRepository>(b.participanteRepo)
     ..registerSingleton<PagamentoRepository>(b.pagamentoRepo)
     ..registerSingleton<CobrancaGateway>(cobranca ?? CobrancaGatewayFalso())
-    ..registerFactory(() => CriarVaquinha(getIt(), getIt(), getIt()))
-    ..registerFactory(() => EditarVaquinha(getIt(), getIt()))
-    ..registerFactory(() => EncerrarVaquinha(getIt(), getIt()))
-    ..registerFactory(() => ReabrirVaquinha(getIt(), getIt()))
-    ..registerFactory(() => ExcluirVaquinha(getIt()))
-    ..registerFactory(() => ObterVaquinha(getIt()))
-    ..registerFactory(() => ObservarVaquinhas(getIt(), getIt(), getIt()))
-    ..registerFactory(
-      () => AdicionarParticipante(getIt(), getIt(), getIt(), getIt()),
+    ..registerSingleton<CompartilhamentoGateway>(
+      compartilhamento ?? CompartilhamentoGatewayFalso(),
     )
-    ..registerFactory(() => EditarParticipante(getIt()))
-    ..registerFactory(() => ObterParticipante(getIt()))
-    ..registerFactory(() => RemoverParticipante(getIt(), getIt()))
-    ..registerFactory(
-      () => VerificarAdicaoParticipante(getIt(), getIt(), getIt()),
+    ..registerSingleton<PreferenciasRepository>(
+      preferencias ?? PreferenciasRepositoryFalso(),
     )
-    ..registerFactory(() => ObservarRelatorioPeriodo(getIt(), getIt(), getIt()))
-    ..registerFactory(
-      () => RegistrarPagamento(getIt(), getIt(), getIt(), getIt(), getIt()),
-    )
-    ..registerFactory(() => EditarPagamento(getIt(), getIt()))
-    ..registerFactory(() => DesfazerPagamento(getIt()))
-    ..registerFactory(
-      () => ObterPagamentoDoPeriodo(getIt(), getIt(), getIt(), getIt()),
-    )
-    ..registerFactory(() => GerarMensagemCobranca(getIt(), getIt(), getIt()))
-    ..registerFactory(() => CobrarParticipante(getIt(), getIt()))
-    ..registerFactory(
-      () => ObterHistoricoParticipante(getIt(), getIt(), getIt(), getIt()),
-    );
+    ..registerSingleton<ContatosGateway>(contatos ?? ContatosGatewayFalso())
+    ..registerSingleton<ArquivoGateway>(arquivos ?? ArquivoGatewayFalso())
+    ..registerSingleton<BackupRepository>(backup ?? BackupRepositoryFalso());
+  registrarCasosDeUso();
   return b;
 }
+
+/// App de teste com as preferências globais, como o `main` monta.
+///
+/// Usa os casos de uso do `get_it`; a apresentação já conta como vista.
+Widget appDeTeste(
+  GoRouter router, {
+  TamanhoTexto tamanho = TamanhoTexto.normal,
+  PreferenciasCubit? preferencias,
+}) => VaquinhaFacilComPreferencias(
+  preferencias:
+      preferencias ??
+      PreferenciasCubit(
+        getIt(),
+        getIt(),
+        PreferenciasState(tamanhoTexto: tamanho, onboardingVisto: true),
+      ),
+  router: router,
+);

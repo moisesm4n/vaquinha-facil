@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
+import 'package:vaquinha_facil/core/errors/failure.dart';
+import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/cubit/participante_form_cubit.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/widgets/campo_telefone.dart';
@@ -39,6 +41,7 @@ class ParticipanteFormPage extends StatelessWidget {
         obter: getIt(),
         remover: getIt(),
         verificar: getIt(),
+        contatos: getIt(),
         clock: getIt(),
         vaquinhaId: vaquinhaId,
         participanteId: participanteId,
@@ -97,6 +100,35 @@ class _FormViewState extends State<_FormView> {
             !_cubit.state.alterado) {
           context.pop();
         }
+    }
+  }
+
+  /// Explica antes do pedido do Android e preenche com o contato (RF-15).
+  Future<void> _agenda() async {
+    final textos = AppLocalizations.of(context);
+    if (!await _cubit.temAcessoContatos()) {
+      if (!mounted) return;
+      final ok = await confirmar(
+        context,
+        titulo: textos.pedidoContatosTitulo,
+        texto: textos.pedidoContatosTexto,
+        rotuloConfirmar: textos.continuar,
+        rotuloCancelar: textos.agoraNao,
+      );
+      if (!ok || !mounted) return;
+    }
+    final r = await _cubit.escolherContato();
+    if (!mounted) return;
+    switch (r) {
+      case Sucesso(valor: final c?):
+        _nome.text = c.nome;
+        if (c.telefone case final t?) _telefone.text = t;
+      case Sucesso():
+        break;
+      case Falha(failure: ContatosNegado()):
+        mostrarAviso(context, textos.semAcessoAgenda);
+      case Falha(:final failure):
+        await mostrarFalha(context, failure);
     }
   }
 
@@ -163,6 +195,12 @@ class _FormViewState extends State<_FormView> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
+        OutlinedButton.icon(
+          onPressed: _agenda,
+          icon: const Icon(Icons.contacts_rounded),
+          label: Text(textos.escolherDaAgenda),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         CampoFormulario(
           rotulo: textos.campoNome,
           controller: _nome,

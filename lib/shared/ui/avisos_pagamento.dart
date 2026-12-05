@@ -53,13 +53,15 @@ void avisarPagamento(
 }
 
 /// Abre a cobrança e avisa quando ela saiu pelo compartilhamento (RF-32).
+///
+/// Resultado nulo quer dizer que nada foi aberto, e não há o que avisar.
 Future<void> cobrarComAviso(
   BuildContext context,
-  Future<Result<CanalCobranca>> Function() cobrar,
+  Future<Result<CanalCobranca>?> Function() cobrar,
 ) async {
   final textos = AppLocalizations.of(context);
   final r = await cobrar();
-  if (!context.mounted) return;
+  if (r == null || !context.mounted) return;
   switch (r) {
     case Sucesso(valor: CanalCobranca.whatsapp):
       break;

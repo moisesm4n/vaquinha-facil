@@ -7,6 +7,7 @@ import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_paga
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/adicionar_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/usecases/escolher_contato.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
@@ -39,6 +40,7 @@ void main() {
         editar: EditarParticipante(banco.participanteRepo),
         obter: ObterParticipante(banco.participanteRepo),
         remover: RemoverParticipante(banco.participanteRepo, relogio()),
+        contatos: EscolherContato(ContatosGatewayFalso()),
         verificar: VerificarAdicaoParticipante(
           banco.vaquinhaRepo,
           banco.participanteRepo,
@@ -109,6 +111,7 @@ void main() {
       editar: EditarParticipante(banco.participanteRepo),
       obter: ObterParticipante(banco.participanteRepo),
       remover: RemoverParticipante(banco.participanteRepo, relogio()),
+      contatos: EscolherContato(ContatosGatewayFalso()),
       verificar: VerificarAdicaoParticipante(
         banco.vaquinhaRepo,
         banco.participanteRepo,

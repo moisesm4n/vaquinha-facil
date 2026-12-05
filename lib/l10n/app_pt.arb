@@ -538,5 +538,163 @@
   "erroDataFutura": "Escolha hoje ou um dia que já passou",
   "erroObservacaoLonga": "Use no máximo 140 letras",
   "erroPeriodoFuturo": "Esta semana ainda não começou",
-  "erroForaDoPeriodo": "Esta pessoa não participa desta semana"
+  "erroForaDoPeriodo": "Esta pessoa não participa desta semana",
+  "cobrarTodos": "Cobrar todos ({quantidade})",
+  "@cobrarTodos": {
+    "placeholders": {
+      "quantidade": {
+        "type": "int"
+      }
+    }
+  },
+  "compartilharResumo": "Compartilhar resumo",
+  "progressoCobranca": "{atual} de {total}",
+  "@progressoCobranca": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "abrirWhatsAppDe": "Abrir WhatsApp de {nome}",
+  "@abrirWhatsAppDe": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "proximoNome": "Próximo: {nome}",
+  "@proximoNome": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "pularNome": "Pular {nome}",
+  "@pularNome": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "abrirDeNovo": "Abrir de novo",
+  "cobrancaFim": "Pronto! Você abriu a cobrança de {quantidade} pessoas.",
+  "@cobrancaFim": {
+    "placeholders": {
+      "quantidade": {
+        "type": "int"
+      }
+    }
+  },
+  "cobrancaFimUma": "Pronto! Você abriu a cobrança de 1 pessoa.",
+  "voltarParaVaquinha": "Voltar para a vaquinha",
+  "cobrancaAberta": "Aberto",
+  "cobrancaPulada": "Pulado",
+  "ninguemParaCobrar": "Ninguém falta pagar nesta semana.",
+  "terminarCobranca": "Terminar",
+  "campoMensagem": "Texto da mensagem",
+  "inserirCampo": "Toque para pôr no texto:",
+  "campoNomeBotao": "Nome",
+  "campoVaquinhaBotao": "Vaquinha",
+  "campoSemanaBotao": "Semana",
+  "campoPrazoBotao": "Prazo",
+  "campoValorBotao": "Valor",
+  "campoPixBotao": "Pix",
+  "inserirCampoSemantica": "Pôr o campo {campo} no texto",
+  "@inserirCampoSemantica": {
+    "placeholders": {
+      "campo": {
+        "type": "String"
+      }
+    }
+  },
+  "verComoFica": "Ver como fica",
+  "esconderPrevia": "Esconder a prévia",
+  "previaPara": "Como {nome} vai receber:",
+  "@previaPara": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "nomeExemplo": "Maria",
+  "voltarTextoPadrao": "Voltar ao texto padrão",
+  "confirmarTextoPadraoTitulo": "Voltar ao texto padrão?",
+  "confirmarTextoPadraoTexto": "O que você escreveu será trocado pelo texto padrão.",
+  "salvarMensagem": "Salvar mensagem",
+  "passoDe": "{atual} de {total}",
+  "@passoDe": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "boasVindasTitulo2": "Marque com um toque",
+  "boasVindasTexto2": "Recebeu? Toque em Marcar como pago. Errou? Toque em Desfazer.",
+  "boasVindasTitulo3": "Lembre pelo WhatsApp",
+  "boasVindasTexto3": "O app escreve a mensagem. Você só toca em Enviar.",
+  "pular": "Pular",
+  "proximo": "Próximo",
+  "tamanhoTexto": "Tamanho do texto",
+  "tamanhoNormal": "Normal",
+  "tamanhoGrande": "Grande",
+  "tamanhoMuitoGrande": "Muito grande",
+  "assimFicaOTexto": "Assim fica o texto",
+  "exemploTamanhoTexto": "Maria Souza pagou em 02/12/2026.",
+  "verApresentacao": "Ver a apresentação de novo",
+  "escolherDaAgenda": "Escolher da agenda",
+  "pedidoContatosTitulo": "Buscar na agenda",
+  "pedidoContatosTexto": "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher.",
+  "continuar": "Continuar",
+  "agoraNao": "Agora não",
+  "semAcessoAgenda": "Sem acesso à agenda. Digite o nome e o telefone.",
+  "copiaDeSeguranca": "Cópia de segurança",
+  "copiaExplicacao": "Guarde uma cópia fora do celular para não perder nada se ele for trocado ou perdido. O arquivo tem nomes e telefones: guarde com cuidado.",
+  "salvarCopia": "Salvar cópia",
+  "restaurarCopia": "Restaurar cópia",
+  "copiaSalva": "Cópia salva: {arquivo}",
+  "@copiaSalva": {
+    "placeholders": {
+      "arquivo": {
+        "type": "String"
+      }
+    }
+  },
+  "backupInvalido": "Este arquivo não é uma cópia do Vaquinha Fácil.",
+  "confirmarRestaurarTitulo": "Restaurar a cópia de {data}?",
+  "@confirmarRestaurarTitulo": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmarRestaurarTexto": "Ela tem {vaquinhas} vaquinha(s), {participantes} participante(s) e {pagamentos} pagamento(s). Tudo o que está no app agora será trocado por ela.",
+  "@confirmarRestaurarTexto": {
+    "placeholders": {
+      "vaquinhas": {
+        "type": "int"
+      },
+      "participantes": {
+        "type": "int"
+      },
+      "pagamentos": {
+        "type": "int"
+      }
+    }
+  },
+  "botaoRestaurar": "Restaurar",
+  "copiaRestaurada": "Cópia restaurada.",
+  "salvandoCopia": "Preparando a cópia…"
 }

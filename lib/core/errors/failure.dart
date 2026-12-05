@@ -111,6 +111,12 @@ final class ContatosNegado extends Failure {
   const new();
 }
 
+/// O arquivo escolhido não é uma cópia do Vaquinha Fácil (RF-35).
+final class BackupInvalido extends Failure {
+  /// Cria a falha.
+  const new();
+}
+
 /// Erro não previsto; vai para o log sem dados pessoais (RNF-21).
 final class ErroInesperado extends Failure {
   /// Cria a falha com o [erro] e a [stack] originais.

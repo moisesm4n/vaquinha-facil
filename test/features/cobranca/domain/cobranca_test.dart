@@ -6,6 +6,7 @@ import 'package:vaquinha_facil/features/cobranca/domain/entities/mensagem_cobran
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
+import 'package:vaquinha_facil/features/cobranca/domain/usecases/modelo_mensagem.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/montar_fila_cobranca.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
@@ -95,6 +96,39 @@ void main() {
     });
   });
 
+  group('editor do modelo (RF-34)', () {
+    test('preencher usa o modelo dado, ainda não salvo', () {
+      final v = vaquinhaDeTeste(recorrencia: d(2026, 11, 2));
+      expect(
+        MensagemCobranca.preencher(
+          modelo: 'Oi {nome}, {vaquinha}: {inicio} a {fim}\nPix {chave}',
+          vaquinha: v,
+          nome: 'Ana',
+          periodo: semana,
+        ),
+        'Oi Ana, Oferta da igreja: 30/11 a 06/12',
+      );
+    });
+
+    test('paraGuardar: vazio ou igual ao padrão volta a nulo', () {
+      final semanal = vaquinhaDeTeste(recorrencia: d(2026, 11, 2));
+      final unico = vaquinhaDeTeste();
+      expect(MensagemCobranca.paraGuardar(semanal, '   '), isNull);
+      expect(
+        MensagemCobranca.paraGuardar(
+          semanal,
+          '${MensagemCobranca.padraoSemanal}\n',
+        ),
+        isNull,
+      );
+      expect(
+        MensagemCobranca.paraGuardar(unico, MensagemCobranca.padraoUnico),
+        isNull,
+      );
+      expect(MensagemCobranca.paraGuardar(unico, ' Oi {nome} '), 'Oi {nome}');
+    });
+  });
+
   group('casos de uso', () {
     late BancoFalso banco;
     setUp(() {
@@ -157,6 +191,55 @@ void main() {
       final antiga = (await fila('v1', numero: 1)).valorOuNulo!;
       expect(antiga.map((p) => p.nome), ['Ana', 'Maria Souza']);
       expect((await fila('x')).falhaOuNula, isA<NaoEncontrado>());
+    });
+
+    test('MontarFilaCobranca deixa de fora quem saiu', () async {
+      banco.semear(
+        p: [
+          participanteDeTeste(
+            id: 'p3',
+            nome: 'Bia',
+            fone: '11955554444',
+            saida: d(2026, 12, 2),
+          ),
+        ],
+      );
+      final fila = MontarFilaCobranca(
+        ObservarRelatorioPeriodo(
+          banco.vaquinhaRepo,
+          banco.pagamentoRepo,
+          relogio(),
+        ),
+      );
+      final atual = (await fila('v1')).valorOuNulo!;
+      expect(atual.map((p) => p.nome), ['Ana']);
+    });
+
+    test('ObterModeloMensagem traz o modelo, o exemplo e a semana', () async {
+      final obter = ObterModeloMensagem(
+        banco.vaquinhaRepo,
+        banco.participanteRepo,
+        relogio(),
+      );
+      final r = (await obter('v1')).valorOuNulo!;
+      expect(r.modelo, MensagemCobranca.padraoSemanal);
+      expect(r.exemplo, 'Ana');
+      expect(r.periodo.inicio, d(2026, 11, 30));
+      expect((await obter('x')).falhaOuNula, isA<NaoEncontrado>());
+
+      banco.semear(v: [vaquinhaDeTeste(id: 'v2')]);
+      final vazia = (await obter('v2')).valorOuNulo!;
+      expect(vazia.exemplo, isNull);
+      expect(vazia.modelo, MensagemCobranca.padraoUnico);
+    });
+
+    test('SalvarModeloMensagem guarda e volta ao padrão', () async {
+      final salvar = SalvarModeloMensagem(banco.vaquinhaRepo);
+      await salvar('v1', 'Oi {nome}');
+      expect(banco.vaquinhas['v1']!.modeloMensagem, 'Oi {nome}');
+      await salvar('v1', MensagemCobranca.padraoSemanal);
+      expect(banco.vaquinhas['v1']!.modeloMensagem, isNull);
+      expect((await salvar('x', 'Oi')).falhaOuNula, isA<NaoEncontrado>());
     });
   });
 }

@@ -1,0 +1,138 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
+import 'package:vaquinha_facil/core/database/app_database.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/configuracoes/data/repositories/backup_repository_impl.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
+import 'package:vaquinha_facil/features/pagamentos/data/datasources/pagamento_dao.dart';
+import 'package:vaquinha_facil/features/pagamentos/data/repositories/pagamento_repository_impl.dart';
+import 'package:vaquinha_facil/features/participantes/data/datasources/participante_dao.dart';
+import 'package:vaquinha_facil/features/participantes/data/repositories/participante_repository_impl.dart';
+import 'package:vaquinha_facil/features/vaquinhas/data/datasources/vaquinha_dao.dart';
+import 'package:vaquinha_facil/features/vaquinhas/data/repositories/vaquinha_repository_impl.dart';
+
+import '../../../helpers/banco_memoria.dart';
+import '../../../helpers/fakes.dart';
+
+void main() {
+  late AppDatabase db;
+  late BackupRepositoryImpl backup;
+  final agora = DateTime.utc(2026, 12, 5, 13);
+
+  setUp(() async {
+    db = bancoEmMemoria();
+    backup = BackupRepositoryImpl(db);
+    await VaquinhaRepositoryImpl(VaquinhaDao(db)).salvar(
+      vaquinhaDeTeste(
+        recorrencia: CalendarDate(2026, 11, 23),
+        valor: const Money(1000),
+        pix: 'pix@igreja.org',
+      ).copyWith(modeloMensagem: () => 'Oi {nome}'),
+    );
+    await ParticipanteRepositoryImpl(ParticipanteDao(db))
+        .salvar(participanteDeTeste(saida: CalendarDate(2026, 12, 1)));
+    await PagamentoRepositoryImpl(PagamentoDao(db))
+        .inserir(pagamentoDeTeste(data: CalendarDate(2026, 11, 25)));
+  });
+  tearDown(() => db.close());
+
+  Future<int> contar() async =>
+      (await db.select(db.vaquinhas).get()).length +
+      (await db.select(db.participantes).get()).length +
+      (await db.select(db.pagamentos).get()).length;
+
+  test('exporta no formato 1 e lê o resumo', () async {
+    final json = await backup.exportarJson(agora);
+    final raiz = jsonDecode(json) as Map<String, dynamic>;
+    expect(raiz['formato'], 1);
+    expect(raiz['exportadoEm'], '2026-12-05T13:00:00.000Z');
+    final resumo = backup.ler(json);
+    expect(resumo.exportadaEm, agora);
+    expect(
+      (resumo.vaquinhas, resumo.participantes, resumo.pagamentos),
+      (1, 1, 1),
+    );
+  });
+
+  test('ida e volta: restaurar troca tudo pelo que estava na cópia', () async {
+    final antes = await backup.exportarJson(agora);
+    final vaquinhaAntes = await db.select(db.vaquinhas).getSingle();
+    final pagamentoAntes = await db.select(db.pagamentos).getSingle();
+
+    await VaquinhaRepositoryImpl(VaquinhaDao(db))
+        .salvar(vaquinhaDeTeste(id: 'v2', titulo: 'Outra'));
+    await backup.restaurarJson(antes);
+
+    expect(await db.select(db.vaquinhas).get(), [vaquinhaAntes]);
+    expect(await db.select(db.pagamentos).get(), [pagamentoAntes]);
+    expect(
+      (await db.select(db.participantes).getSingle()).saidaEm,
+      '2026-12-01',
+    );
+  });
+
+  group('cópia inválida não muda nada', () {
+    Future<void> recusa(String json) async {
+      expect(() => backup.ler(json), throwsA(isA<CopiaInvalida>()));
+      final total = await contar();
+      await expectLater(
+        backup.restaurarJson(json),
+        throwsA(isA<CopiaInvalida>()),
+      );
+      expect(await contar(), total);
+    }
+
+    Map<String, dynamic> linha(Map<String, dynamic> c, String tabela) =>
+        (c[tabela] as List<dynamic>).first as Map<String, dynamic>;
+
+    Future<Map<String, dynamic>> copia() async =>
+        jsonDecode(await backup.exportarJson(agora)) as Map<String, dynamic>;
+
+    test('não é JSON, não é objeto ou não tem as listas', () async {
+      await recusa('isto não é json');
+      await recusa('[1, 2]');
+      await recusa(jsonEncode({'formato': 1, 'exportadoEm': '2026-12-05'}));
+    });
+
+    test('outro formato', () async {
+      await recusa(jsonEncode((await copia())..['formato'] = 2));
+    });
+
+    test('data fora do formato do app', () async {
+      final c = await copia();
+      linha(c, 'participantes')['entradaEm'] = '05/12/2026';
+      await recusa(jsonEncode(c));
+    });
+
+    test('participante de vaquinha que não está na cópia', () async {
+      final c = await copia();
+      linha(c, 'participantes')['vaquinhaId'] = 'sumiu';
+      await recusa(jsonEncode(c));
+    });
+
+    test('pagamento de participante que não está na cópia', () async {
+      final c = await copia();
+      linha(c, 'pagamentos')['participanteId'] = 'sumiu';
+      await recusa(jsonEncode(c));
+    });
+
+    test('regra do banco quebrada desfaz a transação', () async {
+      final c = await copia();
+      linha(c, 'vaquinhas')['titulo'] = 'ab';
+      final json = jsonEncode(c);
+      expect(backup.ler(json).vaquinhas, 1);
+      final total = await contar();
+      await expectLater(
+        backup.restaurarJson(json),
+        throwsA(isA<CopiaInvalida>()),
+      );
+      expect(await contar(), total);
+      expect(
+        (await db.select(db.vaquinhas).getSingle()).titulo,
+        'Oferta da igreja',
+      );
+    });
+  });
+}

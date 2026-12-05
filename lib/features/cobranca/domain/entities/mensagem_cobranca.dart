@@ -30,15 +30,30 @@ abstract final class MensagemCobranca {
       vaquinha.modeloMensagem ??
       (vaquinha.semanal ? padraoSemanal : padraoUnico);
 
-  /// Preenche o modelo; a linha com campo vazio é omitida (RN-16).
+  /// Preenche o modelo da vaquinha para o [participante] (RN-16).
   static String gerar({
     required Vaquinha vaquinha,
     required Participante participante,
     required Periodo periodo,
+  }) => preencher(
+    modelo: modeloDe(vaquinha),
+    vaquinha: vaquinha,
+    nome: participante.nome,
+    periodo: periodo,
+  );
+
+  /// Preenche o [modelo]; a linha com campo vazio é omitida (RN-16).
+  ///
+  /// Serve também à prévia do editor, que testa um modelo ainda não salvo.
+  static String preencher({
+    required String modelo,
+    required Vaquinha vaquinha,
+    required String nome,
+    required Periodo periodo,
   }) {
     final fim = periodo.fim;
     final valores = <String, String?>{
-      'nome': participante.nome,
+      'nome': nome,
       'vaquinha': vaquinha.titulo,
       'inicio': periodo.inicio.ddMm,
       'fim': fim == null ? null : (vaquinha.semanal ? fim.ddMm : fim.ddMmAaaa),
@@ -48,11 +63,18 @@ abstract final class MensagemCobranca {
     String? valor(String campo) => valores[campo.replaceAll('í', 'i')];
 
     final linhas = <String>[];
-    for (final linha in modeloDe(vaquinha).split('\n')) {
+    for (final linha in modelo.split('\n')) {
       final campos = _campo.allMatches(linha).map((m) => m.group(1)!);
       if (campos.any((c) => (valor(c) ?? '').isEmpty)) continue;
       linhas.add(linha.replaceAllMapped(_campo, (m) => valor(m.group(1)!)!));
     }
     return linhas.join('\n');
+  }
+
+  /// Modelo a guardar: vazio ou igual ao padrão vira `null` (RF-34).
+  static String? paraGuardar(Vaquinha vaquinha, String texto) {
+    final limpo = texto.trim();
+    final padrao = vaquinha.semanal ? padraoSemanal : padraoUnico;
+    return limpo.isEmpty || limpo == padrao ? null : limpo;
   }
 }
