@@ -129,8 +129,8 @@ Tamanho do texto do app (RF-36): Normal = 1,0; Grande = 1,15; Muito grande = 1,3
 | Diálogo de confirmação           | AlertDialog raio 28, padding 24; título em forma de pergunta 22/700; texto 18 sp; botões empilhados em largura total, ação destrutiva por cima e "Cancelar" embaixo                                                                                                                                                   | Toque fora = cancelar. Verbo explícito no botão ("Apagar", "Remover", "Encerrar"), nunca "OK" ou "Sim"                                                                                                                                                              |
 | Snackbar com Desfazer            | Flutuante, margem 16, fundo \#303034, texto 18 sp \#F2F0F4, ação "Desfazer" \#ADC6FF 18/700 com alvo de 56 dp; duração 10 s                                                                                                                                                                                           | Aparece acima da barra inferior fixa; uma por vez (a nova substitui a anterior)                                                                                                                                                                                     |
 | Campo de formulário              | Rótulo fixo acima do campo (18/600, com "(opcional)" quando for o caso), campo contornado de 56 dp mín., raio 12, borda 1,5 dp \#74777F, foco 2,5 dp primary, texto 18 sp; ajuda e erro abaixo, 18 sp                                                                                                                 | Erro: borda 2 dp error + ícone + frase de correção. Sem rótulo flutuante (encolheria a 12 sp)                                                                                                                                                                       |
-| Seletor de data do pagamento     | Caixa com a data por extenso ("Hoje, terça, 01/12/2026") 20/600; botões "Dia anterior" e "Dia seguinte" de 56 dp; TextButton "Escolher no calendário"                                                                                                                                                                 | "Dia seguinte" some quando a data é hoje (RN-11). O calendário M3 abre com lastDate = hoje                                                                                                                                                                          |
-| Campo de data da vaquinha        | Campo somente leitura que abre o calendário M3 (pt_BR, dd/mm/aaaa); TextButton "Tirar data" quando opcional                                                                                                                                                                                                           | Bloqueado com cadeado e explicação quando há pagamentos (RN-05)                                                                                                                                                                                                     |
+| Seletor de data do pagamento     | Caixa com a data por extenso ("Hoje, terça, 01/12/2026") 20/600; botões "Dia anterior" e "Dia seguinte" de 56 dp; TextButton "Escolher no calendário"                                                                                                                                                                 | "Dia seguinte" some quando a data é hoje (RN-11). O calendário M3 abre com lastDate = hoje e firstDate = um ano antes do início da semana (ou de hoje, o que vier antes)                                                                                                                                                                          |
+| Campo de data da vaquinha        | Campo somente leitura que abre o calendário M3 (pt_BR, dd/mm/aaaa), de um ano antes a um ano depois de hoje para o início (até cinco anos depois para o fim); TextButton "Tirar data" quando opcional                                                                                                                                                                                                           | Bloqueado com cadeado e explicação quando há pagamentos (RN-05)                                                                                                                                                                                                     |
 | Aviso na tela                    | Card errorContainer, warningContainer ou primaryContainer com ícone 24, texto 18 sp e botão de texto opcional                                                                                                                                                                                                         | Vaquinha encerrada, limite atingido, data bloqueada                                                                                                                                                                                                                 |
 | Estado vazio                     | Ícone 48 dp, título 26 sp, texto 18 sp, um botão principal                                                                                                                                                                                                                                                            | Uma frase que diz o próximo passo                                                                                                                                                                                                                                   |
 
@@ -182,11 +182,11 @@ Objetivo: criar uma vaquinha preenchendo só o nome; o resto é opcional e fica 
 
 Objetivo: mostrar, para uma semana, quem falta pagar e quem já pagou, e deixar marcar e cobrar ali mesmo (RF-12, RF-28 a RF-31).
 
-- **Conteúdo em ordem**: barra superior só com "Voltar" e "Editar"; título da vaquinha logo abaixo, em 22 sp, quebrando linha (nunca cortado, porque não cabe entre os dois botões); barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo".
+- **Conteúdo em ordem**: barra superior com "Voltar", o título da vaquinha (22 sp, quebrando linha, nunca cortado; com fonte grande ele desce para a linha de baixo) e "Editar"; barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" (n conta só quem pode ser cobrado: semana já começada e pessoa que não saiu) e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo".
 
 - **Ações**: "Marcar como pago" (abre a folha, 2º toque); "Cobrar" (abre o WhatsApp direto, RF-32); "Ver pagamento" (folha em edição); tocar no nome (Histórico); "Adicionar participante" na barra inferior fixa.
 
-- **Estados**: sem participantes = estado vazio com "Adicionar participante"; todos pagaram = "Todos pagaram esta semana" no lugar da seção Falta pagar; semana passada = selos "Atrasado" e "Voltar para esta semana"; período único = sem botões de semana (HU-02); começa no futuro = "Começa em 05/01" e marcação antecipada permitida (RN-04); encerrada = aviso no topo e barra inferior troca para "Reabrir vaquinha" (RN-14); limite atingido = "Adicionar participante" continua visível e, ao tocar, abre o diálogo de limite (HU-03), nunca um botão cinza.
+- **Estados**: sem participantes = estado vazio com "Adicionar participante"; todos pagaram = "Todos pagaram esta semana" no lugar da seção Falta pagar; semana passada = selos "Atrasado" e "Voltar para esta semana"; período único = sem botões de semana (HU-02); começa no futuro = "Começa em 05/01" e marcação antecipada permitida (RN-04), sem "Cobrar" nem "Cobrar todos"; pessoa que saiu = sem "Cobrar"; encerrada = aviso no topo e barra inferior troca para "Reabrir vaquinha" (RN-14); limite atingido = "Adicionar participante" continua visível e, ao tocar, abre o diálogo de limite (HU-03), nunca um botão cinza.
 
 - **Requisitos**: HU-04 a HU-08, RF-12, RF-20, RF-28 a RF-33, RN-12, RNF-06, RNF-07.
 
@@ -202,11 +202,11 @@ Objetivo: confirmar o pagamento com a data de hoje já escolhida, em um toque (R
 
 - **Conteúdo em ordem**: título "Confirmar pagamento"; nome da pessoa (20/600) e "Semana de 24/11 a 30/11"; "Data do pagamento" com o seletor ("Hoje, terça, 01/12/2026", "Dia anterior", "Dia seguinte" quando não for hoje, "Escolher no calendário"); expansor "Mais detalhes (opcional)" com Valor pago (pré-preenchido com o valor da vaquinha, RF-25), Forma de pagamento Pix / Dinheiro / Outro e Observação (RF-26).
 
-- **Ação principal**: "Confirmar pagamento" (3º toque) em largura total; "Cancelar" logo abaixo. Ao confirmar: a folha fecha, a linha desce para "Já pagaram" em 300 ms, snackbar "Pagamento de Maria Souza marcado." com "Desfazer" por 10 s (RF-24).
+- **Ação principal**: "Confirmar pagamento" (3º toque) em largura total; "Cancelar" logo abaixo. Ao confirmar: a folha fecha, a linha desce para "Já pagaram" em 300 ms, snackbar "Pagamento de Maria Souza marcado." com "Desfazer" por 10 s (RF-24). Se outro toque já gravou o pagamento, a folha passa para o modo edição (RN-08).
 
 - **Modo edição** ("Ver pagamento" ou RN-08): título "Pagamento de Maria Souza", botões "Salvar alteração" e "Desfazer pagamento" (com diálogo de confirmação).
 
-- **Estados**: data futura impossível (RN-11); erro de gravação = aviso na própria folha com "Tentar de novo", sem perder o que foi escolhido; fonte grande = a folha rola por dentro até 90% da altura.
+- **Estados**: data futura impossível (RN-11); erro de gravação = aviso na própria folha com "Tentar de novo", que repete a operação que falhou (salvar ou desfazer, sem pedir a confirmação de novo), sem perder o que foi escolhido; erro no valor ou na observação = "Mais detalhes" abre sozinho; fonte grande = a folha rola por dentro até 90% da altura.
 
 - **Requisitos**: HU-04, HU-05, RF-21 a RF-26, RN-08, RN-11, RNF-07, RNF-13.
 
@@ -220,7 +220,7 @@ No caso comum (pagou hoje) a Dona Lúcia só confere o nome e toca em Confirmar 
 
 Objetivo: cadastrar uma pessoa com nome e telefone em menos de 30 segundos (RF-13 a RF-19).
 
-- **Conteúdo em ordem**: "Escolher da agenda" (contornado, RF-15, com explicação antes da permissão, RNF-22); "Nome"; "Telefone com DDD" (teclado de telefone, máscara (11) 98765-4321, RN-15); só na adição, "Participa desde" (campo de data, hoje por padrão, calendário do início da vaquinha até hoje, com a ajuda "Mude se a pessoa já participava antes de hoje.", RF-13, RN-10).
+- **Conteúdo em ordem**: "Escolher da agenda" (contornado, RF-15, com a explicação "Buscar na agenda" antes do pedido do Android, só enquanto o app ainda não tem acesso, RNF-22; preenche o nome e o primeiro celular válido, e contato sem nome não apaga o nome digitado); "Nome"; "Telefone com DDD" (teclado de telefone, máscara (11) 98765-4321, RN-15); só na adição, "Participa desde" (campo de data, hoje por padrão, calendário do início da vaquinha até hoje, com a ajuda "Mude se a pessoa já participava antes de hoje.", RF-13, RN-10).
 
 - **Ação principal**: "Salvar participante". Na adição, depois de salvar, snackbar "Participante adicionado." e volta ao Detalhe com a pessoa na lista. Na edição, "Remover da vaquinha" no fim (contornado, cor de erro, diálogo).
 
@@ -236,7 +236,7 @@ Objetivo: ver todas as semanas de uma pessoa, com a data de cada pagamento (RF-2
 
 - **Ações**: "Marcar como pago" em semanas antigas (RF-23); "Ver pagamento" em semanas pagas.
 
-- **Estados**: sem semanas ainda = "Ainda não começou nenhuma semana para esta pessoa."; pessoa removida = aviso no topo, sem "Cobrar".
+- **Estados**: sem semanas ainda = "Ainda não começou nenhuma semana para esta pessoa."; pessoa removida = aviso no topo, sem "Cobrar"; semana atual já paga = sem "Cobrar" (RF-32 cobra só quem está pendente).
 
 - **Requisitos**: RF-23, RF-27, RN-09, RN-10.
 
@@ -244,11 +244,11 @@ Objetivo: ver todas as semanas de uma pessoa, com a data de cada pagamento (RF-2
 
 Objetivo: mandar a cobrança para cada pendente, um de cada vez, sem se perder (RF-33).
 
-- **Conteúdo em ordem**: "Cobrar quem falta"; progresso "2 de 5" em texto + barra; cartão da pessoa da vez (nome, telefone, prévia da mensagem em 18 sp); abaixo, lista compacta de quem já foi ("Aberto" ou "Pulado").
+- **Conteúdo em ordem**: "Cobrar quem falta"; progresso "2 de 5" em texto + barra; cartão da pessoa da vez (nome, telefone, prévia da mensagem em 18 sp); abaixo, lista compacta de quem já foi ("Aberto" ou "Pulado"). A fila é congelada no início e deixa de fora quem saiu da vaquinha.
 
-- **Ações**: "Abrir WhatsApp de Maria" (principal); "Pular Maria" (texto). Ao voltar do WhatsApp: principal vira "Próximo: João Lima" e aparece "Abrir de novo".
+- **Ações**: "Abrir WhatsApp de Maria" (principal); "Pular Maria" (texto). Assim que a conversa abre, o principal vira "Próximo: João Lima" ("Terminar" na última pessoa) e aparece "Abrir de novo"; é o que a pessoa vê ao voltar do WhatsApp. Enquanto abre, "Próximo" e "Pular" ficam desativados.
 
-- **Estados**: fim = "Pronto! Você abriu a cobrança de 5 pessoas." + "Voltar para a vaquinha"; sem WhatsApp = compartilhamento do Android com a mesma mensagem; ninguém pendente = a entrada "Cobrar todos" nem aparece.
+- **Estados**: fim = "Pronto! Você abriu a cobrança de 5 pessoas." ("de 1 pessoa" no singular) + "Voltar para a vaquinha"; sem WhatsApp = compartilhamento do Android com a mesma mensagem e, na volta, o aviso "O WhatsApp não foi encontrado…"; ninguém pendente = a entrada "Cobrar todos" nem aparece, e a rota aberta direto mostra "Ninguém falta pagar nesta semana."
 
 - **Requisitos**: HU-08, RF-32, RF-33, RN-16.
 
@@ -256,9 +256,9 @@ Objetivo: mandar a cobrança para cada pendente, um de cada vez, sem se perder (
 
 Objetivo: ajustar o texto da cobrança desta vaquinha (RF-34).
 
-- **Conteúdo**: campo de texto de várias linhas com o modelo; botões de campo "Nome", "Vaquinha", "Semana", "Valor", "Pix" que inserem o campo no cursor; "Ver como fica" com prévia para o primeiro participante.
+- **Conteúdo**: campo "Texto da mensagem", de várias linhas, com o modelo; "Toque para pôr no texto:" e os botões de campo "Nome", "Vaquinha", "Semana" ("{inicio} a {fim}"; na vaquinha de período único vira "Prazo", com "{fim}"), "Valor", "Pix", que inserem o campo no cursor; "Ver como fica" / "Esconder a prévia", com "Como {nome} vai receber:" para o primeiro participante ativo em ordem alfabética, ou "Maria" quando ainda não há ninguém.
 
-- **Ações**: "Salvar mensagem" (principal); "Voltar ao texto padrão" (com confirmação).
+- **Ações**: "Salvar mensagem" (principal; texto vazio ou igual ao padrão volta ao padrão); "Voltar ao texto padrão" (com confirmação; só aparece quando o texto difere do padrão). Sair com mudança = "Sair sem salvar?".
 
 - **Requisitos**: RF-34, RN-16.
 
@@ -266,9 +266,9 @@ Objetivo: ajustar o texto da cobrança desta vaquinha (RF-34).
 
 Objetivo: reunir as poucas preferências do app em uma lista curta (RF-35 a RF-37, RNF-23).
 
-- **Conteúdo em ordem**: "Tamanho do texto" com três opções de rádio (Normal, Grande, Muito grande) e caixa "Assim fica o texto" que muda na hora; "Ver a apresentação de novo"; "Cópia de segurança" com "Salvar cópia" e "Restaurar cópia" (restaurar pede confirmação: substitui os dados atuais); "Política de privacidade"; "Sobre o app" com a versão.
+- **Conteúdo em ordem**: "Tamanho do texto" com três opções de rádio (Normal, Grande, Muito grande) e caixa "Assim fica o texto" que muda na hora; "Ver a apresentação de novo"; "Cópia de segurança" com uma explicação (guardar fora do celular; o arquivo tem nomes e telefones), "Salvar cópia" e "Restaurar cópia"; "Política de privacidade" (entra com o texto definitivo, antes do lançamento); "Sobre o app", com nome, versão e uma frase sobre o app.
 
-- **Estados**: cópia salva = snackbar com o nome do arquivo; arquivo inválido = aviso "Este arquivo não é uma cópia do Vaquinha Fácil.".
+- **Estados**: cópia salva = snackbar "Cópia salva: {arquivo}" (fechar a folha sem salvar não avisa nada); restaurar = escolhe o arquivo e confirma com a data e as contagens da cópia ("Restaurar a cópia de 01/12/2026?"), depois "Cópia restaurada."; arquivo inválido = aviso "Este arquivo não é uma cópia do Vaquinha Fácil."; enquanto salva ou restaura, os dois botões ficam travados.
 
 - **Requisitos**: RF-35, RF-36, RF-37, RNF-23.
 
@@ -311,7 +311,7 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Erro · telefone                       | Telefone incompleto. Inclua o DDD. / Este número não parece um telefone do Brasil.                                                                                                                                                                                                                |
 | Erro · data de entrada                | A data não pode ser depois de hoje / A data não pode ser antes de {dd/mm/aaaa}, quando a vaquinha começou |
 | Telefone repetido (RF-19)             | Título: "Telefone já cadastrado" · Texto: "{nome} já usa este telefone nesta vaquinha. Quer cadastrar mesmo assim?" · Botões: "Cadastrar mesmo assim" / "Cancelar"                                                                                                                                |
-| Pedido de contatos (RNF-22)           | "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher." · Botões: "Continuar" / "Agora não"                                                                                                                                      |
+| Pedido de contatos (RNF-22)           | Título: "Buscar na agenda" · Texto: "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher." · Botões: "Continuar" / "Agora não"                                                                                                                                      |
 | Folha de pagamento · título           | Confirmar pagamento                                                                                                                                                                                                                                                                               |
 | Folha de pagamento · textos           | {nome} · Semana de {dd/mm} a {dd/mm} · Data do pagamento · Hoje, {dia da semana}, {dd/mm/aaaa} · Dia anterior · Dia seguinte · Escolher no calendário · Mais detalhes (opcional) · Valor pago · Forma de pagamento: Pix / Dinheiro / Outro · Observação                                           |
 | Folha de pagamento · botões           | Confirmar pagamento · Cancelar · (edição) Salvar alteração · Desfazer pagamento                                                                                                                                                                                                                   |
@@ -332,6 +332,15 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Resumo compartilhado (RF-31)          | Semanal: {vaquinha} · Semana de {dd/mm} a {dd/mm} · Sem recorrência: {vaquinha} / Até {dd/mm/aaaa} (linha omitida sem data de fim) · Depois, nos dois casos: {pagos} de {total} pagaram / Falta pagar: {nomes, um por linha} / Já pagaram: {nome} ({dd/mm})                                       |
 | Ajustes                               | Ajustes · Tamanho do texto: Normal / Grande / Muito grande · "Assim fica o texto" · Ver a apresentação de novo · Cópia de segurança: Salvar cópia / Restaurar cópia · Política de privacidade · Sobre o app                                                                                       |
 | Onboarding                            | "1 de 3" · "Saiba quem já pagou" / "Veja, semana a semana, quem pagou e quem falta." · "Marque com um toque" / "Recebeu? Toque em Marcar como pago. Errou? Toque em Desfazer." · "Lembre pelo WhatsApp" / "O app escreve a mensagem. Você só toca em Enviar." · Botões: Pular · Próximo · Começar |
+| Formulário de vaquinha · outros erros | O nome pode ter até 60 letras · O limite deve ser de 1 a 500 pessoas · Digite só números · O valor precisa ser maior que zero · Digite um valor como 10,00 · A data de fim já passou. Escolha uma nova data ou tire a data. |
+| Reabrir com fim vencido (RN-14)       | Título: "A data de fim já passou" · Texto: "Escolha uma nova data de fim ou deixe a vaquinha sem fim." · Botões: "Escolher nova data" / "Ficar sem data de fim" |
+| Avisos da vaquinha                    | Vaquinha apagada. · Vaquinha reaberta. · Esta vaquinha não existe mais. · Esta vaquinha está encerrada. Reabra para adicionar pessoas. · Campo de data: Escolher data |
+| Participante · outros textos          | O nome pode ter até 60 letras · {nome} foi removido da vaquinha. · Aviso no histórico: "Esta pessoa saiu da vaquinha em {dd/mm/aaaa}." · Sem acesso à agenda. Digite o nome e o telefone. |
+| Folha de pagamento · erros            | Escolha hoje ou um dia que já passou · Digite um valor como 10,00 · O valor precisa ser maior que zero · Use no máximo 140 letras · Esta semana ainda não começou · Esta pessoa não participa desta semana · Aviso com "Tentar de novo": "Não foi possível salvar o pagamento." / "Não foi possível desfazer o pagamento." · Título da edição: "Pagamento de {nome}" |
+| Cobrança · erro                       | Não foi possível abrir a cobrança. Tente de novo. |
+| Cobrar todos · complementos           | Última pessoa: Terminar · Lista: Aberto / Pulado · Singular: "Pronto! Você abriu a cobrança de 1 pessoa." · Sem pendentes: "Ninguém falta pagar nesta semana." |
+| Mensagem de cobrança · editor (complementos)| Texto da mensagem · Toque para pôr no texto: · Prazo (período único) · Esconder a prévia · Como {nome} vai receber: · Confirmar: "Voltar ao texto padrão?" / "O que você escreveu será trocado pelo texto padrão." · Botão: "Voltar ao texto padrão" |
+| Ajustes · complementos                | Amostra: "Maria Souza pagou em 02/12/2026." · Cópia: "Guarde uma cópia fora do celular para não perder nada se ele for trocado ou perdido. O arquivo tem nomes e telefones: guarde com cuidado." · Cópia salva: {arquivo} · Confirmar: "Restaurar a cópia de {dd/mm/aaaa}?" / "Ela tem {n} vaquinha(s), {n} participante(s) e {n} pagamento(s). Tudo o que está no app agora será trocado por ela." · Botões: "Restaurar" / "Cancelar" · Cópia restaurada. · Sobre o app: "Versão {versão}" · "Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular." |
 
 ## 7. Acessibilidade
 
@@ -358,7 +367,7 @@ A meta é WCAG 2.2 AA mais as metas mais rígidas do RNF-01 a RNF-11: cada linha
 
 ### 7.2 Escala de fonte, contraste, alvos e foco
 
-- **Escala**: layout testado com escala efetiva 1,0, 2,0 e 2,6 (sistema 200% × "Muito grande"). Textos quebram linha, nunca usam reticências em nome de pessoa ou vaquinha. Linhas e cabeçalhos não têm altura fixa. Botões lado a lado empilham quando não cabem (regra do componente na seção 4.4). Folhas e diálogos rolam por dentro (RNF-04).
+- **Escala**: layout testado com escala efetiva 1,0, 2,0 e 2,6 (sistema 200% × "Muito grande"). A barra superior sai ao rolar para baixo e volta ao rolar para cima; presa no topo, com fonte grande em tela estreita, ela e a barra inferior não deixariam altura para o conteúdo. Textos quebram linha, nunca usam reticências em nome de pessoa ou vaquinha. Linhas e cabeçalhos não têm altura fixa. Botões lado a lado empilham quando não cabem (regra do componente na seção 4.4). Folhas e diálogos rolam por dentro (RNF-04).
 
 - **Contraste**: todos os pares de texto da seção 4.1, nos temas claro e escuro, ficam entre 6,02:1 e 16,04:1 (mínimo 4,5:1); bordas de campo e de botão ficam em 3,93:1 ou mais (mínimo 3:1). Texto nunca vai sobre a barra de progresso (RNF-03).
 
@@ -461,7 +470,8 @@ Nomes, caminhos e parâmetros das rotas ficam numa fonte única: SDD, seção 7.
 
 | Componente (seção 4.4)                   | Widget reutilizável                                                  | Base Flutter                                                                                                              |
 |------------------------------------------|----------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| Botão Voltar                             | `BotaoVoltar`                                                        | `TextButton.icon` em `AppBar.leading`, `leadingWidth: 128`                                                                |
+| Botão Voltar                             | `BotaoVoltar`                                                        | `TextButton.icon` na `BarraSuperior` (não `AppBar`, que fixa a altura)                                                    |
+| Barra superior e esqueleto da tela       | `BarraSuperior` + `TelaBase`                                         | `Wrap` de altura livre; `NestedScrollView` com `SliverFloatingHeader` (sai e volta ao rolar) quando a barra ocupa até metade da altura, senão `SliverToBoxAdapter` (só rola, sem cortar o "Voltar") |
 | Barra inferior fixa com a ação principal | `BarraAcaoInferior`                                                  | `Scaffold.bottomNavigationBar` + `SafeArea` + `FilledButton.icon` largura total                                           |
 | Botões                                   | — (tema)                                                             | `FilledButton`, `OutlinedButton`, `TextButton`; destrutivo via `FilledButton.styleFrom(backgroundColor: scheme.error)`    |
 | Cartão de vaquinha                       | `VaquinhaCard`                                                       | `Card.outlined` + `InkWell` + `LinearProgressIndicator`                                                                   |
@@ -478,16 +488,16 @@ Nomes, caminhos e parâmetros das rotas ficam numa fonte única: SDD, seção 7.
 | Snackbar com Desfazer                    | `mostrarSnackDesfazer(context, mensagem, onDesfazer)`                | `ScaffoldMessenger.showSnackBar(SnackBar(behavior: floating, duration: 10 s, action: SnackBarAction(label: 'Desfazer')))` |
 | Aviso na tela                            | `AvisoCard`                                                          | `Card` com cor de container + ícone + `TextButton`                                                                        |
 | Estado vazio                             | `EstadoVazio`                                                        | `Column` centralizada                                                                                                     |
-| Passo de "Cobrar todos"                  | `CobrancaPassoCard`                                                  | `Card` + `WidgetsBindingObserver` para detectar a volta do WhatsApp                                                       |
+| Passo de "Cobrar todos"                  | `CobrancaPassoCard`                                                  | `Card` com a prévia; o principal vira "Próximo" assim que a conversa abre, sem observar a volta do app                   |
 | Escolha de tamanho do texto              | `SeletorTamanhoTexto`                                                | `RadioListTile` x3 com prévia ao vivo                                                                                     |
 
 Decisões que afetam a arquitetura:
 
-- **Pagamento em folha modal**: a folha recebe `vaquinhaId`, `participanteId` e `numeroPeriodo` (a `semana` da rota); se já existe pagamento (RN-08), abre em modo edição. Assinatura em SDD 7.1. Gravação retorna o id para o "Desfazer" apagar o mesmo registro.
+- **Pagamento em folha modal**: a folha recebe `participanteId` e `numeroPeriodo` (a `semana` da rota) e chega às telas pelo router (SDD 4, regra 4); se já existe pagamento (RN-08), abre em modo edição. Assinatura em SDD 7.1. Gravação retorna o id para o "Desfazer" apagar o mesmo registro.
 
 - **Desfazer em 10 s sem confirmação; depois, só com diálogo** (RF-24): o repositório precisa de `removerPagamento(id)`; a UI decide se pede confirmação.
 
-- **Cobrar todos** guarda uma lista congelada dos pendentes no início (não muda se alguém pagar no meio) e um estado por pessoa: `aguardando`, `aberta`, `pulada`. Avança quando o app volta ao primeiro plano (`AppLifecycleState.resumed`).
+- **Cobrar todos** guarda uma lista congelada dos pendentes no início (não muda se alguém pagar no meio) e um estado por pessoa: `aguardando`, `aberta`, `pulada`. O item vira `aberta` assim que a conversa abre; "Próximo" e "Pular" esperam a abertura terminar.
 
 - **Cobrança**: primeiro verifica se há WhatsApp (`canLaunchUrl` do esquema `whatsapp`); sem ele, `share_plus` direto. Com ele, `url_launcher` abre `https://wa.me/55{ddd}{numero}?text={mensagem codificada}` com `LaunchMode.externalNonBrowserApplication`; se não abrir, `share_plus` com o mesmo texto (RF-32). Detalhes em SDD 8.
 
@@ -495,4 +505,4 @@ Decisões que afetam a arquitetura:
 
 - **Estado da semana exibida** no parâmetro `semana` da rota, para o botão Voltar do Android e a restauração de estado funcionarem.
 
-Estado com Bloc (confirmado): um Cubit por tela (`InicioCubit`, `VaquinhaDetalheCubit` com a semana exibida, `VaquinhaFormCubit`, `ParticipanteFormCubit`, `PagamentoSheetCubit`, `CobrarTodosCubit`, `AjustesCubit`), estados imutáveis com as variantes carregando, pronto, vazio e erro que as telas da seção 5 desenham. Dados só no banco local do aparelho, sem backend remoto.
+Estado com Bloc (confirmado): um Cubit por tela (`InicioCubit`, `VaquinhaDetalheCubit` com a semana exibida, `VaquinhaFormCubit`, `ParticipanteFormCubit`, `HistoricoCubit`, `PagamentoSheetCubit`, `CobrarTodosCubit`, `MensagemCobrancaCubit`, `AjustesCubit`) e um `PreferenciasCubit` global (tamanho do texto e onboarding, lido antes do primeiro quadro), estados imutáveis com as variantes carregando, pronto, vazio e erro que as telas da seção 5 desenham. Dados só no banco local do aparelho, sem backend remoto.
