@@ -45,6 +45,19 @@ void main() {
       expect(banco.vaquinhas['id-1'], v);
     });
 
+    test('chave Pix que não é de nenhum tipo é recusada (RF-07)', () async {
+      final r = await criar()(
+        const FormularioVaquinha(titulo: 'Oferta', chavePix: 'pix da Lúcia'),
+      );
+      expect(validacao(r).codigosDe(FormularioVaquinha.campoPix), [
+        FormularioVaquinha.chavePixInvalida,
+      ]);
+      final ok = await criar()(
+        const FormularioVaquinha(titulo: 'Oferta', chavePix: '529.982.247-25'),
+      );
+      expect(ok.valorOuNulo!.chavePix, '529.982.247-25');
+    });
+
     test('título vazio, curto ou longo (RF-01)', () async {
       for (final (titulo, codigo) in [
         ('   ', FormularioVaquinha.vazio),

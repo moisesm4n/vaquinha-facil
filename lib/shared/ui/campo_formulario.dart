@@ -23,6 +23,7 @@ class CampoFormulario extends StatelessWidget {
     this.onChanged,
     this.focusNode,
     this.maxLines = 1,
+    this.prefixo,
   });
 
   /// Nome do campo, ex.: "Telefone com DDD".
@@ -61,6 +62,9 @@ class CampoFormulario extends StatelessWidget {
   /// Número máximo de linhas; `null` deixa crescer.
   final int? maxLines;
 
+  /// Texto fixo antes do que a pessoa digita, como "R$ ".
+  final String? prefixo;
+
   @override
   Widget build(BuildContext context) {
     final textos = AppLocalizations.of(context);
@@ -84,6 +88,7 @@ class CampoFormulario extends StatelessWidget {
             style: tema.textTheme.bodyLarge,
             decoration: InputDecoration(
               hintText: dica,
+              prefixText: prefixo,
               helperText: ajuda,
               error: erro == null
                   ? null
