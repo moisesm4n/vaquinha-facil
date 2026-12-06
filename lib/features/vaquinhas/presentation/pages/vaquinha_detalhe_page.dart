@@ -338,8 +338,9 @@ class _DetalheViewState extends State<_DetalheView> {
                   l.participante.id,
                   FocusNode.new,
                 ),
-                // Semana que ainda não começou: sem pagamento e sem cobrança.
-                onMarcarPago: r.comecaDepois ? null : () => _pagamento(r, l),
+                // Semana que ainda não começou aceita pagamento antecipado
+                // (RN-04), mas não cobrança (`cobraveis`).
+                onMarcarPago: () => _pagamento(r, l),
                 onCobrar: !cobraveis.contains(l)
                     ? null
                     : () => cobrarComAviso(
