@@ -51,6 +51,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Espera até 10 s o [texto] aparecer: o banco em arquivo responde em
+  /// outro isolate, e o `pumpAndSettle` pode terminar antes dele.
+  Future<void> aparece(WidgetTester tester, String texto) async {
+    final alvo = find.text(texto);
+    for (var i = 0; i < 100 && alvo.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(alvo, findsOneWidget);
+  }
+
   /// Espera o alvo aparecer (no aparelho, o banco responde depois do quadro),
   /// rola só se ele não estiver na tela e toca.
   Future<void> tocar(WidgetTester tester, String texto) async {
@@ -72,14 +82,14 @@ void main() {
     await abrirApp(tester);
 
     // RF-37: apresentação na primeira abertura.
-    expect(find.text('1 de 3'), findsOneWidget);
+    await aparece(tester, '1 de 3');
     await tocar(tester, 'Pular');
 
     // HU-01: criar a vaquinha só com o título.
     await tocar(tester, 'Criar minha primeira vaquinha');
     await tester.enterText(find.byType(TextField).first, 'Oferta da igreja');
     await tocar(tester, 'Salvar vaquinha');
-    expect(find.text('Vaquinha salva.'), findsOneWidget);
+    await aparece(tester, 'Vaquinha salva.');
 
     // HU-03: duas pessoas, uma digitada e outra da agenda.
     await tocar(tester, 'Oferta da igreja');
@@ -90,16 +100,19 @@ void main() {
     await tocar(tester, 'Adicionar participante');
     await tocar(tester, 'Escolher da agenda');
     await tocar(tester, 'Salvar participante');
-    expect(find.text('Falta pagar (2)'), findsOneWidget);
+    await aparece(tester, 'Falta pagar (2)');
 
     // HU-04: marcar como pago.
     await tocar(tester, 'Marcar como pago');
     await tocar(tester, 'Confirmar pagamento');
-    expect(find.text('Falta pagar (1)'), findsOneWidget);
-    expect(find.text('Já pagaram (1)'), findsOneWidget);
+    await aparece(tester, 'Falta pagar (1)');
+    await aparece(tester, 'Já pagaram (1)');
 
     // HU-08: cobrar quem falta.
     await tocar(tester, 'Cobrar');
+    for (var i = 0; i < 100 && whatsapp.enviados.isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(whatsapp.enviados.single.$2, startsWith('Olá, '));
   });
 
@@ -117,7 +130,7 @@ void main() {
     expect(backup.ler(json).vaquinhas, 1);
     await backup.restaurarJson(json);
     await tester.pumpAndSettle();
-    expect(find.text('Rifa da escola'), findsOneWidget);
+    await aparece(tester, 'Rifa da escola');
 
     // Fecha o banco e abre de novo: a vaquinha continua no arquivo.
     await getIt.reset();
