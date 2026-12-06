@@ -139,7 +139,8 @@ void main() {
         await abrir(tester, '/vaquinhas/v1');
         await tocar(tester, botaoDe('Maria Souza', 'Marcar como pago'));
         await tocar(tester, texto('Mais detalhes (opcional)'));
-        expect(find.widgetWithText(TextField, '10,00'), findsOneWidget);
+        final valor = tester.widget<TextField>(find.byType(TextField).first);
+        expect(valor.controller!.text, '10,00');
         await tester.enterText(find.byType(TextField).first, '15');
         await tocar(tester, texto('Dinheiro'));
         await tester.enterText(find.byType(TextField).last, 'Trouxe na missa');
@@ -155,13 +156,14 @@ void main() {
       await abrir(tester, '/vaquinhas/v1');
       await tocar(tester, botaoDe('Maria Souza', 'Marcar como pago'));
       await tocar(tester, texto('Mais detalhes (opcional)'));
-      await tester.enterText(find.byType(TextField).first, 'dez reais');
+      // A máscara só aceita números: o erro possível é o valor zero.
+      await tester.enterText(find.byType(TextField).first, '0');
       await tocar(tester, texto('Mais detalhes (opcional)'));
       expect(find.byType(TextField), findsNothing);
       await tocar(tester, texto('Confirmar pagamento'));
       expect(banco.pagamentos, isEmpty);
       expect(find.byType(TextField), findsNWidgets(2));
-      expect(find.text('Digite um valor como 10,00'), findsOneWidget);
+      expect(find.text('O valor precisa ser maior que zero'), findsOneWidget);
     });
 
     testWidgets('"Ver pagamento" edita e "Desfazer pagamento" confirma antes', (

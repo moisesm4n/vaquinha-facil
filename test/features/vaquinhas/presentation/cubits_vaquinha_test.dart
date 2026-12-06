@@ -160,7 +160,7 @@ void main() {
           ..recorrencia(d(2026, 12, 6))
           ..limite('20')
           ..valor('10,50')
-          ..chavePix('pix')
+          ..chavePix('pix@igreja.org')
           ..fim(d(2027, 1, 30));
         await c.salvar();
       },

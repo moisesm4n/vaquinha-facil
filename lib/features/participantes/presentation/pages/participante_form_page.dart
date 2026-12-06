@@ -9,7 +9,6 @@ import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/cubit/participante_form_cubit.dart';
-import 'package:vaquinha_facil/features/participantes/presentation/widgets/campo_telefone.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/widgets/erros_participante.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
@@ -20,6 +19,7 @@ import 'package:vaquinha_facil/shared/ui/campo_formulario.dart';
 import 'package:vaquinha_facil/shared/ui/confirmacao_dialog.dart';
 import 'package:vaquinha_facil/shared/ui/estado_carga.dart';
 import 'package:vaquinha_facil/shared/ui/falhas.dart';
+import 'package:vaquinha_facil/shared/ui/mascaras.dart';
 
 /// Adicionar ou editar participante (RF-13 a RF-19, Design 5.6).
 class ParticipanteFormPage extends StatelessWidget {
