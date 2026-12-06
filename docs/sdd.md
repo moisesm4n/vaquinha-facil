@@ -25,7 +25,7 @@ O Vaquinha Fácil será um app Flutter só para Android, offline-first, com banc
 
 ## 2. Stack tecnológica e dependências
 
-A base é Flutter estável com Dart 3, mais 14 pacotes de produção. As versões exatas ficam travadas no `pubspec.lock` na criação do projeto, sempre na última versão estável compatível.
+A base é Flutter estável com Dart 3, mais 15 pacotes de produção. As versões exatas ficam travadas no `pubspec.lock` na criação do projeto, sempre na última versão estável compatível.
 
 | Pacote                           | Uso                                                                                   | Camada               |
 |----------------------------------|---------------------------------------------------------------------------------------|----------------------|
@@ -40,11 +40,12 @@ A base é Flutter estável com Dart 3, mais 14 pacotes de produção. As versõe
 | `flutter_contacts`               | Escolher contato da agenda (RF-15)                                                    | data (gateway)       |
 | `file_picker`                    | Escolher arquivo de backup para restaurar (RF-35)                                     | data (gateway)       |
 | `shared_preferences`             | Preferências: tamanho de texto, onboarding visto (RF-36, RF-37)                       | data                 |
+| `package_info_plus`              | Versão instalada em "Sobre o app" (Design 5.10)                                       | data (gateway)       |
 | `uuid`                           | Identificadores das entidades                                                         | domain               |
 
 **Desenvolvimento e testes.** `drift_dev` e `build_runner` (geração de código do banco), `bloc_test`, `mocktail`, `integration_test`, `very_good_analysis` (lint estrito), `flutter_launcher_icons`.
 
-**Opcional.** `firebase_crashlytics`, apenas se o time decidir monitorar falhas; configurado sem dados pessoais (RNF-19, RNF-21).
+**Fora da v1.0.** `firebase_crashlytics` não é adotado: o app segue sem rede e sem coleta de dados. A taxa de sessões sem falha (RNF-19) é acompanhada pelo Android vitals do Play Console. O `ErrorReporter` (seção 10.2) permite adotá-lo depois sem mudar o domínio.
 
 ## 3. Arquitetura
 
@@ -61,17 +62,22 @@ O `app/di.dart` é o composition root: registra as implementações da camada de
 O código é organizado por feature, e cada feature tem as três camadas, na árvore da skill `clean-architecture-flutter` (com `presentation/cubit/` no lugar de `providers/`, por causa de AD-04). `core` guarda o que é transversal: tudo nele é Dart puro, exceto `core/database`, que depende do Drift e só é importado pela camada `data`. `shared/ui` guarda os componentes do design system.
 
     lib/
-      main.dart                      # bootstrap, get_it, runApp
+      main.dart                      # ganchos de erro, get_it, runApp(montarApp())
       app/
         app.dart                     # MaterialApp.router, tema, localização, textScaler
+        inicializacao.dart           # montarApp(): preferências + router, usado no main e na integração
         router.dart                  # go_router: rotas e redirect do onboarding
         di.dart                      # registro de dependências
+        observabilidade/             # ganchos de erro do Flutter, BlocObserver, tela atual
         theme/                       # ColorScheme, TextTheme, espaçamentos, raios
       core/
         calendar/                    # CalendarDate, Clock (injetável nos testes)
         phone/                       # PhoneNumber (normalização +55, máscara)
         money/                       # Money em centavos, formatação R$
-        errors/                      # Failure, Result<T>
+        errors/                      # Failure, Result<T>, ErrorReporter (Dart puro)
+        stream/                      # switchMap e primeiro(): leitura única sem esperar o cancelamento
+        text/                        # ordenação de nomes sem acento
+        ids/                         # GeradorId (uuid)
         database/
           app_database.dart          # @DriftDatabase, migrações versionadas
           tables/                    # vaquinhas, participantes, pagamentos
@@ -107,13 +113,13 @@ Features sem rota própria, como `pagamentos` (a folha modal é um widget), não
 
 **Regras de dependência** (verificadas por revisão e por teste de importações no CI):
 
-1.  `domain` não importa Flutter, Drift nem pacotes de plataforma.
+1.  `domain` não importa Flutter, Drift nem pacotes de plataforma, nem de forma indireta (o teste segue os imports locais até o fim).
 
 2.  `data` importa `domain` e implementa suas interfaces.
 
 3.  `presentation` importa `domain` (casos de uso e entidades), nunca `data`.
 
-4.  Uma feature só usa outra pela camada `domain` dela.
+4.  Uma feature só usa outra pela camada `domain` dela. Quando uma tela precisa abrir a interface de outra feature, o `app/router.dart` entrega uma função às páginas: a folha de pagamento chega ao Detalhe e ao Histórico pelo typedef `AbrirPagamento` (`shared/ui/avisos_pagamento.dart`), e o resultado (`ResultadoPagamento`) fica no domain de `pagamentos`.
 
 5.  `app/di.dart` é o único lugar que conhece as implementações concretas.
 
@@ -241,10 +247,15 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 | `ObterHistoricoParticipante`               | RF-27                      | Lista período a período, do mais recente ao mais antigo, com a situação.                                                             |
 | `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. |
 | `CobrarParticipante`                       | RF-32                      | Monta a mensagem e chama `CobrancaGateway.enviar`.                                                                                   |
-| `MontarFilaCobranca`                       | RF-33                      | Lista ordenada dos que faltam no período, para a sequência guiada.                                                                   |
+| `MontarFilaCobranca`                       | RF-33                      | Lista ordenada de `RelatorioPeriodo.cobraveis`: quem falta, numa semana que já começou, sem quem saiu da vaquinha. A mesma regra decide o "Cobrar" de cada linha. |
+| `ObterModeloMensagem` / `SalvarModeloMensagem` | RF-34                  | Lê o modelo em uso, o primeiro participante ativo para a prévia e a semana atual; salvar grava `null` quando o texto está vazio ou é igual ao padrão. |
+| `ObterPagamentoDoPeriodo`                  | RF-21, RF-22               | Pessoa, período, pagamento existente e hoje, para a folha de pagamento.                                                              |
+| `EscolherContato`                          | RF-15, RNF-22              | Diz se já há acesso à agenda; abre o seletor e devolve o nome e o primeiro celular válido, formatado. Permissão negada vira `ContatosNegado`. |
 | `CompartilharRelatorio`                    | RF-31                      | Gera texto do relatório e chama `CompartilhamentoGateway`.                                                                           |
-| `ExportarBackup` / `RestaurarBackup`       | RF-35                      | JSON versionado; restauração valida o esquema e substitui tudo numa transação, após confirmação.                                     |
+| `ExportarBackup`                           | RF-35                      | Lê as três tabelas numa transação e gera o JSON versionado; oferece o arquivo pelo `ArquivoGateway`.                                 |
+| `EscolherBackup` / `RestaurarBackup`       | RF-35                      | Escolher abre o arquivo e valida formato, tipos, datas, telefones e referências, sem gravar, e devolve um resumo (data e contagens) para a confirmação. Restaurar substitui tudo numa transação; só uma violação de regra do banco vira `BackupInvalido`. |
 | `ObterPreferencias` / `SalvarPreferencias` | RF-36, RF-37               | Tamanho de texto e onboarding visto.                                                                                                 |
+| `ObterVersao`                              | Design 5.10                | Versão instalada, para "Sobre o app".                                                                                                |
 
 ## 6. Dados
 
@@ -350,13 +361,13 @@ Esta tabela é a fonte única das rotas (nomes, caminhos e parâmetros); o Docum
 | `participanteHistorico` | `/vaquinhas/:vaquinhaId/participantes/:participanteId`        | Histórico do participante              | RF-27                |
 | `participanteEditar`    | `/vaquinhas/:vaquinhaId/participantes/:participanteId/editar` | Formulário de participante             | RF-17, RF-18         |
 | `cobrarTodos`           | `/vaquinhas/:vaquinhaId/cobrar?semana=n`                      | Cobrança em sequência                  | RF-33                |
-| `ajustes`               | `/ajustes`                                                    | Tamanho de texto, backup, privacidade  | RF-35, RF-36         |
+| `ajustes`               | `/ajustes`                                                    | Tamanho de texto, apresentação, backup, sobre | RF-35 a RF-37 |
 
-- `redirect` envia para `/boas-vindas` enquanto `onboardingVisto` for falso.
+- `redirect` envia para `/boas-vindas` enquanto `onboardingVisto` for falso. O destino original não é guardado: sem deep link externo na v1.0, a primeira abertura sempre segue para o Início.
 
 - A semana exibida vive no parâmetro `semana` (o número do período, RN-02); sem ele, abre a semana atual. Assim o botão Voltar do Android e o estado restaurado após o sistema encerrar o app mantêm a semana certa. O router aceita só inteiros a partir de 1; o `VaquinhaDetalheCubit` e o `CobrarTodosCubit` tratam um número sem período correspondente (depois da semana atual, ou da última numa vaquinha encerrada) como ausente e abrem a semana atual.
 
-- A folha de pagamento não é rota: abre por `showPagamentoSheet(context, vaquinhaId: …, participanteId: …, numeroPeriodo: …)`, com `isScrollControlled: true` para crescer com fonte grande. O `PagamentoSheetCubit` procura o pagamento daquele período; se existir (RN-08), a folha abre em modo edição.
+- A folha de pagamento não é rota: abre por `showPagamentoSheet(context, participanteId: …, numeroPeriodo: …)`, com `isScrollControlled: true` para crescer com fonte grande, e chega às páginas pelo router (regra 4 da seção 4). O `PagamentoSheetCubit` procura o pagamento daquele período; se existir (RN-08), a folha abre em modo edição.
 
 ### 7.2 Estado (Bloc)
 
@@ -367,15 +378,17 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 | `InicioCubit`                                        | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `VaquinhaDetalheCubit`                               | `RelatorioPeriodo`, número da semana exibida, `podeAvancar`, `podeVoltar`, `encerrada`     | `ObservarRelatorioPeriodo`, `CobrarParticipante`, `CompartilharRelatorio`, `DesfazerPagamento` |
 | `VaquinhaFormCubit`                                  | campos, erros por campo, `recorrenciaBloqueada`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
-| `ParticipanteFormCubit`                              | campos, erros, `avisoTelefoneDuplicado`, `limiteAtingido`                                  | `AdicionarParticipante`, `EditarParticipante`, `RemoverParticipante`                           |
-| `PagamentoSheetCubit`                                | `modo (novo | edicao)`, data escolhida, valor, forma, `salvando | salvo(pagamentoId)`      | `RegistrarPagamento`, `EditarPagamento`                                                        |
-| `CobrarTodosCubit`                                   | fila congelada no início, índice atual, estado por pessoa (`aguardando | aberta | pulada`) | `MontarFilaCobranca`, `CobrarParticipante`                                                     |
-| `AjustesCubit`                                       | tamanho de texto, `exportando | restaurando`                                               | `ObterPreferencias`, `SalvarPreferencias`, `ExportarBackup`, `RestaurarBackup`                 |
-| `TamanhoTextoCubit` (global, acima do `MaterialApp`) | fator 1,0 / 1,15 / 1,3                                                                     | `ObterPreferencias`                                                                            |
+| `ParticipanteFormCubit`                              | campos, erros, `avisoTelefoneDuplicado`, `limiteAtingido`                                  | `AdicionarParticipante`, `EditarParticipante`, `RemoverParticipante`, `EscolherContato`        |
+| `HistoricoCubit`                                     | histórico do participante                                                                  | `ObterHistoricoParticipante`, `CobrarParticipante`, `DesfazerPagamento`                        |
+| `PagamentoSheetCubit`                                | modo (novo ou edição), data, valor, forma, `salvando`, operação que falhou (`salvar | desfazer`) | `ObterPagamentoDoPeriodo`, `RegistrarPagamento`, `EditarPagamento`, `DesfazerPagamento`  |
+| `CobrarTodosCubit`                                   | fila congelada no início, índice atual, `abrindo`, estado por pessoa (`aguardando | aberta | pulada`) | `MontarFilaCobranca`, `GerarMensagemCobranca`, `CobrarParticipante`                  |
+| `MensagemCobrancaCubit`                              | modelo, texto, `alterado`, `salvando`                                                      | `ObterModeloMensagem`, `SalvarModeloMensagem`                                                  |
+| `AjustesCubit`                                       | operação da cópia (`nenhuma | exportando | restaurando`)                                   | `ExportarBackup`, `EscolherBackup`, `RestaurarBackup`                                          |
+| `PreferenciasCubit` (global, acima do `MaterialApp`) | tamanho de texto (fator 1,0 / 1,15 / 1,3) e onboarding visto; lido antes do primeiro quadro | `ObterPreferencias`, `SalvarPreferencias`                                                     |
 
 **Desfazer em 10 s (RF-24).** Ao fechar a folha com `salvo(pagamentoId)`, o `VaquinhaDetalhePage` chama `mostrarSnackDesfazer()`. A ação "Desfazer" chama `VaquinhaDetalheCubit.desfazer(pagamentoId)`. Depois dos 10 s, desfazer só pelo `ConfirmacaoDialog`.
 
-**Cobrar todos (RF-33).** A página observa `AppLifecycleState` com `WidgetsBindingObserver`. Em `resumed`, chama `CobrarTodosCubit.voltouDoWhatsApp()`, que marca o item como `aberta` e destaca o próximo.
+**Cobrar todos (RF-33).** O cubit marca o item como `aberta` assim que o gateway abre a conversa, sem esperar a volta ao app: quando a pessoa volta do WhatsApp, a tela já mostra "Próximo: {nome}" e "Abrir de novo". Enquanto abre (`abrindo`), "Próximo" e "Pular" ficam desativados, e o resultado vai para a posição guardada antes da espera. O `OnboardingListenable` avisa o router quando a flag de onboarding muda.
 
 ### 7.3 Tema e tamanho de texto
 
@@ -393,7 +406,7 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 
 Os componentes ficam em `lib/shared/ui/`, cada um com teste de widget e golden em texto Normal e Muito grande:
 
-`BotaoVoltar`, `BarraAcaoInferior`, `VaquinhaCard`, `BarraPeriodo`, `ResumoPeriodoCard`, `SecaoCabecalho`, `ParticipanteTile.pendente` / `.pago`, `StatusChip(SituacaoPagamento)`, `PagamentoSheet`, `SeletorDataPagamento` ("Dia anterior" / "Dia seguinte" + calendário com `lastDate` = hoje), `CampoData`, `CampoFormulario`, `ConfirmacaoDialog` + `confirmar()`, `mostrarSnackDesfazer()`, `AvisoCard`, `EstadoVazio`, `CobrancaPassoCard`, `SeletorTamanhoTexto`.
+`TelaBase` (barra superior que sai ao rolar para baixo e volta ao rolar para cima quando ocupa até metade da altura; maior que isso, só rola, para nunca cortar o "Voltar"), `BotaoVoltar`, `BarraAcaoInferior`, `VaquinhaCard`, `BarraPeriodo`, `ResumoPeriodoCard`, `SecaoCabecalho`, `ParticipanteTile.pendente` / `.pago`, `StatusChip(SituacaoPagamento)`, `PagamentoSheet`, `SeletorDataPagamento` ("Dia anterior" / "Dia seguinte" + calendário com `lastDate` = hoje), `CampoData`, `CampoFormulario`, `ConfirmacaoDialog` + `confirmar()`, `mostrarSnackDesfazer()`, `AvisoCard`, `EstadoVazio`, `CobrancaPassoCard`, `SeletorTamanhoTexto`.
 
 Todos os rótulos vêm do ARB. Botões vizinhos quebram o rótulo em 2 linhas e, se ainda não couberem, empilham (implementado com `LayoutBuilder` em `BarraAcaoInferior` e `ParticipanteTile`).
 
@@ -405,12 +418,13 @@ O app só fala com outros apps do aparelho, nunca com servidores. Cada integraç
 |----------------------------------------------|-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
 | `CobrancaGateway.enviar(telefone, mensagem)` | `url_launcher` + `share_plus`                 | (1) `canLaunchUrl(whatsapp://send)` verifica se há WhatsApp ou WhatsApp Business; se não houver, vai direto para `Share.share(mensagem)`. (2) Se houver, abre `https://wa.me/5511987654321?text=<mensagem codificada em URL>` com `LaunchMode.externalNonBrowserApplication`; se `launchUrl` devolver `false`, usa `Share.share(mensagem)`. O passo 1 é o que protege as APIs 26 a 29: lá a flag de não abrir navegador (Android 11+) não existe e o `wa.me` cairia no navegador com `true`. Validar em API 26, 29 e 35. | RF-32, P-05   |
 | `CompartilhamentoGateway.texto(texto)`       | `share_plus`                                  | Folha de compartilhamento do Android com o relatório em texto.                                                                                                                                                     | RF-31         |
-| `ContatosGateway.escolher()`                 | `flutter_contacts`                            | Pede a permissão `READ_CONTACTS` só nesse momento, depois de uma tela explicativa; abre o seletor e devolve nome e primeiro telefone celular. Permissão negada vira `ContatosNegado`, e o formulário segue manual. | RF-15, RNF-22 |
+| `ContatosGateway.temAcesso / escolher`       | `flutter_contacts`                            | A explicação aparece só se ainda não há acesso. Pede a permissão `READ_CONTACTS` só nesse momento, abre o seletor nativo e devolve nome e telefones. Permissão negada vira `ContatosNegado`, e o formulário segue manual; contato sem nome não apaga o nome digitado. | RF-15, RNF-22 |
 | `ArquivoGateway.salvar / abrir`              | `share_plus` (salvar) e `file_picker` (abrir) | Exporta `vaquinha-facil-backup-AAAA-MM-DD.json`; abre só arquivos `.json`.                                                                                                                                         | RF-35         |
+| `VersaoGateway.versao()`                     | `package_info_plus`                           | Versão instalada, como `1.0.0`.                                                                                                                                                                                    | Design 5.10   |
 
-**Cobrança em sequência (RF-33).** `CobrarTodosCubit` guarda a fila de pendentes e o índice atual. Ao tocar em "Abrir WhatsApp", o cubit chama o gateway e o item continua `aguardando`; quando o app volta ao primeiro plano (`AppLifecycleState.resumed`), o cubit marca o item como `aberta` e a tela mostra "Próximo: {nome}" e "Abrir de novo". O app não tem como saber se a mensagem foi enviada de fato, então a lista mostra "Aberto", nunca "Enviado" (Documento de Design, 5.8).
+**Cobrança em sequência (RF-33).** `CobrarTodosCubit` guarda a fila de pendentes e o índice atual. Ao tocar em "Abrir WhatsApp", o cubit chama o gateway e marca o item como `aberta` assim que a conversa abre; a tela mostra "Próximo: {nome}" (ou "Terminar", na última pessoa) e "Abrir de novo". O app não tem como saber se a mensagem foi enviada de fato, então a lista mostra "Aberto", nunca "Enviado" (Documento de Design, 5.8).
 
-**AndroidManifest.** Declara `<queries>` para o esquema `whatsapp`, para `https` e para os pacotes `com.whatsapp` e `com.whatsapp.w4b` (exigência do Android 11+ para `canLaunchUrl`) e a permissão `READ_CONTACTS`. Nenhuma permissão de internet é necessária para o funcionamento, mas `INTERNET` permanece se o Crashlytics opcional for adotado.
+**AndroidManifest.** Declara `<queries>` para o esquema `whatsapp`, para `https` e para os pacotes `com.whatsapp` e `com.whatsapp.w4b` (exigência do Android 11+ para `canLaunchUrl`) e a permissão `READ_CONTACTS`. Nenhuma permissão de internet é necessária: o Crashlytics não entra na v1.0.
 
 ## 9. Fluxo de registrar pagamento
 
@@ -449,11 +463,11 @@ final class ErroInesperado extends Failure { final Object erro; final StackTrace
 
 ### 10.2 Observabilidade
 
-- `FlutterError.onError` e `PlatformDispatcher.instance.onError` encaminham para um `ErrorReporter`. Em debug ele imprime no console; em release, envia ao Crashlytics se adotado.
+- `FlutterError.onError`, `PlatformDispatcher.instance.onError` e o `protegido` dos casos de uso encaminham para um `ErrorReporter`. O núcleo (`core/errors`) é Dart puro, para o domain poder registrar; os ganchos do Flutter ficam em `app/observabilidade`. Em debug o reporter imprime no console; em release não envia nada (sem Crashlytics na v1.0), e o handler padrão do Flutter não é chamado, porque ele imprimiria a mensagem do erro no logcat.
 
-- O `ErrorReporter` recebe só tipo do erro, stack trace e nome da tela. Nomes, telefones, títulos e valores nunca são registrados (RNF-21). Um teste unitário garante que `toString()` das entidades não é usado em logs.
+- O `ErrorReporter` recebe só tipo do erro, stack trace e nome da rota aberta (`TelaAtualObserver`). Nomes, telefones, títulos e valores nunca são registrados (RNF-21). Um teste unitário garante que `toString()` das entidades não é usado em logs.
 
-- `BlocObserver` registra transições só em debug.
+- `BlocObserver` registra transições só em debug, e só com os tipos dos estados.
 
 ### 10.3 Segurança e privacidade (LGPD)
 
@@ -465,7 +479,7 @@ final class ErroInesperado extends Failure { final Object erro; final StackTrace
 
 - Build de release com `--obfuscate --split-debug-info` e R8 ativado.
 
-- Política de privacidade acessível em Configurações e na ficha da Google Play; o formulário de Segurança de Dados da Play declara "nenhum dado coletado ou compartilhado" (RNF-23).
+- Política de privacidade acessível em Ajustes e na ficha da Google Play (texto e endereço pendentes até o lançamento); o formulário de Segurança de Dados da Play declara "nenhum dado coletado ou compartilhado" (RNF-23).
 
 ## 11. Estratégia de testes
 
@@ -477,8 +491,9 @@ A maior parte dos testes fica no domínio, onde estão as regras; cada história
 | Unitário — dados   | Drift com `NativeDatabase.memory()`               | DAOs, cascata, `UNIQUE` de RN-08, consulta do relatório, migrações com `drift_dev schema`, ida e volta do backup.                                                                                                     |
 | Bloc/Cubit         | `bloc_test`                                       | Sequências de estados, "Desfazer" em 10 s com `fake_async`, fila de cobrança.                                                                                                                                         |
 | Widget             | `flutter_test`                                    | Telas com estados vazio, erro e cheio; `textScaler` 2.0 sem overflow (RNF-04); rótulos semânticos (RNF-10); `meetsGuideline(androidTapTargetGuideline)` e `textContrastGuideline` (RNF-02, RNF-03).                   |
-| Golden             | `matchesGoldenFile`                               | Componentes do design system em texto Normal e Muito grande.                                                                                                                                                          |
-| Integração         | `integration_test` em emulador API 26 e API 35    | Jornadas HU-01 a HU-11 com banco real; gateways de WhatsApp e contatos substituídos por dublês.                                                                                                                       |
+| Golden             | `matchesGoldenFile`                               | Componentes do design system em texto Normal e Muito grande; cada tela em claro e escuro, Normal e Muito grande.                                                                                                      |
+| Auditoria          | `flutter_test`                                    | Cada tela e a folha em 320 e 480 dp com escala 2,0 e 2,6 sem overflow; alvos, rótulos e contraste; palavras proibidas no ARB (Design 7.3).                                                                            |
+| Integração         | `integration_test` em emulador API 26 e API 35    | Jornadas principais com o SQLite em arquivo (nome próprio) e a mesma montagem do `main` (`montarApp`); gateways de WhatsApp e contatos substituídos por dublês.                                                       |
 | Manual             | TalkBack, Accessibility Scanner, aparelho de 2 GB | RNF-10, RNF-12, RNF-14 e teste com 5 usuários 60+ (RNF-11).                                                                                                                                                           |
 
 **Mapeamento das histórias.** Cada critério de aceite vira um `testWidgets` ou caso de integração com o mesmo identificador no nome, por exemplo `HU-04.2 desfaz pagamento em até 10 s`. O relatório do CI lista os IDs aprovados, fechando a matriz de rastreabilidade do Documento de Requisitos.
@@ -500,11 +515,11 @@ O CI roda no GitHub Actions em todo pull request, e a publicação na Google Pla
 
 1.  **PR** (`ci.yml`): `flutter pub get` → `dart run build_runner build` → `dart format --set-exit-if-changed` → `flutter analyze` → `flutter test --coverage` (falha se domain e data ficarem abaixo de 80%) → `flutter build apk --flavor dev --debug`.
 
-2.  **main** (`integration.yml`): testes de integração em emulador Android (API 26 e 35) e APK `dev` publicado como artefato para testes manuais.
+2.  **master** (`integration.yml`): testes de integração em emulador Android (API 26 e 35) e APK `dev` publicado como artefato para testes manuais. Também pode ser disparado à mão (`workflow_dispatch`) para rodar numa branch sem usar o computador local.
 
-3.  **Tag `v*`** (`release.yml`): `flutter build appbundle --flavor prod --release --obfuscate --split-debug-info=build/symbols` → assinatura com keystore guardada em GitHub Secrets (codificada em base64) → envio para a faixa interna da Google Play pela API do Play Console → símbolos de depuração anexados ao release.
+3.  **Tag `v*`** (`release.yml`): `flutter build appbundle --flavor prod --release --obfuscate --split-debug-info=build/symbols` → assinatura com keystore guardada em GitHub Secrets (codificada em base64), no ambiente `producao` → conferência do limite de 25 MB → envio como rascunho para a faixa interna da Google Play pela API do Play Console → símbolos de depuração anexados ao release. Actions de terceiros desse workflow ficam fixadas por SHA. Sem as variáveis da keystore, o build de release local sai com a chave de debug e um aviso; no CI, falha.
 
-**Versionamento.** `versionName` segue SemVer da tag (`1.0.0`); `versionCode` = número da execução do workflow, sempre crescente.
+**Versionamento.** `versionName` segue SemVer da tag (`1.0.0`); `versionCode` = 100 + número da execução do workflow, sempre crescente. De 1 a 100 ficam para envios manuais, como o primeiro AAB, que cria o app no Play Console.
 
 **Promoção.** Interno (time) → teste fechado com 12+ testadores por 14 dias, regra da Play para contas pessoais novas (confirmar os números vigentes antes do envio) → produção em lançamento gradual (20% → 50% → 100%), acompanhando falhas e avaliações.
 
@@ -535,4 +550,6 @@ A implementação segue seis fases, cada uma terminando com algo instalável e t
 | Layout quebra com fonte do sistema muito grande                            | Alta          | Médio   | Testes de widget com `textScaler` 2.0 no CI e goldens em "Muito grande".                                                |
 | Exigências da Google Play (target SDK, teste fechado) atrasam o lançamento | Média         | Médio   | Teste fechado começa no fim da fase 4, em paralelo com a fase 5.                                                        |
 
-**Decisões em aberto.** Adoção do Crashlytics; questões abertas do Documento de Requisitos (valor por participante, chave Pix, backup na v1.0).
+**Decisões tomadas.** Crashlytics fora da v1.0; valor por participante, chave Pix e backup manual entram na v1.0 (RF-06, RF-07, RF-35); "Sobre o app" com a versão pelo `package_info_plus`.
+
+**Em aberto.** Texto e endereço da política de privacidade (RNF-23), até o lançamento.

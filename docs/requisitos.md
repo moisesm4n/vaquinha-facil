@@ -72,11 +72,11 @@ As premissas abaixo não vieram do pedido original; foram adotadas para fechar o
 
 **Questões em aberto.**
 
-- [ ] A vaquinha deve ter um valor de contribuição por participante? Proposto como campo opcional (RF-06).
+- [x] A vaquinha deve ter um valor de contribuição por participante? Sim, como campo opcional (RF-06).
 
-- [ ] A mensagem de cobrança deve incluir a chave Pix do organizador? Proposto como campo opcional (RF-07).
+- [x] A mensagem de cobrança deve incluir a chave Pix do organizador? Sim, como campo opcional (RF-07).
 
-- [ ] Precisa de cópia de segurança (backup) já na v1.0? Proposto como desejável (RF-35).
+- [x] Precisa de cópia de segurança (backup) já na v1.0? Sim, manual: salvar e restaurar um arquivo em Ajustes (RF-35).
 
 - [ ] Há necessidade de mais de um organizador por vaquinha no futuro? Afeta P-01 e P-02.
 
@@ -338,7 +338,7 @@ Usabilidade para pessoas mais velhas é o requisito não funcional mais importan
 | RNF-16 | Todas as funções, exceto o envio da cobrança, funcionam sem internet.                                       |
 | RNF-17 | Nenhum dado confirmado é perdido se o app for fechado ou o aparelho desligar; gravações são transacionais.  |
 | RNF-18 | Atualizações do app preservam os dados existentes por meio de migrações versionadas do banco.               |
-| RNF-19 | Taxa de sessões sem falha acima de 99,5% (medida pelo Firebase Crashlytics ou similar, sem dados pessoais). |
+| RNF-19 | Taxa de sessões sem falha acima de 99,5% (medida pelo Android vitals do Play Console; o Crashlytics não entra na v1.0). |
 
 ### 7.4 Segurança e privacidade (LGPD)
 
