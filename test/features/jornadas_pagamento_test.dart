@@ -212,18 +212,26 @@ void main() {
     },
   );
 
-  testWidgets('semana que ainda não começou não oferece marcar nem cobrar', (
-    tester,
-  ) async {
-    banco.semear(
-      v: [vaquinhaDeTeste(id: 'v2', recorrencia: d(2026, 12, 10))],
-      p: [participanteDeTeste(id: 'p3', vaquinhaId: 'v2', nome: 'Ana')],
-    );
-    await abrir(tester, '/vaquinhas/v2');
-    expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('Marcar como pago'), findsNothing);
-    expect(find.text('Cobrar'), findsNothing);
-  });
+  testWidgets(
+    'semana que ainda não começou aceita pagamento antecipado (RN-04)',
+    (tester) async {
+      banco.semear(
+        v: [vaquinhaDeTeste(id: 'v2', recorrencia: d(2026, 12, 10))],
+        p: [participanteDeTeste(id: 'p3', vaquinhaId: 'v2', nome: 'Ana')],
+      );
+      await abrir(tester, '/vaquinhas/v2');
+      expect(find.text('Ana'), findsOneWidget);
+      expect(find.text('Cobrar'), findsNothing);
+      expect(find.textContaining('Cobrar todos'), findsNothing);
+
+      await tocar(tester, texto('Marcar como pago'));
+      await tocar(tester, texto('Confirmar pagamento'));
+      final g = banco.pagamentos.values.single;
+      expect(g.numeroPeriodo, 1);
+      expect(g.dataPagamento, hojeDosTestes);
+      expect(find.text('Já pagaram (1)'), findsOneWidget);
+    },
+  );
 
   group('HU-08 Cobrar participante', () {
     testWidgets('abre o WhatsApp com a mensagem da semana (HU-08.1)', (
