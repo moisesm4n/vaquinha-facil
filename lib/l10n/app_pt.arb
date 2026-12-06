@@ -696,5 +696,15 @@
   },
   "botaoRestaurar": "Restaurar",
   "copiaRestaurada": "Cópia restaurada.",
-  "salvandoCopia": "Preparando a cópia…"
+  "salvandoCopia": "Preparando a cópia…",
+  "sobreOApp": "Sobre o app",
+  "versaoDoApp": "Versão {versao}",
+  "@versaoDoApp": {
+    "placeholders": {
+      "versao": {
+        "type": "String"
+      }
+    }
+  },
+  "sobreDescricao": "Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular."
 }
