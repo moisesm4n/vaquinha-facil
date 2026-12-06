@@ -58,6 +58,14 @@ void main() {
     for (var i = 0; i < 100 && alvo.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    if (alvo.evaluate().isEmpty) {
+      // Diagnóstico para o log do CI: o que estava na tela.
+      final textos = find
+          .byType(Text)
+          .evaluate()
+          .map((e) => (e.widget as Text).data);
+      debugPrint('Na tela sem "$texto": ${textos.join(' | ')}');
+    }
     expect(alvo, findsOneWidget);
   }
 
