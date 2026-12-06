@@ -113,8 +113,11 @@ void main() {
     // HU-04: marcar como pago.
     await tocar(tester, 'Marcar como pago');
     await tocar(tester, 'Confirmar pagamento');
-    await aparece(tester, 'Falta pagar (1)');
+    // O foco vai para a próxima pessoa e a lista rola: o cabeçalho
+    // "Falta pagar" sai da tela, por isso a conferência é pela seção de baixo.
     await aparece(tester, 'Já pagaram (1)');
+    await aparece(tester, 'Pago em 02/12/2026');
+    expect(find.text('Marcar como pago'), findsOneWidget);
 
     // HU-08: cobrar quem falta.
     await tocar(tester, 'Cobrar');
