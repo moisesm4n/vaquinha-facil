@@ -152,6 +152,24 @@ void main() {
     });
   });
 
+  testWidgets('"Sobre o app" mostra o nome e a versão (Design 5.10)', (
+    tester,
+  ) async {
+    repo.visto = true;
+    await abrir(tester, '/ajustes');
+    await tester.dragUntilVisible(
+      find.text('Sobre o app'),
+      find.byType(NestedScrollView),
+      const Offset(0, -300),
+    );
+    await tocar(tester, 'Sobre o app');
+    expect(find.text('Versão 1.0.0'), findsOneWidget);
+    expect(
+      find.textContaining('Seus dados ficam só neste celular'),
+      findsOneWidget,
+    );
+  });
+
   group('Cópia de segurança (RF-35)', () {
     setUp(() => repo.visto = true);
 

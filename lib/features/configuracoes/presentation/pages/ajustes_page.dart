@@ -5,6 +5,7 @@ import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/usecases/obter_versao.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/ajustes_cubit.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/widgets/copia_seguranca_secao.dart';
@@ -18,6 +19,19 @@ import 'package:vaquinha_facil/shared/ui/secao_cabecalho.dart';
 class AjustesPage extends StatelessWidget {
   /// Cria a tela.
   const new({super.key});
+
+  /// Nome, versão e licenças (Design 5.10).
+  Future<void> _sobre(BuildContext context) async {
+    final textos = AppLocalizations.of(context);
+    final versao = (await getIt<ObterVersao>()()).valorOuNulo;
+    if (!context.mounted) return;
+    showAboutDialog(
+      context: context,
+      applicationName: textos.appTitulo,
+      applicationVersion: versao == null ? null : textos.versaoDoApp(versao),
+      children: [Text(textos.sobreDescricao)],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +55,15 @@ class AjustesPage extends StatelessWidget {
             ),
             const Divider(height: AppSpacing.xl),
             const CopiaSegurancaSecao(),
+            const Divider(height: AppSpacing.xl),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: OutlinedButton.icon(
+                onPressed: () => _sobre(context),
+                icon: const Icon(Icons.info_outline_rounded),
+                label: Text(textos.sobreOApp),
+              ),
+            ),
           ],
         ),
       ),

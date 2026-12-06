@@ -7,6 +7,7 @@ import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_texto.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/gateways/arquivo_gateway.dart';
+import 'package:vaquinha_facil/features/configuracoes/domain/gateways/versao_gateway.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/preferencias_repository.dart';
 import 'package:vaquinha_facil/features/configuracoes/presentation/cubit/preferencias_cubit.dart';
@@ -48,7 +49,8 @@ Future<BancoFalso> configurarComFakes({
     )
     ..registerSingleton<ContatosGateway>(contatos ?? ContatosGatewayFalso())
     ..registerSingleton<ArquivoGateway>(arquivos ?? ArquivoGatewayFalso())
-    ..registerSingleton<BackupRepository>(backup ?? BackupRepositoryFalso());
+    ..registerSingleton<BackupRepository>(backup ?? BackupRepositoryFalso())
+    ..registerSingleton<VersaoGateway>(VersaoGatewayFalso());
   registrarCasosDeUso();
   return b;
 }
