@@ -1,6 +1,72 @@
 # Vaquinha Fácil
 
-App Android (Flutter) para organizar vaquinhas com cobrança semanal: cadastro de vaquinhas e participantes, registro de pagamentos, relatório de quem já pagou e de quem falta pagar em cada semana, e cobrança pelo WhatsApp. Tudo funciona offline, com os dados guardados só no aparelho.
+**Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular.**
+
+App Android, feito em Flutter, para quem organiza rateios: o futebol de quinta, a oferta da igreja, o café do escritório, o presente da professora. A cada semana ele mostra quem já pagou e quem falta pagar, e abre o WhatsApp com a mensagem de cobrança pronta.
+
+## Para que serve
+
+Quem organiza uma vaquinha costuma controlar os pagamentos em caderno, planilha ou no próprio grupo de WhatsApp. Com o tempo fica difícil saber quem está em dia, quem atrasou uma semana e quem ainda não foi cobrado. O Vaquinha Fácil troca esse controle por uma lista simples, semana a semana.
+
+O app foi pensado primeiro para pessoas mais velhas e com pouca intimidade com o celular, como a Dona Lúcia, de 68 anos, tesoureira da oferta da igreja: letras grandes, botões com texto, uma coisa por vez e nada some sem aviso.
+
+## Funcionalidades
+
+### Vaquinhas
+
+- Criar uma vaquinha só com o nome; o resto é opcional.
+- Cobrança toda semana ou uma vez só, com data de início e data de fim.
+- Limite de pessoas, valor por pessoa e chave Pix (CPF, CNPJ, celular, e-mail ou chave aleatória, com a pontuação colocada sozinha).
+- Editar, encerrar, reabrir e apagar, sempre com confirmação. As encerradas ficam guardadas e podem ser consultadas.
+
+### Participantes
+
+- Adicionar com nome e telefone, digitados ou escolhidos da agenda do celular.
+- Data de entrada para quem já participava antes de a vaquinha entrar no app.
+- Aviso de telefone repetido e de limite de pessoas atingido.
+- Histórico de pagamentos de cada pessoa, semana a semana. Quem sai da vaquinha não perde o histórico.
+
+### Pagamentos
+
+- Marcar quem pagou em até 3 toques a partir da tela inicial, com a data de hoje já escolhida.
+- "Desfazer" por 10 segundos logo depois de marcar.
+- Data do pagamento, valor pago, forma (Pix, dinheiro ou outro) e observação, todos opcionais.
+- Pagamento atrasado de semanas anteriores e pagamento adiantado.
+
+### Relatório da semana
+
+- Lista em dois grupos: "Falta pagar" primeiro e "Já pagaram", com a data de cada pagamento.
+- Resumo com quantos pagaram, quantos faltam e, se houver valor, quanto foi arrecadado e quanto falta.
+- Navegação pelas semanas anteriores.
+- Compartilhar o resumo da semana por WhatsApp ou outro app.
+
+### Cobrança pelo WhatsApp
+
+- Cobrar uma pessoa: o WhatsApp abre na conversa dela com a mensagem pronta. Sem WhatsApp, abre o compartilhamento do Android.
+- Cobrar todos os pendentes em sequência guiada, um por um.
+- Mensagem de cobrança editável por vaquinha, com nome, vaquinha, semana, valor e chave Pix preenchidos sozinhos.
+
+### Ajustes
+
+- Tamanho do texto do app (Normal, Grande e Muito grande), além da fonte do sistema.
+- Cópia de segurança em arquivo, para guardar fora do celular, e restauração a partir dela.
+- Apresentação curta na primeira abertura, que pode ser pulada.
+
+## Acessibilidade
+
+- Texto de no mínimo 18 sp, botões de no mínimo 56 dp e contraste WCAG 2.2 AA, no tema claro e no escuro.
+- Toda ação tem texto; nenhuma depende de gesto escondido, como arrastar ou segurar.
+- Situação de pagamento sempre com palavra e ícone, nunca só pela cor.
+- Leitura completa pelo TalkBack e telas que continuam usáveis com a fonte do sistema em 200%.
+
+## Privacidade
+
+- Funciona sem internet; só o envio da cobrança usa o WhatsApp.
+- Não tem login nem servidor: os dados ficam no armazenamento privado do app.
+- A agenda só é lida quando a pessoa toca em "Escolher da agenda", e só o contato escolhido.
+- Nomes e telefones nunca vão para ferramentas de registro de falhas.
+
+O app não movimenta dinheiro: ele só registra pagamentos feitos fora dele.
 
 ## Documentação
 
@@ -8,11 +74,11 @@ App Android (Flutter) para organizar vaquinhas com cobrança semanal: cadastro d
 | --- | --- |
 | [Requisitos](docs/requisitos.md) | Requisitos funcionais e não funcionais, regras de negócio, histórias de usuário com critérios de aceite, modelo conceitual de dados |
 | [Design (UX/UI)](docs/design.md) | Princípios para usuários mais velhos, mapa de telas, jornadas, design system, wireframes, microcopy, acessibilidade, handoff para Flutter |
-| [SDD](docs/sdd.md) | Arquitetura (Clean Architecture + Bloc), domínio, banco local (Drift/SQLite), apresentação, integrações, testes, CI/CD, plano de implementação |
+| [SDD](docs/sdd.md) | Arquitetura (Clean Architecture + Cubit), domínio, banco local (Drift/SQLite), apresentação, integrações, testes, CI/CD, plano de implementação |
 
 ## Stack
 
-Flutter · Dart 3 · flutter_bloc · Drift (SQLite) · go_router · get_it · Android 8.0+
+Flutter · Dart 3 · flutter_bloc (Cubit) · Drift (SQLite) · go_router · get_it · Android 8.0+
 
 ## Como rodar
 
