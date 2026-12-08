@@ -24,6 +24,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Guarda as dependências do Gradle entre execuções: menos downloads,
+          # menos falhas por limite do Maven Central (429 Too Many Requests).
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
