@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
+import 'package:vaquinha_facil/core/text/ordenacao.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
@@ -18,7 +19,15 @@ import 'package:vaquinha_facil/shared/estado/carga.dart';
 /// Estado do Detalhe da vaquinha (SDD 7.2).
 final class VaquinhaDetalheState extends Equatable {
   /// Cria o estado.
-  const new({this.carga = Carga.carregando, this.relatorio, this.numero});
+  const new({
+    this.carga = Carga.carregando,
+    this.relatorio,
+    this.numero,
+    this.busca = '',
+  });
+
+  /// Acima deste número de pessoas na semana aparece a busca (Design 5.4).
+  static const pessoasSemBusca = 10;
 
   /// Situação da carga.
   final Carga carga;
@@ -29,8 +38,41 @@ final class VaquinhaDetalheState extends Equatable {
   /// Período pedido; nulo = atual (SDD 7.1).
   final int? numero;
 
+  /// Texto digitado em "Buscar pelo nome" (RF-20).
+  final String busca;
+
+  /// A semana tem gente bastante para mostrar a busca.
+  bool get mostraBusca => (relatorio?.resumo.total ?? 0) > pessoasSemBusca;
+
+  /// Há uma busca valendo: o campo aparece e tem texto.
+  bool get buscando => mostraBusca && busca.trim().isNotEmpty;
+
+  /// As [linhas] cujo nome bate com a busca; sem busca, todas.
+  ///
+  /// Só esconde linhas: contagens e "Cobrar todos" seguem a semana inteira.
+  List<LinhaRelatorio> filtrar(List<LinhaRelatorio> linhas) => !buscando
+      ? linhas
+      : [
+          for (final l in linhas)
+            if (nomeContem(l.participante.nome, busca)) l,
+        ];
+
+  VaquinhaDetalheState _com({
+    Carga? carga,
+    RelatorioPeriodo? relatorio,
+    bool limparRelatorio = false,
+    int? numero,
+    bool limparNumero = false,
+    String? busca,
+  }) => VaquinhaDetalheState(
+    carga: carga ?? this.carga,
+    relatorio: limparRelatorio ? null : relatorio ?? this.relatorio,
+    numero: limparNumero ? null : numero ?? this.numero,
+    busca: busca ?? this.busca,
+  );
+
   @override
-  List<Object?> get props => [carga, relatorio, numero];
+  List<Object?> get props => [carga, relatorio, numero, busca];
 }
 
 /// Relatório do período e navegação entre semanas (RF-12, RF-28 a RF-30).
@@ -65,28 +107,11 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
     _assinatura = _observar(vaquinhaId, numero: state.numero).listen((r) {
       switch (r) {
         case Sucesso(:final valor):
-          emit(
-            VaquinhaDetalheState(
-              carga: Carga.pronto,
-              relatorio: valor,
-              numero: state.numero,
-            ),
-          );
+          emit(state._com(carga: Carga.pronto, relatorio: valor));
         case Falha(failure: NaoEncontrado()):
-          emit(
-            VaquinhaDetalheState(
-              carga: Carga.naoEncontrado,
-              numero: state.numero,
-            ),
-          );
+          emit(state._com(carga: Carga.naoEncontrado, limparRelatorio: true));
         case Falha():
-          emit(
-            VaquinhaDetalheState(
-              carga: Carga.erro,
-              relatorio: state.relatorio,
-              numero: state.numero,
-            ),
-          );
+          emit(state._com(carga: Carga.erro));
       }
     });
   }
@@ -94,15 +119,12 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
   /// Mostra o período [numero]; nulo volta ao atual.
   void irPara(int? numero) {
     if (numero == state.numero) return;
-    emit(
-      VaquinhaDetalheState(
-        carga: state.carga,
-        relatorio: state.relatorio,
-        numero: numero,
-      ),
-    );
+    emit(state._com(numero: numero, limparNumero: numero == null));
     iniciar();
   }
+
+  /// Filtra as listas pelo nome; vazio mostra todos de novo (RF-20).
+  void buscar(String texto) => emit(state._com(busca: texto));
 
   /// Confere se cabe mais uma pessoa antes de abrir o formulário (HU-03).
   Future<Result<Vaquinha>> verificarAdicao() => _verificarAdicao(vaquinhaId);

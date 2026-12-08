@@ -6,6 +6,7 @@ import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/cobrar_participante.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/gerar_mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
+import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/compartilhar_relatorio.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
@@ -138,6 +139,57 @@ void main() {
       },
       verify: (c) => expect(c.state.carga, Carga.naoEncontrado),
     );
+
+    List<Participante> pessoas(int n) => [
+      for (var i = 0; i < n; i++)
+        participanteDeTeste(
+          id: 'p$i',
+          nome: i == 0 ? 'José da Silva' : 'Pessoa $i',
+          fone: '119876543${i.toString().padLeft(2, '0')}',
+        ),
+    ];
+
+    test(
+      'a busca filtra pelo nome só com mais de 10 pessoas (RF-20)',
+      () async {
+        banco.semear(v: [vaquinhaDeTeste()], p: pessoas(11));
+        final c = detalhe()..iniciar();
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.mostraBusca, isTrue);
+        expect(c.state.buscando, isFalse);
+        c.buscar('jose');
+        final faltam = c.state.filtrar(c.state.relatorio!.faltam);
+        expect(faltam.map((l) => l.participante.nome), ['José da Silva']);
+        // Uma nova leitura do banco não apaga a busca.
+        banco.avisar();
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.busca, 'jose');
+        expect(c.state.relatorio!.faltam, hasLength(11));
+        await c.close();
+      },
+    );
+
+    test('com 10 pessoas não há busca e nada é filtrado', () async {
+      banco.semear(v: [vaquinhaDeTeste()], p: pessoas(10));
+      final c = detalhe()..iniciar();
+      await Future<void>.delayed(Duration.zero);
+      c.buscar('jose');
+      expect(c.state.mostraBusca, isFalse);
+      expect(c.state.filtrar(c.state.relatorio!.faltam), hasLength(10));
+      await c.close();
+    });
+
+    test('voltar ao período atual mantém a busca', () async {
+      banco.semear(v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))]);
+      final c = detalhe(numero: 2)
+        ..iniciar()
+        ..buscar('ana')
+        ..irPara(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.numero, isNull);
+      expect(c.state.busca, 'ana');
+      await c.close();
+    });
 
     test('verifica a adição e reabre', () async {
       banco.semear(
