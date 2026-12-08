@@ -241,15 +241,15 @@ class _DetalheViewState extends State<_DetalheView> {
           titulo: r?.vaquinha.titulo ?? textos.vaquinhaDetalheTitulo,
           acoes: [
             if (r != null)
-              TextButton.icon(
+              AcaoBarra(
+                rotulo: textos.editar,
+                icone: Icons.edit_rounded,
                 onPressed: () => context.pushNamed(
                   Rotas.vaquinhaEditar,
                   pathParameters: {
                     ParametrosRota.vaquinhaId: _cubit.vaquinhaId,
                   },
                 ),
-                icon: const Icon(Icons.edit_rounded),
-                label: Text(textos.editar),
               ),
           ],
           rodape: r == null

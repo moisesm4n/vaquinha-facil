@@ -69,10 +69,10 @@ class _InicioViewState extends State<_InicioView> {
           titulo: textos.inicioTitulo,
           voltar: false,
           acoes: [
-            TextButton.icon(
+            AcaoBarra(
+              rotulo: textos.inicioAjustes,
+              icone: Icons.settings_rounded,
               onPressed: () => context.pushNamed(Rotas.ajustes),
-              icon: const Icon(Icons.settings_rounded),
-              label: Text(textos.inicioAjustes),
             ),
           ],
           rodape: mostrarBarra

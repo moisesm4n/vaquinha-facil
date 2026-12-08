@@ -313,7 +313,7 @@ Usabilidade para pessoas mais velhas é o requisito não funcional mais importan
 | RNF-01 | Texto de leitura com no mínimo 18 sp; títulos com no mínimo 22 sp.                                                               | Inspeção do tema e revisão de telas.              |
 | RNF-02 | Áreas de toque com no mínimo 56 × 56 dp e 8 dp de espaço entre elas.                                                             | Accessibility Scanner do Android.                 |
 | RNF-03 | Contraste mínimo de 4,5:1 para texto e 3:1 para ícones e bordas (WCAG 2.2 AA).                                                   | Accessibility Scanner e verificador de contraste. |
-| RNF-04 | Layout sem cortes nem sobreposição com fonte do sistema até 200%.                                                                | Testes de widget com textScaler 2.0.              |
+| RNF-04 | Layout sem cortes nem sobreposição com fonte do sistema até 200%. Exceção: a barra superior tem uma linha só; o título ganha reticências (lido inteiro pelo leitor de tela) e os textos da barra crescem só até a linha caber. | Testes de widget com textScaler 2.0.              |
 | RNF-05 | Toda ação tem rótulo em texto; ícone sozinho não é permitido. Nenhuma ação depende só de gesto (arrastar, pressionar e segurar). | Revisão de design.                                |
 | RNF-06 | Situação de pagamento indicada por texto e ícone, não só por cor.                                                                | Revisão de design.                                |
 | RNF-07 | Registrar um pagamento no período atual em no máximo 3 toques a partir da tela inicial.                                          | Teste de usabilidade.                             |
