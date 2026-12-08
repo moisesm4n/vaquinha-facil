@@ -94,7 +94,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-04 | Informar limite de participantes opcional, de 1 a 500.                                                                                       | Essencial  |
 | RF-05 | Listar as vaquinhas na tela inicial com título, período atual e resumo "X de Y pagaram".                                                     | Essencial  |
 | RF-06 | Informar valor de contribuição por participante (R\$), opcional.                                                                             | Desejável  |
-| RF-07 | Informar chave Pix do organizador, opcional, para incluir na mensagem de cobrança.                                                           | Desejável  |
+| RF-07 | Informar chave Pix do organizador, opcional, para incluir na mensagem de cobrança. Aceita CPF, CNPJ, celular, e-mail ou chave aleatória, com máscara conforme o tipo. | Desejável  |
 | RF-08 | Editar todos os campos de uma vaquinha existente, respeitando RN-05, RN-06 e RN-19.                                                          | Essencial  |
 | RF-09 | Encerrar a vaquinha manualmente antes da data de finalização, com confirmação.                                                               | Importante |
 | RF-10 | Excluir a vaquinha com todos os seus dados, após confirmação explícita.                                                                      | Essencial  |
