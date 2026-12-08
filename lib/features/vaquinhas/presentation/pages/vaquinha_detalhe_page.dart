@@ -88,8 +88,9 @@ class _DetalheViewState extends State<_DetalheView> {
   /// Foco do resumo, quando não sobra ninguém para marcar.
   final _focoResumo = FocusNode();
 
-  /// Texto de "Buscar pelo nome" (RF-20).
+  /// Texto e foco de "Buscar pelo nome" (RF-20).
   final _busca = TextEditingController();
+  final _focoBusca = FocusNode();
 
   @override
   void initState() {
@@ -111,6 +112,7 @@ class _DetalheViewState extends State<_DetalheView> {
     _ciclo.dispose();
     _focoResumo.dispose();
     _busca.dispose();
+    _focoBusca.dispose();
     for (final f in _focos.values) {
       f.dispose();
     }
@@ -161,16 +163,16 @@ class _DetalheViewState extends State<_DetalheView> {
 
   /// Abre a folha; ao registrar, o foco vai para a próxima pessoa que falta.
   ///
-  /// [faltam] é a lista visível, já filtrada pela busca.
+  /// [visiveis] é a lista "Falta pagar" na tela, já filtrada pela busca.
   Future<void> _pagamento(
     RelatorioPeriodo r,
-    LinhaRelatorio l, [
-    List<LinhaRelatorio> faltam = const [],
-  ]) async {
-    final i = faltam.indexOf(l);
+    LinhaRelatorio l, {
+    required List<LinhaRelatorio> visiveis,
+  }) async {
+    final i = visiveis.indexOf(l);
     final proxima = i < 0
         ? null
-        : (faltam.skip(i + 1).firstOrNull ?? faltam.take(i).firstOrNull);
+        : (visiveis.skip(i + 1).firstOrNull ?? visiveis.take(i).firstOrNull);
     final resultado = await widget.abrirPagamento(
       context,
       participanteId: l.participante.id,
@@ -227,7 +229,12 @@ class _DetalheViewState extends State<_DetalheView> {
   @override
   Widget build(BuildContext context) {
     final textos = AppLocalizations.of(context);
-    return BlocBuilder<VaquinhaDetalheCubit, VaquinhaDetalheState>(
+    return BlocConsumer<VaquinhaDetalheCubit, VaquinhaDetalheState>(
+      // O cubit apaga a busca quando o campo some; o campo acompanha.
+      listenWhen: (antes, agora) => antes.busca != agora.busca,
+      listener: (_, s) {
+        if (s.busca != _busca.text) _busca.text = s.busca;
+      },
       builder: (context, s) {
         final r = s.relatorio;
         return TelaBase(
@@ -268,9 +275,11 @@ class _DetalheViewState extends State<_DetalheView> {
     );
   }
 
+  /// Apaga a busca e devolve o foco ao campo: o botão some da tela.
   void _limparBusca() {
     _busca.clear();
     _cubit.buscar('');
+    _focoBusca.requestFocus();
   }
 
   Widget _conteudo(
@@ -336,7 +345,8 @@ class _DetalheViewState extends State<_DetalheView> {
             child: ResumoPeriodoCard(resumo: r.resumo, foco: _focoResumo),
           ),
           if (s.mostraBusca) ..._campoBusca(context, s, faltam, pagaram),
-          if (faltam.isNotEmpty) ...[
+          // A busca só esconde linhas: os cabeçalhos e "Cobrar todos" ficam.
+          if (r.faltam.isNotEmpty) ...[
             SecaoCabecalho(
               titulo: textos.secaoComContagem(
                 textos.faltaPagar,
@@ -361,7 +371,7 @@ class _DetalheViewState extends State<_DetalheView> {
                 ),
                 // Semana que ainda não começou aceita pagamento antecipado
                 // (RN-04), mas não cobrança (`cobraveis`).
-                onMarcarPago: () => _pagamento(r, l, faltam),
+                onMarcarPago: () => _pagamento(r, l, visiveis: faltam),
                 onCobrar: !cobraveis.contains(l)
                     ? null
                     : () => cobrarComAviso(
@@ -370,7 +380,7 @@ class _DetalheViewState extends State<_DetalheView> {
                       ),
               ),
           ],
-          if (pagaram.isNotEmpty) ...[
+          if (r.pagaram.isNotEmpty) ...[
             SecaoCabecalho(
               titulo: textos.secaoComContagem(
                 textos.jaPagaram,
@@ -382,7 +392,7 @@ class _DetalheViewState extends State<_DetalheView> {
                 linha: l,
                 periodoTexto: periodoTexto,
                 onTapNome: () => historico(l),
-                onVerPagamento: () => _pagamento(r, l),
+                onVerPagamento: () => _pagamento(r, l, visiveis: const []),
               ),
           ],
           Padding(
@@ -418,6 +428,7 @@ class _DetalheViewState extends State<_DetalheView> {
         child: CampoFormulario(
           rotulo: textos.buscarPeloNome,
           controller: _busca,
+          focusNode: _focoBusca,
           keyboardType: TextInputType.name,
           textInputAction: TextInputAction.search,
           onChanged: _cubit.buscar,
@@ -438,10 +449,14 @@ class _DetalheViewState extends State<_DetalheView> {
         if (faltam.isEmpty && pagaram.isEmpty)
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(
-              textos.buscaSemResultado,
-              style: tema.textTheme.bodyLarge,
-              textAlign: TextAlign.center,
+            // O TalkBack avisa quando a busca zera a lista (Design 7.1).
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                textos.buscaSemResultado,
+                style: tema.textTheme.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
       ],

@@ -107,7 +107,17 @@ class VaquinhaDetalheCubit extends Cubit<VaquinhaDetalheState> {
     _assinatura = _observar(vaquinhaId, numero: state.numero).listen((r) {
       switch (r) {
         case Sucesso(:final valor):
-          emit(state._com(carga: Carga.pronto, relatorio: valor));
+          // Se o campo de busca some (semana com poucas pessoas), a busca
+          // é apagada: ao voltar, nada fica filtrado sem a pessoa ver.
+          final semCampo =
+              valor.resumo.total <= VaquinhaDetalheState.pessoasSemBusca;
+          emit(
+            state._com(
+              carga: Carga.pronto,
+              relatorio: valor,
+              busca: semCampo ? '' : null,
+            ),
+          );
         case Falha(failure: NaoEncontrado()):
           emit(state._com(carga: Carga.naoEncontrado, limparRelatorio: true));
         case Falha():

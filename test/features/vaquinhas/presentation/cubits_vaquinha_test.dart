@@ -180,7 +180,10 @@ void main() {
     });
 
     test('voltar ao período atual mantém a busca', () async {
-      banco.semear(v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))]);
+      banco.semear(
+        v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))],
+        p: pessoas(11),
+      );
       final c = detalhe(numero: 2)
         ..iniciar()
         ..buscar('ana')
@@ -188,6 +191,20 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(c.state.numero, isNull);
       expect(c.state.busca, 'ana');
+      await c.close();
+    });
+
+    test('a busca é apagada quando o campo some', () async {
+      banco.semear(v: [vaquinhaDeTeste()], p: pessoas(11));
+      final c = detalhe()..iniciar();
+      await Future<void>.delayed(Duration.zero);
+      c.buscar('jose');
+      // Sai uma pessoa: a semana fica com 10 e o campo some.
+      banco.participantes.remove('p10');
+      banco.avisar();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.mostraBusca, isFalse);
+      expect(c.state.busca, isEmpty);
       await c.close();
     });
 
