@@ -1,6 +1,7 @@
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/chave_pix.dart';
 
 /// Campos do formulário de vaquinha, já convertidos pela tela (RF-01 a RF-07).
 final class FormularioVaquinha {
@@ -28,6 +29,12 @@ final class FormularioVaquinha {
 
   /// Campo do valor por pessoa.
   static const campoValor = 'valorContribuicao';
+
+  /// Campo da chave Pix.
+  static const campoPix = 'chavePix';
+
+  /// Chave Pix que não é CPF, CNPJ, celular, e-mail nem chave aleatória.
+  static const chavePixInvalida = 'chavePixInvalida';
 
   /// Título vazio.
   static const vazio = 'vazio';
@@ -80,10 +87,11 @@ final class FormularioVaquinha {
   /// Título sem espaços nas pontas.
   String get tituloLimpo => titulo.trim();
 
-  /// Chave Pix sem espaços; vazia vira `null`.
+  /// Chave Pix no formato do seu tipo (ex.: CPF com pontuação); vazia vira
+  /// `null`.
   String? get chavePixLimpa {
     final c = chavePix?.trim();
-    return c == null || c.isEmpty ? null : c;
+    return c == null || c.isEmpty ? null : ChavePix.normalizar(c);
   }
 
   /// Erros dos campos que não dependem do que está gravado.
@@ -126,6 +134,10 @@ final class FormularioVaquinha {
     final valor = valorContribuicao;
     if (valor != null && !valor.positivo) {
       erros.add(const ErroCampo(campoValor, naoPositivo));
+    }
+    final pix = chavePixLimpa;
+    if (pix != null && ChavePix.tipo(pix) == null) {
+      erros.add(const ErroCampo(campoPix, chavePixInvalida));
     }
     return erros;
   }

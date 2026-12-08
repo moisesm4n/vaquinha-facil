@@ -11,6 +11,7 @@ import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaq
 import 'package:vaquinha_facil/features/vaquinhas/presentation/cubit/vaquinha_form_cubit.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/erros_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/escolher_novo_fim.dart';
+import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/mascara_chave_pix.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
 import 'package:vaquinha_facil/shared/ui/aviso_card.dart';
@@ -21,6 +22,7 @@ import 'package:vaquinha_facil/shared/ui/campo_formulario.dart';
 import 'package:vaquinha_facil/shared/ui/confirmacao_dialog.dart';
 import 'package:vaquinha_facil/shared/ui/estado_carga.dart';
 import 'package:vaquinha_facil/shared/ui/falhas.dart';
+import 'package:vaquinha_facil/shared/ui/mascaras.dart';
 
 /// Formulário de vaquinha nova ou em edição (RF-01 a RF-10, Design 5.3).
 class VaquinhaFormPage extends StatelessWidget {
@@ -70,6 +72,7 @@ class _FormViewState extends State<_FormView> {
     FormularioVaquinha.campoFinalizacao,
     FormularioVaquinha.campoLimite,
     FormularioVaquinha.campoValor,
+    FormularioVaquinha.campoPix,
   ];
 
   @override
@@ -284,7 +287,11 @@ class _FormViewState extends State<_FormView> {
                 opcional: true,
                 controller: _limite,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // O limite vai de 1 a 500 (RN-06): três dígitos bastam.
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(3),
+                ],
                 erro: erro(FormularioVaquinha.campoLimite),
                 onChanged: cubit.limite,
               ),
@@ -296,20 +303,27 @@ class _FormViewState extends State<_FormView> {
                 rotulo: textos.valorPorPessoa,
                 opcional: true,
                 controller: _valor,
-                dica: r'R$ 10,00',
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                prefixo: r'R$ ',
+                dica: '10,00',
+                inputFormatters: const [MascaraDinheiro()],
+                keyboardType: TextInputType.number,
                 erro: erro(FormularioVaquinha.campoValor),
                 onChanged: cubit.valor,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            CampoFormulario(
-              rotulo: textos.chavePix,
-              opcional: true,
-              controller: _pix,
-              onChanged: cubit.chavePix,
+            KeyedSubtree(
+              key: _chaves[FormularioVaquinha.campoPix],
+              child: CampoFormulario(
+                rotulo: textos.chavePix,
+                opcional: true,
+                controller: _pix,
+                ajuda: textos.ajudaChavePix,
+                keyboardType: TextInputType.emailAddress,
+                inputFormatters: const [MascaraChavePix()],
+                erro: erro(FormularioVaquinha.campoPix),
+                onChanged: cubit.chavePix,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -322,7 +336,8 @@ class _FormViewState extends State<_FormView> {
   bool _temErroEscondido(VaquinhaFormState s) =>
       s.erros.containsKey(FormularioVaquinha.campoFinalizacao) ||
       s.erros.containsKey(FormularioVaquinha.campoLimite) ||
-      s.erros.containsKey(FormularioVaquinha.campoValor);
+      s.erros.containsKey(FormularioVaquinha.campoValor) ||
+      s.erros.containsKey(FormularioVaquinha.campoPix);
 
   List<Widget> _acoesDeEdicao(BuildContext context, VaquinhaFormState s) {
     final textos = AppLocalizations.of(context);

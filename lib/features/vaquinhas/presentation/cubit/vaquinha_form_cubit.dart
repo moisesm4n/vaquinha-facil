@@ -286,7 +286,8 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
       _mudou(state.copyWith(valor: texto), FormularioVaquinha.campoValor);
 
   /// Troca a chave Pix.
-  void chavePix(String texto) => _mudou(state.copyWith(chavePix: texto), 'pix');
+  void chavePix(String texto) =>
+      _mudou(state.copyWith(chavePix: texto), FormularioVaquinha.campoPix);
 
   void _mudou(VaquinhaFormState novo, String campo) {
     emit(novo.copyWith(alterado: true, erros: {...novo.erros}..remove(campo)));

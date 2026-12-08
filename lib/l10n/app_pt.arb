@@ -706,5 +706,7 @@
       }
     }
   },
-  "sobreDescricao": "Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular."
+  "sobreDescricao": "Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular.",
+  "erroChavePix": "Digite uma chave Pix válida: CPF, CNPJ, celular, e-mail ou chave aleatória",
+  "ajudaChavePix": "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha."
 }

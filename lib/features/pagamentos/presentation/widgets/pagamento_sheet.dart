@@ -14,6 +14,7 @@ import 'package:vaquinha_facil/shared/ui/aviso_card.dart';
 import 'package:vaquinha_facil/shared/ui/campo_formulario.dart';
 import 'package:vaquinha_facil/shared/ui/confirmacao_dialog.dart';
 import 'package:vaquinha_facil/shared/ui/estado_carga.dart';
+import 'package:vaquinha_facil/shared/ui/mascaras.dart';
 import 'package:vaquinha_facil/shared/ui/seletor_data_pagamento.dart';
 import 'package:vaquinha_facil/shared/ui/textos_periodo.dart';
 
@@ -251,10 +252,10 @@ class _FormularioState extends State<_Formulario> {
                 CampoFormulario(
                   rotulo: textos.valorPago,
                   controller: _valor,
-                  dica: r'R$ 10,00',
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  prefixo: r'R$ ',
+                  dica: '10,00',
+                  inputFormatters: const [MascaraDinheiro()],
+                  keyboardType: TextInputType.number,
                   erro: erro(FormularioPagamento.campoValor),
                   onChanged: _cubit.valor,
                 ),
