@@ -1,11 +1,35 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
+import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/ui/botao_voltar.dart';
 
-/// Barra superior de altura livre, no lugar do `AppBar` (RNF-04).
+/// Ação da [BarraSuperior]: ícone e texto, nunca ícone sozinho (RNF-05).
+@immutable
+class AcaoBarra {
+  /// Cria a ação.
+  const new({
+    required this.rotulo,
+    required this.icone,
+    required this.onPressed,
+  });
+
+  /// Texto do botão, ex.: "Editar".
+  final String rotulo;
+
+  /// Ícone antes do texto.
+  final IconData icone;
+
+  /// O que o toque faz.
+  final VoidCallback onPressed;
+}
+
+/// Barra superior de uma linha só, no lugar do `AppBar` (Design 7.2).
 ///
-/// Voltar, título e ações ficam na mesma linha quando cabem; com texto
-/// grande, quebram em linhas, e o título quebra sem reticências.
+/// Voltar à esquerda, título no meio e ações no canto direito. Título longo
+/// ganha reticências; o TalkBack lê o nome inteiro. Com fonte grande, os
+/// textos da barra crescem só até a linha caber (RNF-04).
 class BarraSuperior extends StatelessWidget {
   /// Cria a barra com o [titulo] da tela.
   const new({
@@ -22,7 +46,64 @@ class BarraSuperior extends StatelessWidget {
   final bool voltar;
 
   /// Botões com texto depois do título, ex.: "Ajustes".
-  final List<Widget> acoes;
+  final List<AcaoBarra> acoes;
+
+  /// Parte fixa de cada botão: padding dos lados, ícone e espaço até o texto.
+  static const double _fixoBotao =
+      2 * AppSpacing.md + AppSizes.icon + AppSpacing.sm;
+
+  /// Letras do título que aparecem antes das reticências, se der.
+  static const _letrasMinimas = 4;
+
+  static const double _folga = 2;
+
+  /// Maior escala de texto em que Voltar, título e ações cabem na linha.
+  ///
+  /// Abaixo do tamanho base só em último caso: antes, o título fica com
+  /// uma letra e as reticências.
+  double _escalaQueCabe(BuildContext context, double largura) {
+    final comLetras = _escala(context, largura, _letrasMinimas);
+    if (comLetras >= 1) return comLetras;
+    return math.max(0, math.min(1, _escala(context, largura, 1)));
+  }
+
+  /// Escala com [letras] do título à mostra antes das reticências.
+  ///
+  /// As larguras dos textos crescem com a escala; o resto é fixo. Por isso
+  /// a conta é linear: escala = (largura - fixo) / soma dos textos em 1,0.
+  double _escala(BuildContext context, double largura, int letras) {
+    final tema = Theme.of(context);
+    final estiloBotao =
+        tema.textButtonTheme.style?.textStyle?.resolve(const {}) ??
+        tema.textTheme.labelLarge;
+    double medir(String texto, TextStyle? estilo) {
+      final pintor = TextPainter(
+        text: TextSpan(text: texto, style: estilo),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final largura = pintor.width;
+      pintor.dispose();
+      return largura;
+    }
+
+    final rotulos = [
+      if (voltar) AppLocalizations.of(context).voltar,
+      for (final a in acoes) a.rotulo,
+    ];
+    final tituloMinimo = titulo.characters.length <= letras
+        ? titulo
+        : '${titulo.characters.take(letras)}…';
+    final textos =
+        medir(tituloMinimo, tema.textTheme.titleLarge) +
+        rotulos.fold(0.0, (soma, r) => soma + medir(r, estiloBotao));
+    final fixo =
+        2 * AppSpacing.sm +
+        rotulos.length * _fixoBotao +
+        (acoes.isEmpty ? 0 : acoes.length - 1) * AppSpacing.sm;
+    // Folga para o arredondamento não tirar a última letra do título.
+    return (largura - fixo - _folga) / textos;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,42 +112,40 @@ class BarraSuperior extends StatelessWidget {
       color: tema.colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
-        child: SizedBox(
-          width: double.infinity,
-          // Voltar e título andam juntos; as ações ficam num grupo à parte.
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  if (voltar) const BotaoVoltar(),
-                  Padding(
+        child: LayoutBuilder(
+          builder: (context, limites) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: 0,
+            maxScaleFactor: _escalaQueCabe(context, limites.maxWidth),
+            child: Row(
+              children: [
+                if (voltar) const BotaoVoltar(),
+                Expanded(
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
                       vertical: AppSpacing.md,
                     ),
                     child: Semantics(
                       header: true,
-                      child: Text(titulo, style: tema.textTheme.titleLarge),
+                      child: Text(
+                        titulo,
+                        style: tema.textTheme.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                ],
-              ),
-              if (acoes.isNotEmpty)
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: acoes,
                 ),
-            ],
+                for (final (i, a) in acoes.indexed) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.sm),
+                  TextButton.icon(
+                    onPressed: a.onPressed,
+                    icon: Icon(a.icone),
+                    label: Text(a.rotulo, maxLines: 1, softWrap: false),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -96,7 +175,7 @@ class TelaBase extends StatelessWidget {
   final bool voltar;
 
   /// Ações da barra superior.
-  final List<Widget> acoes;
+  final List<AcaoBarra> acoes;
 
   /// Barra inferior fixa, como a `BarraAcaoInferior`.
   final Widget? rodape;

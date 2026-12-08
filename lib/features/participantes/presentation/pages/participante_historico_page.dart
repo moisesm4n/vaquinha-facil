@@ -54,7 +54,9 @@ class ParticipanteHistoricoPage extends StatelessWidget {
             titulo: h?.participante.nome ?? textos.participanteHistoricoTitulo,
             acoes: [
               if (h != null)
-                TextButton.icon(
+                AcaoBarra(
+                  rotulo: textos.editar,
+                  icone: Icons.edit_rounded,
                   onPressed: () async {
                     await context.pushNamed(
                       Rotas.participanteEditar,
@@ -65,8 +67,6 @@ class ParticipanteHistoricoPage extends StatelessWidget {
                     );
                     await cubit.carregar();
                   },
-                  icon: const Icon(Icons.edit_rounded),
-                  label: Text(textos.editar),
                 ),
             ],
             corpo: EstadoCarga(
