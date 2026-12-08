@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="android/play/icone-512.png" width="128" alt="Ícone do Vaquinha Fácil: cabeça de vaquinha branca, com um check na testa, sobre fundo azul">
+</p>
+
 # Vaquinha Fácil
 
 **Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular.**
