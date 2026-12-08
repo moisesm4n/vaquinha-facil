@@ -47,13 +47,13 @@ void main() {
     return tester.widget<TextField>(campo(rotulo)).controller!.text;
   }
 
-  testWidgets('valor ganha milhares e o limite para em 3 dígitos', (
+  testWidgets('valor enche pelos centavos e o limite para em 3 dígitos', (
     tester,
   ) async {
     await abrir(tester);
     expect(
-      await digitar(tester, 'Valor por pessoa (opcional)', '1500'),
-      '1.500',
+      await digitar(tester, 'Valor por pessoa (opcional)', '150000'),
+      '1.500,00',
     );
     expect(find.text(r'R$ '), findsWidgets);
     expect(
@@ -79,6 +79,15 @@ void main() {
     await tester.tap(find.text('Salvar vaquinha'));
     await tester.pumpAndSettle();
     expect(banco.vaquinhas.values.single.chavePix, 'lucia@igreja.org');
+  });
+
+  testWidgets('chave digitada com pontuação própria é gravada no formato do '
+      'tipo', (tester) async {
+    await abrir(tester);
+    await digitar(tester, 'Chave Pix (opcional)', '529982247-25');
+    await tester.tap(find.text('Salvar vaquinha'));
+    await tester.pumpAndSettle();
+    expect(banco.vaquinhas.values.single.chavePix, '529.982.247-25');
   });
 
   testWidgets('chave Pix inválida mostra o erro e não salva', (tester) async {

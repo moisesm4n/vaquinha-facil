@@ -26,6 +26,15 @@ void main() {
       expect(ChavePix.tipo('lucia@'), isNull);
       expect(ChavePix.tipo('pix da Lúcia'), isNull);
       expect(ChavePix.tipo('12345'), isNull);
+      // 0 de longa distância sem "(": a máscara mostra CNPJ, então não é chave.
+      expect(ChavePix.tipo('011987654321'), isNull);
+    });
+
+    test('chave aleatória só com dígitos e hífens', () {
+      expect(
+        ChavePix.tipo('12345678-1234-1234-1234-123456789012'),
+        TipoChavePix.aleatoria,
+      );
     });
 
     test('celular com "(" não vira CPF', () {
@@ -70,5 +79,14 @@ void main() {
       expect(ChavePix.formatar(''), '');
       expect(ChavePix.formatar('-.'), '');
     });
+  });
+
+  test('normalizar grava a chave no formato do seu tipo', () {
+    expect(ChavePix.normalizar('52998224725'), '529.982.247-25');
+    expect(ChavePix.normalizar('529982247-25'), '529.982.247-25');
+    expect(ChavePix.normalizar('11222333000181'), '11.222.333/0001-81');
+    expect(ChavePix.normalizar('+55 11 98765-4321'), '(11) 98765-4321');
+    expect(ChavePix.normalizar(' lucia@igreja.org '), 'lucia@igreja.org');
+    expect(ChavePix.normalizar('pix da Lúcia '), 'pix da Lúcia');
   });
 }

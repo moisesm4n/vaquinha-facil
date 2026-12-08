@@ -255,9 +255,7 @@ class _FormularioState extends State<_Formulario> {
                   prefixo: r'R$ ',
                   dica: '10,00',
                   inputFormatters: const [MascaraDinheiro()],
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: TextInputType.number,
                   erro: erro(FormularioPagamento.campoValor),
                   onChanged: _cubit.valor,
                 ),

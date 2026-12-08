@@ -29,6 +29,9 @@ abstract final class ChavePix {
     caseSensitive: false,
   );
 
+  static const _moldeCpf = '###.###.###-##';
+  static const _moldeCnpj = '##.###.###/####-##';
+
   static String _digitos(String texto) => texto.replaceAll(RegExp(r'\D'), '');
 
   static bool _livre(String texto) => RegExp('[A-Za-z@]').hasMatch(texto);
@@ -40,19 +43,34 @@ abstract final class ChavePix {
   static TipoChavePix? tipo(String texto) {
     final t = texto.trim();
     if (t.isEmpty) return null;
-    if (_livre(t)) {
-      if (_email.hasMatch(t)) return TipoChavePix.email;
-      if (_aleatoria.hasMatch(t)) return TipoChavePix.aleatoria;
-      return null;
-    }
+    // A chave aleatória pode sair só com dígitos e hífens.
+    if (_aleatoria.hasMatch(t)) return TipoChavePix.aleatoria;
+    if (_livre(t)) return _email.hasMatch(t) ? TipoChavePix.email : null;
     final d = _digitos(t);
     if (!_pareceTelefone(t)) {
       if (d.length == 11 && cpfValido(d)) return TipoChavePix.cpf;
       if (d.length == 14 && cnpjValido(d)) return TipoChavePix.cnpj;
     }
+    // Celular só com "(" ou "+", ou com 11 dígitos: o mesmo que `formatar`.
     final fone = PhoneNumber.tryParse(t);
-    if (fone != null && fone.numero.length == 9) return TipoChavePix.celular;
+    final celular = fone != null && fone.numero.length == 9;
+    if (celular && (_pareceTelefone(t) || d.length == 11)) {
+      return TipoChavePix.celular;
+    }
     return null;
+  }
+
+  /// Chave no formato do seu tipo, como será gravada: 529.982.247-25.
+  ///
+  /// Sem tipo reconhecido, devolve o texto sem espaços nas pontas.
+  static String normalizar(String texto) {
+    final t = texto.trim();
+    return switch (tipo(t)) {
+      TipoChavePix.cpf => _aplicar(_digitos(t), _moldeCpf),
+      TipoChavePix.cnpj => _aplicar(_digitos(t), _moldeCnpj),
+      TipoChavePix.celular => PhoneNumber.tryParse(t)!.formatado,
+      TipoChavePix.email || TipoChavePix.aleatoria || null => t,
+    };
   }
 
   /// Texto com a máscara do tipo que o que foi digitado até aqui sugere.
@@ -68,12 +86,9 @@ abstract final class ChavePix {
       if (celular && fone != null && fone.numero.length == 9) {
         return fone.formatado;
       }
-      return _aplicar(d, '###.###.###-##');
+      return _aplicar(d, _moldeCpf);
     }
-    return _aplicar(
-      d.length > 14 ? d.substring(0, 14) : d,
-      '##.###.###/####-##',
-    );
+    return _aplicar(d.length > 14 ? d.substring(0, 14) : d, _moldeCnpj);
   }
 
   /// Celular digitado com "(" ou "+": tira o 55 e formata o que houver.

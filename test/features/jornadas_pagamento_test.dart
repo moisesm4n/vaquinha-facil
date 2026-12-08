@@ -141,7 +141,7 @@ void main() {
         await tocar(tester, texto('Mais detalhes (opcional)'));
         final valor = tester.widget<TextField>(find.byType(TextField).first);
         expect(valor.controller!.text, '10,00');
-        await tester.enterText(find.byType(TextField).first, '15');
+        await tester.enterText(find.byType(TextField).first, '1500');
         await tocar(tester, texto('Dinheiro'));
         await tester.enterText(find.byType(TextField).last, 'Trouxe na missa');
         await tocar(tester, texto('Confirmar pagamento'));
@@ -156,7 +156,7 @@ void main() {
       await abrir(tester, '/vaquinhas/v1');
       await tocar(tester, botaoDe('Maria Souza', 'Marcar como pago'));
       await tocar(tester, texto('Mais detalhes (opcional)'));
-      // A máscara só aceita números: o erro possível é o valor zero.
+      // A máscara só aceita números: o erro possível é o valor zero (0,00).
       await tester.enterText(find.byType(TextField).first, '0');
       await tocar(tester, texto('Mais detalhes (opcional)'));
       expect(find.byType(TextField), findsNothing);

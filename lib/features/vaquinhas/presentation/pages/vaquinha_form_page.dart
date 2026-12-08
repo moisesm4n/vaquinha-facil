@@ -306,9 +306,7 @@ class _FormViewState extends State<_FormView> {
                 prefixo: r'R$ ',
                 dica: '10,00',
                 inputFormatters: const [MascaraDinheiro()],
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: TextInputType.number,
                 erro: erro(FormularioVaquinha.campoValor),
                 onChanged: cubit.valor,
               ),

@@ -87,10 +87,11 @@ final class FormularioVaquinha {
   /// Título sem espaços nas pontas.
   String get tituloLimpo => titulo.trim();
 
-  /// Chave Pix sem espaços; vazia vira `null`.
+  /// Chave Pix no formato do seu tipo (ex.: CPF com pontuação); vazia vira
+  /// `null`.
   String? get chavePixLimpa {
     final c = chavePix?.trim();
-    return c == null || c.isEmpty ? null : c;
+    return c == null || c.isEmpty ? null : ChavePix.normalizar(c);
   }
 
   /// Erros dos campos que não dependem do que está gravado.
