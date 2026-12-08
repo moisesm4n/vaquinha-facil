@@ -14,6 +14,15 @@ Quem organiza uma vaquinha costuma controlar os pagamentos em caderno, planilha 
 
 O app foi pensado primeiro para pessoas mais velhas e com pouca intimidade com o celular, como a Dona Lúcia, de 68 anos, tesoureira da oferta da igreja: letras grandes, botões com texto, uma coisa por vez e nada some sem aviso.
 
+## Telas
+
+<p align="center">
+  <img src="docs/imagens/boas-vindas-1.jpg" width="200" alt="Apresentação, 1 de 3: Saiba quem já pagou. Veja, semana a semana, quem pagou e quem falta">
+  <img src="docs/imagens/boas-vindas-2.jpg" width="200" alt="Apresentação, 2 de 3: Marque com um toque. Recebeu? Toque em Marcar como pago. Errou? Toque em Desfazer">
+  <img src="docs/imagens/boas-vindas-3.jpg" width="200" alt="Apresentação, 3 de 3: Lembre pelo WhatsApp. O app escreve a mensagem, você só toca em Enviar">
+  <img src="docs/imagens/nova-vaquinha.jpg" width="200" alt="Nova vaquinha: nome, cobrança toda semana ou uma vez só, data da primeira semana e mais opções">
+</p>
+
 ## Funcionalidades
 
 ### Vaquinhas
