@@ -88,7 +88,7 @@ O código é organizado por feature, e cada feature tem as três camadas, na ár
         relatorio/        {domain, presentation}      # períodos, situação, resumo
         cobranca/         {domain, data, presentation} # mensagem, wa.me, sequência
         configuracoes/    {domain, data, presentation} # tamanho de texto, backup, onboarding
-      shared/ui/                     # componentes do design system
+      shared/ui/                     # componentes do design system e máscaras de campo
       l10n/app_pt.arb                # todos os textos da interface (pt = pt-BR)
     test/                            # espelha lib/
     integration_test/                # jornadas HU-01 a HU-11
@@ -107,7 +107,7 @@ Cada feature segue o mesmo formato:
       presentation/
         cubit/participante_form_cubit.dart
         pages/participante_form_page.dart           # tela de rota
-        widgets/campo_telefone.dart                 # widget só desta feature
+        widgets/erros_participante.dart             # código de erro → texto, só desta feature
 
 Features sem rota própria, como `pagamentos` (a folha modal é um widget), não têm `pages/`.
 
