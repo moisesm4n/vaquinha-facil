@@ -42,6 +42,7 @@ O app foi pensado primeiro para pessoas mais velhas e com pouca intimidade com o
 - Lista em dois grupos: "Falta pagar" primeiro e "Já pagaram", com a data de cada pagamento.
 - Resumo com quantos pagaram, quantos faltam e, se houver valor, quanto foi arrecadado e quanto falta.
 - Navegação pelas semanas anteriores.
+- Busca pelo nome, sem diferenciar acentos, quando a semana tem mais de 10 pessoas.
 - Compartilhar o resumo da semana por WhatsApp ou outro app.
 
 ### Cobrança pelo WhatsApp
