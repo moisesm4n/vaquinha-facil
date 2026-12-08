@@ -25,3 +25,9 @@ int compararNomes(String a, String b) {
   final r = chaveDeOrdenacao(a).compareTo(chaveDeOrdenacao(b));
   return r != 0 ? r : a.compareTo(b);
 }
+
+/// O [nome] contém a [busca], sem diferenciar acentos nem maiúsculas (RF-20).
+///
+/// Busca vazia aceita qualquer nome.
+bool nomeContem(String nome, String busca) =>
+    chaveDeOrdenacao(nome).contains(chaveDeOrdenacao(busca));

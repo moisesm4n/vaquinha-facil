@@ -15,4 +15,12 @@ void main() {
   test('nomes iguais sem acento desempatam pelo texto original', () {
     expect(compararNomes('Ana', 'Aná'), lessThan(0));
   });
+
+  test('nomeContem ignora acentos, caixa e espaços nas pontas (RF-20)', () {
+    expect(nomeContem('José da Silva', 'jose'), isTrue);
+    expect(nomeContem('Joana Conceição', ' CONCEICAO '), isTrue);
+    expect(nomeContem('Maria Souza', 'souza'), isTrue);
+    expect(nomeContem('Maria Souza', 'joão'), isFalse);
+    expect(nomeContem('Maria Souza', ''), isTrue);
+  });
 }
