@@ -104,8 +104,10 @@ class TelaBase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Sem rodapé, o conteúdo para acima da barra de navegação do Android;
+      // com rodapé, é ele que dá esse recuo.
       body: SafeArea(
-        bottom: false,
+        bottom: rodape == null,
         child: _BarraQueRola(
           barra: BarraSuperior(titulo: titulo, voltar: voltar, acoes: acoes),
           corpo: corpo,

@@ -90,6 +90,45 @@ void main() {
     expect(find.text('rodapé'), findsOneWidget);
   });
 
+  group('recuo da barra de navegação do Android', () {
+    const navegacao = 48.0;
+
+    Future<void> montar(WidgetTester tester, {Widget? rodape}) async {
+      tester.view.padding = const FakeViewPadding(bottom: navegacao);
+      addTearDown(tester.view.resetPadding);
+      await tester.pumpComTema(
+        TelaBase(
+          titulo: 'Ajustes',
+          rodape: rodape,
+          // Como nas telas: padding próprio, que tira o recuo automático.
+          corpo: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              for (var i = 0; i < 40; i++) Text('linha $i'),
+              OutlinedButton(onPressed: () {}, child: const Text('Sobre')),
+            ],
+          ),
+        ),
+      );
+    }
+
+    testWidgets('sem rodapé, o último botão fica acima da barra', (
+      tester,
+    ) async {
+      await montar(tester);
+      await tester.fling(find.byType(ListView), const Offset(0, -3000), 3000);
+      await tester.pumpAndSettle();
+      final botao = tester.getRect(find.byType(OutlinedButton));
+      expect(botao.bottom, lessThanOrEqualTo(640 - navegacao));
+    });
+
+    testWidgets('com rodapé, o corpo não ganha recuo a mais', (tester) async {
+      await montar(tester, rodape: const SizedBox(height: 80));
+      final corpo = tester.getRect(find.byType(NestedScrollView));
+      expect(corpo.bottom, 640 - 80);
+    });
+  });
+
   group('barra que rola (RNF-04)', () {
     Future<void> montar(WidgetTester tester, TamanhoTexto tamanho) =>
         tester.pumpComTema(
