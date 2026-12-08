@@ -2,6 +2,13 @@
   <img src="android/play/icone-512.png" width="128" alt="Ícone do Vaquinha Fácil: cabeça de vaquinha branca, com um check na testa, sobre fundo azul">
 </p>
 
+<p align="center">
+  <img src="docs/imagens/boas-vindas-1.jpg" width="200" alt="Apresentação, 1 de 3: Saiba quem já pagou. Veja, semana a semana, quem pagou e quem falta">
+  <img src="docs/imagens/boas-vindas-2.jpg" width="200" alt="Apresentação, 2 de 3: Marque com um toque. Recebeu? Toque em Marcar como pago. Errou? Toque em Desfazer">
+  <img src="docs/imagens/boas-vindas-3.jpg" width="200" alt="Apresentação, 3 de 3: Lembre pelo WhatsApp. O app escreve a mensagem, você só toca em Enviar">
+  <img src="docs/imagens/nova-vaquinha.jpg" width="200" alt="Nova vaquinha: nome, cobrança toda semana ou uma vez só, data da primeira semana e mais opções">
+</p>
+
 # Vaquinha Fácil
 
 **Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular.**
