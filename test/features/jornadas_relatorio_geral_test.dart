@@ -7,6 +7,7 @@ import 'package:vaquinha_facil/features/configuracoes/domain/entities/tamanho_te
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_historico_page.dart';
 import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorio_geral_page.dart';
+import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorios_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 
 import '../helpers/di_falso.dart';
@@ -83,11 +84,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('o Detalhe abre o relatório geral', (tester) async {
+  testWidgets('o Início abre Relatórios, que abre o da vaquinha', (
+    tester,
+  ) async {
+    await preparar();
+    banco.semear(
+      v: [
+        vaquinhaDeTeste(
+          id: 'v2',
+          titulo: 'Rifa antiga',
+          encerradaEm: d(2026, 11, 20),
+        ),
+      ],
+    );
+    await abrir(tester, local: '/');
+    await tocar(tester, find.text('Relatórios'));
+    expect(find.byType(RelatoriosPage), findsOneWidget);
+    expect(find.text('Ativas (1)'), findsOneWidget);
+    expect(find.text('Encerradas (1)'), findsOneWidget);
+    expect(find.text('Rifa antiga'), findsOneWidget);
+    await tocar(tester, find.text('Oferta da igreja'));
+    expect(find.byType(RelatorioGeralPage), findsOneWidget);
+    expect(find.text(r'Arrecadado até hoje: R$ 35,00'), findsOneWidget);
+    // Voltar leva de novo à escolha da vaquinha.
+    await tocar(tester, find.text('Voltar'));
+    expect(find.byType(RelatoriosPage), findsOneWidget);
+  });
+
+  testWidgets('o relatório saiu do Detalhe', (tester) async {
     await preparar();
     await abrir(tester, local: '/vaquinhas/v1');
-    await tocar(tester, find.text('Relatório geral'));
-    expect(find.byType(RelatorioGeralPage), findsOneWidget);
+    expect(find.text('Relatório geral'), findsNothing);
+    expect(find.text('Compartilhar resumo'), findsOneWidget);
+  });
+
+  testWidgets('sem vaquinhas, o Início não mostra Relatórios', (tester) async {
+    banco = await configurarComFakes();
+    await abrir(tester, local: '/');
+    expect(find.text('Relatórios'), findsNothing);
+    await abrir(tester, local: '/relatorios');
+    expect(find.text('Você ainda não tem vaquinhas'), findsOneWidget);
   });
 
   testWidgets('mostra o total da vaquinha e quanto falta', (tester) async {

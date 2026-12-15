@@ -397,26 +397,10 @@ class _DetalheViewState extends State<_DetalheView> {
           ],
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.sm,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _compartilhar,
-                  icon: const Icon(Icons.share_rounded),
-                  label: Text(textos.compartilharResumo),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.pushNamed(
-                    Rotas.relatorioGeral,
-                    pathParameters: {
-                      ParametrosRota.vaquinhaId: _cubit.vaquinhaId,
-                    },
-                  ),
-                  icon: const Icon(Icons.summarize_rounded),
-                  label: Text(textos.relatorioGeral),
-                ),
-              ],
+            child: OutlinedButton.icon(
+              onPressed: _compartilhar,
+              icon: const Icon(Icons.share_rounded),
+              label: Text(textos.compartilharResumo),
             ),
           ),
         ],

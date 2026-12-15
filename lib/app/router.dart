@@ -10,6 +10,7 @@ import 'package:vaquinha_facil/features/pagamentos/presentation/widgets/pagament
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_form_page.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_historico_page.dart';
 import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorio_geral_page.dart';
+import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorios_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_detalhe_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_form_page.dart';
@@ -62,6 +63,11 @@ GoRouter criarRouter({
               abrirPagamento: showPagamentoSheet,
             ),
             routes: _rotasDaVaquinha,
+          ),
+          GoRoute(
+            path: 'relatorios',
+            name: Rotas.relatorios,
+            builder: (_, _) => const RelatoriosPage(),
           ),
           GoRoute(
             path: 'ajustes',

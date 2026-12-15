@@ -30,6 +30,9 @@ abstract final class Rotas {
   /// Cobrança em sequência (RF-33).
   static const cobrarTodos = 'cobrarTodos';
 
+  /// Escolha da vaquinha para o relatório geral (RF-38).
+  static const relatorios = 'relatorios';
+
   /// Total arrecadado e quanto cada pessoa pagou (RF-38).
   static const relatorioGeral = 'relatorioGeral';
 

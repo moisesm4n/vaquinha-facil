@@ -38,6 +38,7 @@ void main() {
     'participante_form': '/vaquinhas/v1/participantes/novo',
     'historico': '/vaquinhas/v1/participantes/p1',
     'cobrar_todos': '/vaquinhas/v1/cobrar',
+    'relatorios': '/relatorios',
     'relatorio_geral': '/vaquinhas/v1/relatorio',
     'mensagem': '/vaquinhas/v1/mensagem',
     'ajustes': '/ajustes',

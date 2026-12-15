@@ -750,6 +750,10 @@
   "erroChavePix": "Digite uma chave Pix válida: CPF, CNPJ, celular, e-mail ou chave aleatória",
   "ajudaChavePix": "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha.",
   "relatorioGeral": "Relatório geral",
+  "relatorios": "Relatórios",
+  "relatoriosEscolha": "Escolha a vaquinha para ver o total arrecadado e quanto cada pessoa pagou.",
+  "relatoriosAtivas": "Ativas",
+  "relatoriosEncerradas": "Encerradas",
   "relatorioGeralPorPessoa": "Quanto cada um pagou",
   "relatorioGeralArrecadado": "Arrecadado até hoje: R$ {valor}",
   "@relatorioGeralArrecadado": {

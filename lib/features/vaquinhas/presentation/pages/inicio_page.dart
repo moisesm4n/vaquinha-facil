@@ -117,6 +117,13 @@ class _InicioViewState extends State<_InicioView> {
                       const SizedBox(height: AppSpacing.md),
                       VaquinhaCard(resumo: r, onTap: () => _abrir(r)),
                     ],
+                  // Fora da barra: com duas ações, o título não caberia.
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton.icon(
+                    onPressed: () => context.pushNamed(Rotas.relatorios),
+                    icon: const Icon(Icons.summarize_rounded),
+                    label: Text(textos.relatorios),
+                  ),
                 ],
               );
             },
