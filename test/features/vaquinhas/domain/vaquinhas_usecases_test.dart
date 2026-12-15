@@ -45,6 +45,34 @@ void main() {
       expect(banco.vaquinhas['id-1'], v);
     });
 
+    test('semana de 5 dias só vale com recorrência (RN-02)', () async {
+      final semanal = await criar()(
+        FormularioVaquinha(
+          titulo: 'Lanche',
+          dataRecorrencia: d(2026, 12, 7),
+          diasPorSemana: 5,
+        ),
+      );
+      expect(semanal.valorOuNulo!.diasPorSemana, 5);
+      final unica = await criar()(
+        const FormularioVaquinha(titulo: 'Rifa', diasPorSemana: 5),
+      );
+      expect(unica.valorOuNulo!.diasPorSemana, 7);
+    });
+
+    test('semana que não é de 5 nem de 7 dias é recusada', () async {
+      final r = await criar()(
+        FormularioVaquinha(
+          titulo: 'Lanche',
+          dataRecorrencia: d(2026, 12, 7),
+          diasPorSemana: 6,
+        ),
+      );
+      expect(validacao(r).codigosDe(FormularioVaquinha.campoDias), [
+        FormularioVaquinha.foraDaFaixa,
+      ]);
+    });
+
     test('chave Pix que não é de nenhum tipo é recusada (RF-07)', () async {
       final r = await criar()(
         const FormularioVaquinha(titulo: 'Oferta', chavePix: 'pix da Lúcia'),
@@ -156,6 +184,24 @@ void main() {
         FormularioVaquinha(titulo: 'Outra', dataRecorrencia: d(2026, 11, 2)),
       );
       expect(igual, isA<Sucesso<Object?>>());
+    });
+
+    test('semana de 7 para 5 dias mesmo com pagamentos', () async {
+      banco.semear(
+        v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))],
+        p: [participanteDeTeste()],
+        g: [pagamentoDeTeste()],
+      );
+      final r = await editar()(
+        'v1',
+        FormularioVaquinha(
+          titulo: 'Oferta',
+          dataRecorrencia: d(2026, 11, 2),
+          diasPorSemana: 5,
+        ),
+      );
+      expect(r.valorOuNulo!.diasPorSemana, 5);
+      expect(banco.vaquinhas['v1']!.diasPorSemana, 5);
     });
 
     test('limite abaixo dos ativos (RN-06)', () async {

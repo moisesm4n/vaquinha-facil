@@ -103,6 +103,53 @@ void main() {
     });
   });
 
+  group('semana de 5 dias (RN-02): recorrência na segunda 30/11/2026', () {
+    final v = vaquinhaDeTeste(recorrencia: d(2026, 11, 30), dias: 5);
+    final c = CalendarioVaquinha(v);
+
+    test('cada semana tem 5 dias e a próxima começa 7 dias depois', () {
+      expect(c.periodo(1), Periodo(1, d(2026, 11, 30), d(2026, 12, 4)));
+      expect(c.periodo(2), Periodo(2, d(2026, 12, 7), d(2026, 12, 11)));
+    });
+
+    test('sábado e domingo ficam com a semana que acabou', () {
+      expect(c.numeroNaData(d(2026, 12, 5)), 1);
+      expect(c.numeroNaData(d(2026, 12, 6)), 1);
+      expect(c.numeroNaData(d(2026, 12, 7)), 2);
+      expect(c.periodo(1).terminouAntesDe(d(2026, 12, 5)), isTrue);
+    });
+
+    test('fim num sábado: a última semana termina na sexta (RN-03)', () {
+      final f = CalendarioVaquinha(
+        v.copyWith(dataFinalizacao: () => d(2026, 12, 12)),
+      );
+      expect(f.ultimoNumero, 2);
+      expect(f.periodo(2).fim, d(2026, 12, 11));
+    });
+
+    test('fim no meio da semana a encurta (RN-03)', () {
+      final f = CalendarioVaquinha(
+        v.copyWith(dataFinalizacao: () => d(2026, 12, 9)),
+      );
+      expect(f.periodo(2), Periodo(2, d(2026, 12, 7), d(2026, 12, 9)));
+    });
+
+    test('começa em qualquer dia: quarta a domingo', () {
+      final q = CalendarioVaquinha(
+        vaquinhaDeTeste(recorrencia: d(2026, 12, 2), dias: 5),
+      );
+      expect(q.periodo(1), Periodo(1, d(2026, 12, 2), d(2026, 12, 6)));
+    });
+
+    test('trocar 7 por 5 só muda o fim, não os números', () {
+      final sete = CalendarioVaquinha(v.copyWith(diasPorSemana: 7));
+      for (final dia in [d(2026, 12, 1), d(2026, 12, 8), d(2026, 12, 20)]) {
+        expect(c.numeroNaData(dia), sete.numeroNaData(dia));
+      }
+      expect(sete.periodo(2).inicio, c.periodo(2).inicio);
+    });
+  });
+
   test('encerrar antes do início não encolhe a primeira semana', () {
     final c = CalendarioVaquinha(
       vaquinhaDeTeste(recorrencia: d(2027, 1, 5), encerradaEm: d(2026, 12, 2)),

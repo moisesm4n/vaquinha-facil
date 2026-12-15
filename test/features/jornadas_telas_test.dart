@@ -64,6 +64,29 @@ void main() {
       expect(find.text('Nova vaquinha'), findsOneWidget);
     });
 
+    testWidgets('semana de 5 dias: de quarta a domingo (RN-02)', (
+      tester,
+    ) async {
+      await abrir(tester);
+      await tocar(tester, 'Criar minha primeira vaquinha');
+      await digitar(tester, 0, 'Lanche do time');
+      expect(
+        find.text('A cada 7 dias começa uma nova semana de pagamento.'),
+        findsOneWidget,
+      );
+      await tocar(tester, '5 dias');
+      expect(
+        find.text(
+          'Cada semana tem 5 dias, como de segunda a sexta. A próxima '
+          'começa 7 dias depois.',
+        ),
+        findsOneWidget,
+      );
+      await tocar(tester, 'Salvar vaquinha');
+      expect(banco.vaquinhas.values.single.diasPorSemana, 5);
+      expect(find.text('Semana de 02/12 a 06/12'), findsOneWidget);
+    });
+
     testWidgets('fim antes da recorrência mostra o erro (HU-01.5)', (
       tester,
     ) async {
@@ -218,6 +241,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byIcon(Icons.lock_rounded), findsWidgets);
+      // O tamanho da semana segue livre: muda o fim, não os números.
+      await tocar(tester, '5 dias');
+      await tocar(tester, 'Salvar vaquinha');
+      expect(banco.vaquinhas['v1']!.diasPorSemana, 5);
     });
 
     testWidgets('limite menor que os ativos mostra o erro', (tester) async {

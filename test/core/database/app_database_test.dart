@@ -39,8 +39,8 @@ void main() {
   setUp(() => db = bancoEmMemoria());
   tearDown(() => db.close());
 
-  test('versão 1 do esquema (SDD 6.4)', () {
-    expect(db.schemaVersion, 1);
+  test('versão 2 do esquema: semana de 5 ou 7 dias (SDD 6.4)', () {
+    expect(db.schemaVersion, 2);
   });
 
   test('chaves estrangeiras ligadas no beforeOpen', () async {

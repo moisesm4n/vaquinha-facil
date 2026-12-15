@@ -13,6 +13,8 @@ final class CalendarioVaquinha {
   final Vaquinha vaquinha;
 
   /// Número do período que contém [data] (RN-01, RN-02, RN-04).
+  ///
+  /// Na semana de 5 dias, os 2 dias seguintes ficam com a semana que acabou.
   int numeroNaData(CalendarDate data) {
     final d = vaquinha.dataRecorrencia;
     if (d == null || data.isBefore(d)) return 1;
@@ -38,7 +40,7 @@ final class CalendarioVaquinha {
     final d = vaquinha.dataRecorrencia;
     if (d == null) return Periodo(1, vaquinha.dataCriacao, f);
     final inicio = d.addDays(7 * (n - 1));
-    final fimSemana = inicio.addDays(6);
+    final fimSemana = inicio.addDays(vaquinha.diasPorSemana - 1);
     // Encerrar antes do início não encolhe a semana; só um fim dentro dela.
     final trunca = f != null && f.isBefore(fimSemana) && !f.isBefore(inicio);
     return Periodo(n, inicio, trunca ? f : fimSemana);

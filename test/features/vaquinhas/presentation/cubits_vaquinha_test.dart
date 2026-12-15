@@ -330,6 +330,23 @@ void main() {
       await c.close();
     });
 
+    test('edição: troca a semana para 5 dias com pagamentos (RN-02)', () async {
+      banco.semear(
+        v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))],
+        p: [participanteDeTeste()],
+        g: [pagamentoDeTeste()],
+      );
+      final c = formCubit(id: 'v1');
+      await c.carregar();
+      expect(c.state.diasPorSemana, 7);
+      c.diasPorSemana(5);
+      expect(c.state.alterado, isTrue);
+      await c.salvar();
+      expect(c.state.evento, isA<VaquinhaSalva>());
+      expect(banco.vaquinhas['v1']!.diasPorSemana, 5);
+      await c.close();
+    });
+
     test('edição: limite abaixo dos ativos vira erro do campo', () async {
       banco.semear(
         v: [vaquinhaDeTeste()],

@@ -66,6 +66,8 @@ final class EditarVaquinha {
         limiteParticipantes: () => formulario.limiteParticipantes,
         valorContribuicao: () => formulario.valorContribuicao,
         chavePix: () => formulario.chavePixLimpa,
+        // Muda o fim das semanas, não os números: pode mesmo com pagamentos.
+        diasPorSemana: formulario.diasGravados,
       );
       await _vaquinhas.salvar(editada);
       return Sucesso(editada);

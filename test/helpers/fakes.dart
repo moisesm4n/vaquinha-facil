@@ -54,6 +54,7 @@ Vaquinha vaquinhaDeTeste({
   int? limite,
   Money? valor,
   String? pix,
+  int dias = 7,
 }) => Vaquinha(
   id: id,
   titulo: titulo,
@@ -63,6 +64,7 @@ Vaquinha vaquinhaDeTeste({
   limiteParticipantes: limite,
   valorContribuicao: valor,
   chavePix: pix,
+  diasPorSemana: dias,
   dataCriacao: criacao ?? CalendarDate(2026, 11, 1),
   criadaEm: DateTime.utc(2026, 11, 1, 12),
 );

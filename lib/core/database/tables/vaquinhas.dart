@@ -31,6 +31,11 @@ class Vaquinhas extends Table {
 
   TextColumn get encerradaEm => text().nullable()();
 
+  /// Dias de cada semana: 5 ou 7 (RN-02); desde o esquema 2.
+  IntColumn get diasPorSemana => integer()
+      .withDefault(const Constant(7))
+      .check(diasPorSemana.isIn(const [5, 7]))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

@@ -243,7 +243,9 @@ class _FormViewState extends State<_FormView> {
               valor: s.recorrenciaEfetiva,
               primeiraData: s.hoje.addDays(-366),
               ultimaData: s.hoje.addDays(366),
-              ajuda: textos.ajudaRecorrencia,
+              ajuda: s.diasPorSemana == 5
+                  ? textos.ajudaRecorrencia5Dias
+                  : textos.ajudaRecorrencia,
               bloqueado: s.recorrenciaBloqueada,
               aviso: textos.avisoDataBloqueada,
               erro: erro(FormularioVaquinha.campoRecorrencia),
@@ -251,6 +253,22 @@ class _FormViewState extends State<_FormView> {
                 if (d != null) cubit.recorrencia(d);
               },
             ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            textos.diasDaSemana,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Muda só o fim de cada semana: fica livre mesmo com pagamentos.
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 7, label: Text(textos.semana7Dias)),
+              ButtonSegment(value: 5, label: Text(textos.semana5Dias)),
+            ],
+            selected: {s.diasPorSemana},
+            onSelectionChanged: (v) => cubit.diasPorSemana(v.first),
           ),
         ] else if (s.recorrenciaBloqueada) ...[
           const SizedBox(height: AppSpacing.sm),
