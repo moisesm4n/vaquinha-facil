@@ -39,6 +39,7 @@ import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_part
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/compartilhar_relatorio.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_geral.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/obter_historico_participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/data/datasources/vaquinha_dao.dart';
@@ -139,6 +140,7 @@ void registrarCasosDeUso() {
       () => ObterPagamentoDoPeriodo(getIt(), getIt(), getIt(), getIt()),
     )
     ..registerFactory(() => ObservarRelatorioPeriodo(getIt(), getIt(), getIt()))
+    ..registerFactory(() => ObservarRelatorioGeral(getIt(), getIt(), getIt()))
     ..registerFactory(
       () => ObterHistoricoParticipante(getIt(), getIt(), getIt(), getIt()),
     )

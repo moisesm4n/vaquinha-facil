@@ -711,5 +711,53 @@
   },
   "sobreDescricao": "Marque quem pagou a vaquinha e cobre pelo WhatsApp. Seus dados ficam só neste celular.",
   "erroChavePix": "Digite uma chave Pix válida: CPF, CNPJ, celular, e-mail ou chave aleatória",
-  "ajudaChavePix": "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha."
+  "ajudaChavePix": "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha.",
+  "relatorioGeral": "Relatório geral",
+  "relatorioGeralPorPessoa": "Quanto cada um pagou",
+  "relatorioGeralArrecadado": "Arrecadado até hoje: R$ {valor}",
+  "@relatorioGeralArrecadado": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "relatorioGeralSemanas": "{n, plural, =0{Nenhuma semana começou ainda} =1{1 semana até hoje} other{{n} semanas até hoje}}",
+  "@relatorioGeralSemanas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pagouValor": "Pagou R$ {valor}",
+  "@pagouValor": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "semanasPagas": "{devidas, plural, =0{Nenhuma semana para pagar ainda} =1{{pagas} de 1 semana paga} other{{pagas} de {devidas} semanas pagas}}",
+  "@semanasPagas": {
+    "placeholders": {
+      "pagas": {
+        "type": "int"
+      },
+      "devidas": {
+        "type": "int"
+      }
+    }
+  },
+  "periodoUnicoJaPagou": "Já pagou",
+  "periodoUnicoNaoPagou": "Ainda não pagou",
+  "periodoUnicoEntrouDepois": "Entrou depois do fim",
+  "pagamentosSemValor": "{n, plural, =1{1 pagamento sem valor anotado} other{{n} pagamentos sem valor anotado}}",
+  "@pagamentosSemValor": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

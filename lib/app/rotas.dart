@@ -30,6 +30,9 @@ abstract final class Rotas {
   /// Cobrança em sequência (RF-33).
   static const cobrarTodos = 'cobrarTodos';
 
+  /// Total arrecadado e quanto cada pessoa pagou (RF-38).
+  static const relatorioGeral = 'relatorioGeral';
+
   /// Tamanho de texto, backup e privacidade (RF-35, RF-36).
   static const ajustes = 'ajustes';
 }

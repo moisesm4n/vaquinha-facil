@@ -283,6 +283,23 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
   );
 
   @override
+  Stream<List<ParticipanteComPagamentos>> watchPorParticipante(
+    String vaquinhaId,
+  ) => _b.observar(
+    () => [
+      for (final p in _b.participantes.values)
+        if (p.vaquinhaId == vaquinhaId)
+          (
+            participante: p,
+            pagamentos: [
+              for (final g in _b.pagamentos.values)
+                if (g.participanteId == p.id) g,
+            ],
+          ),
+    ],
+  );
+
+  @override
   Future<List<Pagamento>> doParticipante(String participanteId) async => _b
       .pagamentos
       .values

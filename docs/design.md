@@ -21,11 +21,11 @@ Navegação plana em pilha (cada tela abre por cima da anterior e volta com "Vol
 
 ## 2. Arquitetura de informação: mapa de telas e navegação
 
-A navegação é uma pilha plana de 10 telas e 1 folha modal, com o Detalhe da vaquinha no centro; não há menu lateral nem barra de abas, porque o app tem uma só tarefa central e menus escondidos são o que mais atrapalha a persona.
+A navegação é uma pilha plana de 11 telas e 1 folha modal, com o Detalhe da vaquinha no centro; não há menu lateral nem barra de abas, porque o app tem uma só tarefa central e menus escondidos são o que mais atrapalha a persona.
 
-![mapa de telas · 10 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
+![mapa de telas · 11 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
 
-*Figura: mapa de telas · 10 telas, 1 folha modal, 1 app externo*
+*Figura: mapa de telas · 11 telas, 1 folha modal, 1 app externo*
 
 Tracejado = não é tela própria (a folha de pagamento abre por cima do Detalhe ou do Histórico; o WhatsApp também abre direto pelo botão Cobrar de cada linha). O botão Voltar do Android e o Voltar escrito fazem a mesma coisa; nenhuma tela fica a mais de 3 toques do Início.
 
@@ -136,7 +136,7 @@ Tamanho do texto do app (RF-36): Normal = 1,0; Grande = 1,15; Muito grande = 1,3
 
 ## 5. Especificação de telas
 
-São 10 telas e 1 folha modal; o Detalhe da vaquinha é o coração do app, porque é nele que a Dona Lúcia vê quem falta, marca e cobra. Regras comuns a todas: barra superior de uma linha só, com "Voltar" escrito à esquerda, título de 22 sp no meio (com reticências se não couber) e as ações, como "Editar", no canto direito; ação principal na barra inferior fixa; carregando = nada nos primeiros 300 ms, depois indicador circular com "Carregando…"; erro = aviso com "Tentar de novo"; sucesso = snackbar de 4 s (10 s quando tem "Desfazer").
+São 11 telas e 1 folha modal; o Detalhe da vaquinha é o coração do app, porque é nele que a Dona Lúcia vê quem falta, marca e cobra. Regras comuns a todas: barra superior de uma linha só, com "Voltar" escrito à esquerda, título de 22 sp no meio (com reticências se não couber) e as ações, como "Editar", no canto direito; ação principal na barra inferior fixa; carregando = nada nos primeiros 300 ms, depois indicador circular com "Carregando…"; erro = aviso com "Tentar de novo"; sucesso = snackbar de 4 s (10 s quando tem "Desfazer").
 
 ### 5.1 Onboarding (/boas-vindas)
 
@@ -182,13 +182,13 @@ Objetivo: criar uma vaquinha preenchendo só o nome; o resto é opcional e fica 
 
 Objetivo: mostrar, para uma semana, quem falta pagar e quem já pagou, e deixar marcar e cobrar ali mesmo (RF-12, RF-28 a RF-31).
 
-- **Conteúdo em ordem**: barra superior com "Voltar", o título da vaquinha (22 sp, na mesma linha, com reticências se não couber) e "Editar" no canto superior direito; barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" (n conta só quem pode ser cobrado: semana já começada e pessoa que não saiu) e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo".
+- **Conteúdo em ordem**: barra superior com "Voltar", o título da vaquinha (22 sp, na mesma linha, com reticências se não couber) e "Editar" no canto superior direito; barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" (n conta só quem pode ser cobrado: semana já começada e pessoa que não saiu) e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo" e "Relatório geral".
 
-- **Ações**: "Marcar como pago" (abre a folha, 2º toque); "Cobrar" (abre o WhatsApp direto, RF-32); "Ver pagamento" (folha em edição); tocar no nome (Histórico); "Adicionar participante" na barra inferior fixa.
+- **Ações**: "Marcar como pago" (abre a folha, 2º toque); "Cobrar" (abre o WhatsApp direto, RF-32); "Ver pagamento" (folha em edição); tocar no nome (Histórico); "Relatório geral" (abre a 5.11); "Adicionar participante" na barra inferior fixa.
 
 - **Estados**: sem participantes = estado vazio com "Adicionar participante"; todos pagaram = "Todos pagaram esta semana" no lugar da seção Falta pagar; semana passada = selos "Atrasado" e "Voltar para esta semana"; período único = sem botões de semana (HU-02); começa no futuro = "Começa em 05/01" e marcação antecipada permitida (RN-04), sem "Cobrar" nem "Cobrar todos"; pessoa que saiu = sem "Cobrar"; encerrada = aviso no topo e barra inferior troca para "Reabrir vaquinha" (RN-14); limite atingido = "Adicionar participante" continua visível e, ao tocar, abre o diálogo de limite (HU-03), nunca um botão cinza; busca ativa = só esconde as linhas que não batem com o nome (sem diferenciar acentos nem maiúsculas), com "Limpar busca" abaixo do campo; cabeçalhos, contagens e "Cobrar todos" seguem a semana inteira, mesmo sem linhas visíveis abaixo; nenhum nome bate = "Ninguém com esse nome." (lido pelo TalkBack); "Limpar busca" devolve o foco ao campo; se o campo some (semana com 10 pessoas ou menos), a busca é apagada.
 
-- **Requisitos**: HU-04 a HU-08, RF-12, RF-20, RF-28 a RF-33, RN-12, RNF-06, RNF-07.
+- **Requisitos**: HU-04 a HU-08, HU-12, RF-12, RF-20, RF-28 a RF-33, RF-38, RN-12, RNF-06, RNF-07.
 
 ![wireframe · Detalhe da vaquinha, semana atual](img/design-wireframe-detalhe.png)
 
@@ -272,6 +272,20 @@ Objetivo: reunir as poucas preferências do app em uma lista curta (RF-35 a RF-3
 
 - **Requisitos**: RF-35, RF-36, RF-37, RNF-23.
 
+### 5.11 Relatório geral (/vaquinhas/:vaquinhaId/relatorio)
+
+Objetivo: mostrar quanto a vaquinha já arrecadou e quanto cada pessoa pagou, somando todos os períodos já começados (RF-38).
+
+- **Conteúdo em ordem**: barra superior "Relatório geral"; cartão de resumo com o nome da vaquinha, "Arrecadado até hoje: R\$ 1.150,00" (28 sp, como o número do resumo da semana), "Falta: R\$ 90,00" e "10 semanas até hoje"; seção "Quanto cada um pagou (n)" com um cartão por pessoa: nome, "Pagou R\$ 80,00", "8 de 10 semanas pagas", "Falta: R\$ 20,00" e, se saiu, "Saiu em 03/11/2026". Ordem: quem pagou mais primeiro; empate por semanas pagas e depois pelo nome. Sem valor por pessoa, o R\$ soma só o que foi anotado, então a ordem é por semanas pagas, depois pelo valor e pelo nome.
+
+- **Cálculo**: pagamento sem valor anotado conta o valor por pessoa da vaquinha. Pagamento adiantado entra no total pago, mas não nas semanas pagas, que contam só períodos já começados. A pessoa deve os períodos em que participa (RN-09, RN-10); "Falta" é o valor por pessoa vezes as semanas devidas sem pagamento.
+
+- **Ações**: tocar no cartão da pessoa abre o Histórico (5.7).
+
+- **Estados**: sem valor por pessoa nem valor anotado = sem linhas em R\$, só as semanas; sem valor por pessoa = sem "Falta", e quem tem pagamento sem valor anotado ganha a linha "2 pagamentos sem valor anotado", para não parecer que não pagou; ninguém deve = sem "Falta"; período único = sem contagem de semanas, e cada pessoa mostra "Já pagou", "Ainda não pagou" ou, se entrou depois do fim da vaquinha (RN-10), "Entrou depois do fim"; vaquinha que ainda não começou = "Nenhuma semana começou ainda"; sem participantes = o mesmo estado vazio do Detalhe.
+
+- **Requisitos**: HU-12, RF-38, RN-09, RN-10.
+
 ## 6. Microcopy
 
 Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase curta, sem termos técnicos (RNF-09). Os textos ficam no arquivo ARB (RNF-28); chaves entre chaves são campos automáticos. Datas sempre dd/mm/aaaa e semanas sempre "Semana de dd/mm a dd/mm" (RN-17).
@@ -299,6 +313,7 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Detalhe · período                     | Semana de {dd/mm} a {dd/mm} · Semana atual · Semana passada · Semana anterior · Próxima semana · Voltar para esta semana · Período único · Começa em {dd/mm}                                                                                                                                      |
 | Detalhe · resumo                      | {pagos} de {total} pagaram · Faltam {n} pessoas · Arrecadado: R\$ {valor} · Falta: R\$ {valor} · Compartilhar resumo                                                                                                                                                                              |
 | Detalhe · busca (RF-20)               | Buscar pelo nome · Limpar busca · Ninguém com esse nome. |
+| Relatório geral (RF-38)               | Relatório geral · Arrecadado até hoje: R\$ {valor} · Falta: R\$ {valor} · {n} semanas até hoje (1 semana até hoje; Nenhuma semana começou ainda) · Quanto cada um pagou ({n}) · Pagou R\$ {valor} · {pagas} de {devidas} semanas pagas (de 1 semana paga; Nenhuma semana para pagar ainda) · {n} pagamentos sem valor anotado (1 pagamento sem valor anotado) · Já pagou · Ainda não pagou · Entrou depois do fim · Saiu em {dd/mm/aaaa} |
 | Detalhe · todos pagaram               | Todos pagaram esta semana                                                                                                                                                                                                                                                                         |
 | Detalhe · sem participantes           | Título: "Ninguém na vaquinha ainda" · Texto: "Adicione as pessoas que vão contribuir." · Botão: "Adicionar participante"                                                                                                                                                                          |
 | Detalhe · linha                       | Marcar como pago · Cobrar · Pago em {dd/mm/aaaa} · Ver pagamento                                                                                                                                                                                                                                  |
@@ -359,6 +374,7 @@ A meta é WCAG 2.2 AA mais as metas mais rígidas do RNF-01 a RNF-11: cada linha
 | Botão Marcar como pago | "Marcar Maria Souza como pago. Botão."                                                                                         | `semanticsLabel` com o nome; o texto visível continua "Marcar como pago"                                                                  |
 | Botão Cobrar           | "Cobrar Maria Souza pelo WhatsApp. Botão."                                                                                     | idem                                                                                                                                      |
 | Linha paga             | "João Lima, Pago em 28/11/2026." + "Ver pagamento de João Lima. Botão."                                                        | idem                                                                                                                                      |
+| Linha do relatório geral | "Maria Souza. Pagou R\$ 80,00. 8 de 10 semanas pagas. Falta: R\$ 20,00. Botão." | `Semantics(button: true, label: …)` com `excludeSemantics`; o cartão inteiro abre o Histórico |
 | Selo de situação       | "Pago", "Pendente", "Atrasado"                                                                                                 | Ícone com `excludeFromSemantics: true`                                                                                                    |
 | Folha de pagamento     | Foco inicial no título "Confirmar pagamento, Maria Souza". Data: "Data do pagamento: hoje, terça-feira, 1 de dezembro de 2026" | Data por extenso só para leitura (`semanticsLabel`); botões "Dia anterior" e "Dia seguinte" anunciam a nova data                          |
 | Snackbar               | "Pagamento de Maria Souza marcado. Ação: Desfazer."                                                                            | Anúncio automático do SnackBar; com TalkBack ativo o Flutter mantém a snackbar até o usuário agir, o que é aceito (mais tempo, não menos) |

@@ -9,6 +9,7 @@ import 'package:vaquinha_facil/features/configuracoes/presentation/pages/boas_vi
 import 'package:vaquinha_facil/features/pagamentos/presentation/widgets/pagamento_sheet.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_form_page.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_historico_page.dart';
+import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorio_geral_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_detalhe_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_form_page.dart';
@@ -113,6 +114,11 @@ final _rotasDaVaquinha = <RouteBase>[
     name: Rotas.cobrarTodos,
     builder: (_, state) =>
         CobrarTodosPage(vaquinhaId: _vaquinhaId(state), semana: _semana(state)),
+  ),
+  GoRoute(
+    path: 'relatorio',
+    name: Rotas.relatorioGeral,
+    builder: (_, state) => RelatorioGeralPage(vaquinhaId: _vaquinhaId(state)),
   ),
 ];
 

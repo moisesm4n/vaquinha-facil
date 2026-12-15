@@ -134,6 +134,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-29 | Abrir no período atual e permitir navegar para períodos anteriores e de volta, nunca além do período atual.                          | Essencial  |
 | RF-30 | Exibir resumo do período: quantos pagaram, quantos faltam e, se houver valor, total arrecadado e total pendente.                     | Essencial  |
 | RF-31 | Compartilhar o relatório do período como texto (WhatsApp ou outro app).                                                              | Importante |
+| RF-38 | Exibir o relatório geral da vaquinha, de todos os períodos já começados: total arrecadado, quanto falta e, por participante (inclusive quem saiu), quanto pagou, quantos períodos pagou dos que devia e quanto está em atraso. Pagamento sem valor anotado conta o valor por pessoa. | Importante |
 
 ### 4.5 Cobrança
 
@@ -302,6 +303,18 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 
 5.  Dado que Maria está cadastrada, quando corrijo o telefone dela para "11912345678" em "Editar participante" e salvo, então a lista mostra "(11) 91234-5678" e o histórico de pagamentos dela continua igual.
 
+### HU-12 Ver o total da vaquinha (RF-38, RN-09, RN-10)
+
+*Como organizador, quero ver quanto a vaquinha já arrecadou e quanto cada pessoa pagou, para prestar contas.*
+
+1.  Dado que a vaquinha tem valor R\$ 10,00 e está na 5ª semana, quando toco em "Relatório geral" no Detalhe, então vejo "Arrecadado até hoje: R\$ …", "Falta: R\$ …" e "5 semanas até hoje".
+
+2.  Dado que Maria pagou 2 das 5 semanas, sem valor anotado, então a linha dela mostra "Pagou R\$ 20,00", "2 de 5 semanas pagas" e "Falta: R\$ 30,00".
+
+3.  Dado que uma pessoa saiu da vaquinha, então ela continua na lista, com "Saiu em dd/mm/aaaa", e só deve as semanas em que participou.
+
+4.  Dado que a lista aparece, então quem pagou mais vem primeiro, e tocar numa pessoa abre o histórico dela.
+
 ## 7. Requisitos não funcionais
 
 Usabilidade para pessoas mais velhas é o requisito não funcional mais importante. Os itens abaixo são mensuráveis para poderem ser testados.
@@ -399,3 +412,4 @@ A situação de cada participante em um período (Pago, Pendente, Atrasado) tamb
 | HU-09 Remover participante         | RF-18                             | RN-07, RN-09               | RNF-08                    |
 | HU-10 Excluir vaquinha             | RF-10                             | RN-18                      | RNF-08, RNF-24            |
 | HU-11 Editar vaquinha e participante | RF-08, RF-17                    | RN-05, RN-06, RN-15, RN-19 | RNF-09                    |
+| HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10               | RNF-04, RNF-10            |

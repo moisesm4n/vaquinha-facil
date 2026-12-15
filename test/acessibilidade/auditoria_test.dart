@@ -50,6 +50,7 @@ void main() {
     'Editar participante': ('/vaquinhas/v1/participantes/p1/editar', null),
     'Histórico': ('/vaquinhas/v1/participantes/p1', null),
     'Cobrar todos': ('/vaquinhas/v1/cobrar', null),
+    'Relatório geral': ('/vaquinhas/v1/relatorio', null),
     'Mensagem de cobrança': ('/vaquinhas/v1/mensagem', null),
     'Ajustes': ('/ajustes', null),
     'Onboarding': ('/boas-vindas', null),
