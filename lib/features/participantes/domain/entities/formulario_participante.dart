@@ -22,6 +22,12 @@ final class FormularioParticipante {
   /// Data de entrada antes do início da vaquinha.
   static const entradaAntesDoInicio = 'entradaAntesDoInicio';
 
+  /// Data de entrada depois da saída da pessoa.
+  static const entradaDepoisDaSaida = 'entradaDepoisDaSaida';
+
+  /// Data de entrada depois do início do primeiro período pago (RF-17).
+  static const entradaDepoisDePagamento = 'entradaDepoisDePagamento';
+
   /// Nome vazio.
   static const vazio = 'vazio';
 
@@ -37,9 +43,9 @@ final class FormularioParticipante {
   /// Telefone como foi digitado, com ou sem máscara.
   final String telefone;
 
-  /// Desde quando a pessoa participa; nulo = hoje (RF-13, RN-10).
+  /// Desde quando a pessoa participa (RF-13, RF-17, RN-10).
   ///
-  /// Serve à vaquinha que já corria antes do app. Só vale ao adicionar.
+  /// Ao adicionar, nulo = hoje; ao editar, nulo mantém a data gravada.
   final CalendarDate? entradaEm;
 
   /// Nome sem espaços nas pontas.

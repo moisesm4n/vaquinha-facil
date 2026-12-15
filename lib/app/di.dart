@@ -120,7 +120,9 @@ void registrarCasosDeUso() {
     ..registerFactory(() => ReabrirVaquinha(getIt(), getIt()))
     ..registerFactory(() => ExcluirVaquinha(getIt()))
     ..registerFactory(() => ObterVaquinha(getIt()))
-    ..registerFactory(() => ObterParticipante(getIt()))
+    ..registerFactory(
+      () => ObterParticipante(getIt(), getIt(), getIt(), getIt()),
+    )
     ..registerFactory(
       () => VerificarAdicaoParticipante(getIt(), getIt(), getIt()),
     )
@@ -128,7 +130,9 @@ void registrarCasosDeUso() {
     ..registerFactory(
       () => AdicionarParticipante(getIt(), getIt(), getIt(), getIt()),
     )
-    ..registerFactory(() => EditarParticipante(getIt()))
+    ..registerFactory(
+      () => EditarParticipante(getIt(), getIt(), getIt(), getIt()),
+    )
     ..registerFactory(() => EscolherContato(getIt()))
     ..registerFactory(() => RemoverParticipante(getIt(), getIt()))
     ..registerFactory(

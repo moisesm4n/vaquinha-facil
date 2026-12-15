@@ -282,10 +282,34 @@ void main() {
     testWidgets('corrigir o telefone de Maria', (tester) async {
       banco.semear(v: [vaquinhaDeTeste()], p: [participanteDeTeste()]);
       await abrir(tester, '/vaquinhas/v1/participantes/p1/editar');
-      expect(find.text('Participa desde'), findsNothing);
+      expect(find.text('Participa desde'), findsOneWidget);
+      expect(
+        find.text('A pessoa deve as semanas a partir desta data.'),
+        findsOneWidget,
+      );
       await digitar(tester, 1, '11912345678');
       await tocar(tester, 'Salvar participante');
       expect(banco.participantes['p1']!.telefone.formatado, '(11) 91234-5678');
+      expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 1));
+    });
+
+    testWidgets('com semana paga, a entrada vai até o início dela (RF-17)', (
+      tester,
+    ) async {
+      banco.semear(
+        v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))],
+        p: [participanteDeTeste(entrada: d(2026, 11, 10))],
+        g: [pagamentoDeTeste(numero: 3)],
+      );
+      await abrir(tester, '/vaquinhas/v1/participantes/p1/editar');
+      expect(
+        find.text(
+          'Já há pagamento da semana que começa em 16/11/2026, então a data '
+          'vai até esse dia.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('10/11/2026'), findsWidgets);
     });
 
     testWidgets('sair com alterações pergunta "Sair sem salvar?"', (

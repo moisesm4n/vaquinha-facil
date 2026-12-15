@@ -18,6 +18,10 @@ String? mensagemErroParticipante(AppLocalizations textos, ErroCampo? erro) {
     (_, FormularioParticipante.entradaAntesDoInicio) => textos.erroEntradaAntes(
       erro.dataMinima?.ddMmAaaa ?? '',
     ),
+    (_, FormularioParticipante.entradaDepoisDaSaida) =>
+      textos.erroEntradaDepoisDaSaida(erro.dataMaxima?.ddMmAaaa ?? ''),
+    (_, FormularioParticipante.entradaDepoisDePagamento) =>
+      textos.erroEntradaDepoisDePagamento(erro.dataMaxima?.ddMmAaaa ?? ''),
     _ => textos.erroSalvar,
   };
 }

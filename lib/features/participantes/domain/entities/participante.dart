@@ -49,6 +49,7 @@ final class Participante extends Equatable {
   Participante copyWith({
     String? nome,
     PhoneNumber? telefone,
+    CalendarDate? entradaEm,
     CalendarDate? Function()? saidaEm,
   }) {
     return Participante(
@@ -56,7 +57,7 @@ final class Participante extends Equatable {
       vaquinhaId: vaquinhaId,
       nome: nome ?? this.nome,
       telefone: telefone ?? this.telefone,
-      entradaEm: entradaEm,
+      entradaEm: entradaEm ?? this.entradaEm,
       saidaEm: saidaEm == null ? this.saidaEm : saidaEm(),
     );
   }

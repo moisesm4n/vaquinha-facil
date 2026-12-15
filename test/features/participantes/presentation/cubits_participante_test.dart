@@ -37,8 +37,18 @@ void main() {
           relogio(),
           IdsSequenciais(),
         ),
-        editar: EditarParticipante(banco.participanteRepo),
-        obter: ObterParticipante(banco.participanteRepo),
+        editar: EditarParticipante(
+          banco.participanteRepo,
+          banco.vaquinhaRepo,
+          banco.pagamentoRepo,
+          relogio(),
+        ),
+        obter: ObterParticipante(
+          banco.participanteRepo,
+          banco.vaquinhaRepo,
+          banco.pagamentoRepo,
+          relogio(),
+        ),
         remover: RemoverParticipante(banco.participanteRepo, relogio()),
         contatos: EscolherContato(ContatosGatewayFalso()),
         verificar: VerificarAdicaoParticipante(
@@ -55,7 +65,7 @@ void main() {
     banco.semear(v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))]);
     final c = cubit();
     await c.carregar();
-    expect(c.state.inicioVaquinha, d(2026, 11, 1));
+    expect(c.state.limites!.minima, d(2026, 11, 1));
     c
       ..nome('Maria Souza')
       ..telefone('(11) 98765-4321')
@@ -108,8 +118,18 @@ void main() {
         relogio(),
         IdsSequenciais(),
       ),
-      editar: EditarParticipante(banco.participanteRepo),
-      obter: ObterParticipante(banco.participanteRepo),
+      editar: EditarParticipante(
+        banco.participanteRepo,
+        banco.vaquinhaRepo,
+        banco.pagamentoRepo,
+        relogio(),
+      ),
+      obter: ObterParticipante(
+        banco.participanteRepo,
+        banco.vaquinhaRepo,
+        banco.pagamentoRepo,
+        relogio(),
+      ),
       remover: RemoverParticipante(banco.participanteRepo, relogio()),
       contatos: EscolherContato(ContatosGatewayFalso()),
       verificar: VerificarAdicaoParticipante(

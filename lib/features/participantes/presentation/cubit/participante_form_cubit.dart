@@ -5,6 +5,7 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/entities/limites_entrada.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/adicionar_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/editar_participante.dart';
@@ -12,7 +13,6 @@ import 'package:vaquinha_facil/features/participantes/domain/usecases/escolher_c
 import 'package:vaquinha_facil/features/participantes/domain/usecases/obter_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/remover_participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/usecases/verificar_adicao_participante.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
 
 /// Acontecimento que a tela trata uma vez.
@@ -63,7 +63,7 @@ final class ParticipanteFormState extends Equatable {
     required this.hoje,
     this.carga = Carga.carregando,
     this.original,
-    this.inicioVaquinha,
+    this.limites,
     this.nome = '',
     this.telefone = '',
     this.entrada,
@@ -82,8 +82,8 @@ final class ParticipanteFormState extends Equatable {
   /// Participante em edição; nulo ao adicionar.
   final Participante? original;
 
-  /// Primeiro dia aceito em "Participa desde".
-  final CalendarDate? inicioVaquinha;
+  /// Datas aceitas em "Participa desde" (RF-13, RF-17).
+  final LimitesEntrada? limites;
 
   /// Nome digitado.
   final String nome;
@@ -91,7 +91,7 @@ final class ParticipanteFormState extends Equatable {
   /// Telefone digitado.
   final String telefone;
 
-  /// "Participa desde"; nula = hoje.
+  /// "Participa desde"; nula = hoje ao adicionar.
   final CalendarDate? entrada;
 
   /// Erros por campo.
@@ -113,7 +113,7 @@ final class ParticipanteFormState extends Equatable {
   ParticipanteFormState copyWith({
     Carga? carga,
     Participante? original,
-    CalendarDate? inicioVaquinha,
+    LimitesEntrada? limites,
     String? nome,
     String? telefone,
     CalendarDate? entrada,
@@ -125,7 +125,7 @@ final class ParticipanteFormState extends Equatable {
     hoje: hoje,
     carga: carga ?? this.carga,
     original: original ?? this.original,
-    inicioVaquinha: inicioVaquinha ?? this.inicioVaquinha,
+    limites: limites ?? this.limites,
     nome: nome ?? this.nome,
     telefone: telefone ?? this.telefone,
     entrada: entrada ?? this.entrada,
@@ -140,7 +140,7 @@ final class ParticipanteFormState extends Equatable {
     hoje,
     carga,
     original,
-    inicioVaquinha,
+    limites,
     nome,
     telefone,
     entrada,
@@ -184,13 +184,15 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
     final id = participanteId;
     if (id != null) {
       switch (await _obter(id)) {
-        case Sucesso(valor: final p):
+        case Sucesso(valor: (participante: final p, :final limites)):
           emit(
             state.copyWith(
               carga: Carga.pronto,
               original: p,
+              limites: limites,
               nome: p.nome,
               telefone: p.telefone.formatado,
+              entrada: p.entradaEm,
             ),
           );
         case Falha(failure: NaoEncontrado()):
@@ -202,11 +204,12 @@ class ParticipanteFormCubit extends Cubit<ParticipanteFormState> {
     }
     switch (await _verificar(vaquinhaId)) {
       case Sucesso(valor: final v):
-        final inicio = menorData(
-          v.dataCriacao,
-          CalendarioVaquinha(v).periodo(1).inicio,
+        emit(
+          state.copyWith(
+            carga: Carga.pronto,
+            limites: LimitesEntrada.calcular(vaquinha: v, hoje: state.hoje),
+          ),
         );
-        emit(state.copyWith(carga: Carga.pronto, inicioVaquinha: inicio));
       case Falha(failure: NaoEncontrado()):
         emit(state.copyWith(carga: Carga.naoEncontrado));
       case Falha(:final failure):

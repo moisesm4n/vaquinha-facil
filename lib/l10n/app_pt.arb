@@ -339,6 +339,39 @@
   "campoTelefone": "Telefone com DDD",
   "participaDesdeCampo": "Participa desde",
   "ajudaParticipaDesde": "Mude se a pessoa já participava antes de hoje.",
+  "ajudaParticipaDesdeEdicao": "A pessoa deve as semanas a partir desta data.",
+  "ajudaEntradaAtePagamento": "Já há pagamento da semana que começa em {data}, então a data vai até esse dia.",
+  "@ajudaEntradaAtePagamento": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "ajudaEntradaAteSaida": "A pessoa saiu em {data}, então a data vai até esse dia.",
+  "@ajudaEntradaAteSaida": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroEntradaDepoisDaSaida": "A data não pode ser depois de {data}, quando a pessoa saiu",
+  "@erroEntradaDepoisDaSaida": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroEntradaDepoisDePagamento": "A data não pode ser depois de {data}: já há pagamento dessa semana",
+  "@erroEntradaDepoisDePagamento": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
   "salvarParticipante": "Salvar participante",
   "removerDaVaquinha": "Remover da vaquinha",
   "erroNomeVazio": "Digite o nome da pessoa",

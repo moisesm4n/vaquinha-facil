@@ -196,7 +196,12 @@ void main() {
   });
 
   group('EditarParticipante', () {
-    EditarParticipante editar() => EditarParticipante(banco.participanteRepo);
+    EditarParticipante editar() => EditarParticipante(
+      banco.participanteRepo,
+      banco.vaquinhaRepo,
+      banco.pagamentoRepo,
+      relogio(),
+    );
 
     test('troca nome e telefone', () async {
       banco.semear(v: [vaquinhaDeTeste()], p: [participanteDeTeste()]);
@@ -232,6 +237,74 @@ void main() {
         confirmarDuplicado: true,
       );
       expect(ok, isA<Sucesso<Object?>>());
+    });
+
+    group('data de entrada (RF-17, RN-10)', () {
+      // Semanas desde 02/11; a semana 3 (16/11 a 22/11) está paga.
+      setUp(() {
+        banco.semear(
+          v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 2))],
+          p: [participanteDeTeste(entrada: d(2026, 11, 10))],
+          g: [pagamentoDeTeste(numero: 3)],
+        );
+      });
+
+      Future<ErroCampo?> entrar(CalendarDate entrada) async {
+        final r = await editar()(
+          'p1',
+          FormularioParticipante(
+            nome: 'Maria Souza',
+            telefone: '11987654321',
+            entradaEm: entrada,
+          ),
+        );
+        return switch (r) {
+          Falha(failure: Validacao(:final erros)) => erros.single,
+          _ => null,
+        };
+      }
+
+      test('muda para antes ou até o início da semana paga', () async {
+        expect(await entrar(d(2026, 11, 2)), isNull);
+        expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 2));
+        expect(await entrar(d(2026, 11, 16)), isNull);
+        expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 16));
+      });
+
+      test('depois do início da semana paga é bloqueada', () async {
+        final erro = await entrar(d(2026, 11, 17));
+        expect(erro!.codigo, FormularioParticipante.entradaDepoisDePagamento);
+        expect(erro.dataMaxima, d(2026, 11, 16));
+        expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 10));
+      });
+
+      test(
+        'não passa da saída nem de hoje, nem vem antes da vaquinha',
+        () async {
+          banco.semear(
+            p: [
+              participanteDeTeste(
+                entrada: d(2026, 11, 3),
+                saida: d(2026, 11, 5),
+              ),
+            ],
+          );
+          banco.pagamentos.clear();
+          final saida = await entrar(d(2026, 11, 6));
+          expect(saida!.codigo, FormularioParticipante.entradaDepoisDaSaida);
+          expect(saida.dataMaxima, d(2026, 11, 5));
+          final futura = await entrar(d(2026, 12, 3));
+          expect(futura!.codigo, FormularioParticipante.entradaFutura);
+          final antes = await entrar(d(2026, 10, 31));
+          expect(antes!.codigo, FormularioParticipante.entradaAntesDoInicio);
+          expect(antes.dataMinima, d(2026, 11, 1));
+        },
+      );
+
+      test('sem data no formulário, mantém a gravada', () async {
+        final r = await editar()('p1', maria);
+        expect(r.valorOuNulo!.entradaEm, d(2026, 11, 10));
+      });
     });
 
     test('valida e acusa participante inexistente', () async {

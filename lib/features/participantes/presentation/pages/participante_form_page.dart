@@ -8,6 +8,7 @@ import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/entities/limites_entrada.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/cubit/participante_form_cubit.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/widgets/erros_participante.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
@@ -185,11 +186,29 @@ class _FormViewState extends State<_FormView> {
     );
   }
 
+  /// Explica a data máxima de "Participa desde" quando ela não é hoje.
+  String _ajudaEntrada(
+    AppLocalizations textos,
+    LimitesEntrada limites, {
+    required bool edicao,
+  }) {
+    final maxima = limites.maxima;
+    if (maxima == limites.primeiroPago) {
+      return textos.ajudaEntradaAtePagamento(maxima.ddMmAaaa);
+    }
+    if (maxima == limites.saida) {
+      return textos.ajudaEntradaAteSaida(maxima.ddMmAaaa);
+    }
+    return edicao
+        ? textos.ajudaParticipaDesdeEdicao
+        : textos.ajudaParticipaDesde;
+  }
+
   Widget _campos(BuildContext context, ParticipanteFormState s) {
     final textos = AppLocalizations.of(context);
     String? erro(String campo) =>
         mensagemErroParticipante(textos, s.erros[campo]);
-    final inicio = s.inicioVaquinha;
+    final limites = s.limites;
     final original = s.original;
     final cor = Theme.of(context).colorScheme.error;
     return ListView(
@@ -218,14 +237,14 @@ class _FormViewState extends State<_FormView> {
           erro: erro(FormularioParticipante.campoTelefone),
           onChanged: _cubit.telefone,
         ),
-        if (original == null && inicio != null) ...[
+        if (limites != null) ...[
           const SizedBox(height: AppSpacing.lg),
           CampoData(
             rotulo: textos.participaDesdeCampo,
             valor: s.entrada ?? s.hoje,
-            primeiraData: inicio,
-            ultimaData: s.hoje,
-            ajuda: textos.ajudaParticipaDesde,
+            primeiraData: limites.minima,
+            ultimaData: limites.maxima,
+            ajuda: _ajudaEntrada(textos, limites, edicao: original != null),
             erro: erro(FormularioParticipante.campoEntrada),
             onChanged: _cubit.entrada,
           ),

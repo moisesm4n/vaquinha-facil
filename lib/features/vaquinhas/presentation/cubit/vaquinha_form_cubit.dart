@@ -280,10 +280,8 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
   );
 
   /// Escolhe semana de 5 ou de 7 dias; pode mesmo com pagamentos (RN-02).
-  void diasPorSemana(int dias) => _mudou(
-    state.copyWith(diasPorSemana: dias),
-    FormularioVaquinha.campoDias,
-  );
+  void diasPorSemana(int dias) =>
+      _mudou(state.copyWith(diasPorSemana: dias), FormularioVaquinha.campoDias);
 
   /// Troca ou tira a data de fim.
   void fim(CalendarDate? data) => _mudou(
