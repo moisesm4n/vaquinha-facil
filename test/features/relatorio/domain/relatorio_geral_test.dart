@@ -144,6 +144,26 @@ void main() {
     expect(r.mostraValores, isTrue);
     expect(r.arrecadado, const Money(2000));
     expect(r.falta, isNull);
+    expect(r.linhas.single.semValorAnotado, 1);
+  });
+
+  test('sem valor por pessoa, quem pagou mais semanas vem antes', () {
+    // Álvaro pagou 3 semanas sem anotar: não pode ir para o fim por ter R\$ 0.
+    final r = montar(vaquinhaDeTeste(recorrencia: d(2026, 11, 2)), {
+      maria: [pago('p1', 1, valor: const Money(2000))],
+      alvaro: [pago('p2', 1), pago('p2', 2), pago('p2', 3)],
+    });
+    expect(r.linhas.map((l) => l.participante.nome), ['Álvaro', 'Maria']);
+    expect(r.linhas.first.totalPago, Money.zero);
+    expect(r.linhas.first.semValorAnotado, 3);
+    expect(r.linhas.last.semValorAnotado, 0);
+  });
+
+  test('com valor por pessoa, nada fica sem valor anotado', () {
+    final r = montar(semanal, {
+      maria: [pago('p1', 1)],
+    });
+    expect(r.linhas.single.semValorAnotado, 0);
   });
 
   test('vaquinha que ainda não começou não deve nada', () {
@@ -165,6 +185,21 @@ void main() {
     expect(r.semanas, 1);
     expect(r.arrecadado, const Money(5000));
     expect(r.falta, const Money(5000));
+  });
+
+  test('período único: quem entrou depois do fim não deve nada', () {
+    final curta = vaquinhaDeTeste(
+      valor: const Money(5000),
+      finalizacao: d(2026, 11, 30),
+    );
+    final depois = participanteDeTeste(
+      id: 'p6',
+      nome: 'Depois',
+      entrada: d(2026, 12, 1),
+    );
+    final r = montar(curta, {depois: []});
+    expect(r.linhas.single.semanasDevidas, 0);
+    expect(r.linhas.single.emAtraso, Money.zero);
   });
 
   group('ObservarRelatorioGeral', () {

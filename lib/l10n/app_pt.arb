@@ -751,5 +751,13 @@
   },
   "periodoUnicoJaPagou": "Já pagou",
   "periodoUnicoNaoPagou": "Ainda não pagou",
-  "periodoUnicoNaoComecou": "Ainda não começou"
+  "periodoUnicoEntrouDepois": "Entrou depois do fim",
+  "pagamentosSemValor": "{n, plural, =1{1 pagamento sem valor anotado} other{{n} pagamentos sem valor anotado}}",
+  "@pagamentosSemValor": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

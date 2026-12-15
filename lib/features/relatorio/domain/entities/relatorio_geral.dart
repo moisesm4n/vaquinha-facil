@@ -18,6 +18,7 @@ final class LinhaRelatorioGeral extends Equatable {
     required this.semanasDevidas,
     required this.totalPago,
     this.emAtraso,
+    this.semValorAnotado = 0,
   });
 
   /// Quem.
@@ -39,6 +40,12 @@ final class LinhaRelatorioGeral extends Equatable {
   /// Só existe com valor por pessoa na vaquinha.
   final Money? emAtraso;
 
+  /// Pagamentos sem valor anotado numa vaquinha sem valor por pessoa.
+  ///
+  /// Não entram no [totalPago]; a tela avisa, para a pessoa não parecer
+  /// devedora.
+  final int semValorAnotado;
+
   @override
   List<Object?> get props => [
     participante,
@@ -46,6 +53,7 @@ final class LinhaRelatorioGeral extends Equatable {
     semanasDevidas,
     totalPago,
     emAtraso,
+    semValorAnotado,
   ];
 }
 
@@ -64,6 +72,7 @@ final class RelatorioGeral extends Equatable {
   /// Monta o relatório até [hoje] a partir das [pessoas] e seus pagamentos.
   ///
   /// Ordem: quem pagou mais primeiro; empate por semanas pagas e por nome.
+  /// Sem valor por pessoa, o R\$ só soma o anotado: as semanas pagas vêm antes.
   factory montar({
     required Vaquinha vaquinha,
     required CalendarDate hoje,
@@ -79,7 +88,7 @@ final class RelatorioGeral extends Equatable {
     final linhas = [
       for (final (:participante, :pagamentos) in pessoas)
         _linha(participante, pagamentos, comecados, valorPorPessoa),
-    ]..sort(_ordem);
+    ]..sort(valorPorPessoa == null ? _ordemPorSemanas : _ordemPorValor);
 
     final mostraValores =
         valorPorPessoa != null ||
@@ -118,16 +127,33 @@ final class RelatorioGeral extends Equatable {
         (s, g) => s + (g.valor ?? valorPorPessoa ?? Money.zero),
       ),
       emAtraso: valorPorPessoa == null ? null : valorPorPessoa * faltando,
+      semValorAnotado: valorPorPessoa == null
+          ? pagamentos.where((g) => g.valor == null).length
+          : 0,
     );
   }
 
-  static int _ordem(LinhaRelatorioGeral a, LinhaRelatorioGeral b) {
-    final valor = b.totalPago.centavos.compareTo(a.totalPago.centavos);
+  static int _ordemPorValor(LinhaRelatorioGeral a, LinhaRelatorioGeral b) {
+    final valor = _porValor(a, b);
     if (valor != 0) return valor;
-    final semanas = b.semanasPagas.compareTo(a.semanasPagas);
+    final semanas = _porSemanas(a, b);
     if (semanas != 0) return semanas;
     return compararNomes(a.participante.nome, b.participante.nome);
   }
+
+  static int _ordemPorSemanas(LinhaRelatorioGeral a, LinhaRelatorioGeral b) {
+    final semanas = _porSemanas(a, b);
+    if (semanas != 0) return semanas;
+    final valor = _porValor(a, b);
+    if (valor != 0) return valor;
+    return compararNomes(a.participante.nome, b.participante.nome);
+  }
+
+  static int _porValor(LinhaRelatorioGeral a, LinhaRelatorioGeral b) =>
+      b.totalPago.centavos.compareTo(a.totalPago.centavos);
+
+  static int _porSemanas(LinhaRelatorioGeral a, LinhaRelatorioGeral b) =>
+      b.semanasPagas.compareTo(a.semanasPagas);
 
   /// Vaquinha do relatório.
   final Vaquinha vaquinha;

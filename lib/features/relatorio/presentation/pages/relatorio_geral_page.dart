@@ -147,10 +147,14 @@ class _Linha extends StatelessWidget {
     final saida = l.participante.saidaEm;
     return [
       if (r.mostraValores) textos.pagouValor(l.totalPago.semSimbolo),
+      if (r.mostraValores && l.semValorAnotado > 0)
+        textos.pagamentosSemValor(l.semValorAnotado),
       if (r.vaquinha.semanal)
         textos.semanasPagas(l.semanasPagas, l.semanasDevidas)
+      // O período único começa na criação: só fica sem dever quem entrou
+      // depois do fim (RN-10, com o fim editado para antes da entrada).
       else if (l.semanasDevidas == 0)
-        textos.periodoUnicoNaoComecou
+        textos.periodoUnicoEntrouDepois
       else if (l.semanasPagas > 0)
         textos.periodoUnicoJaPagou
       else

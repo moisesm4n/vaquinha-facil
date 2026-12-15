@@ -412,4 +412,4 @@ A situação de cada participante em um período (Pago, Pendente, Atrasado) tamb
 | HU-09 Remover participante         | RF-18                             | RN-07, RN-09               | RNF-08                    |
 | HU-10 Excluir vaquinha             | RF-10                             | RN-18                      | RNF-08, RNF-24            |
 | HU-11 Editar vaquinha e participante | RF-08, RF-17                    | RN-05, RN-06, RN-15, RN-19 | RNF-09                    |
-| HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10, RN-12        | RNF-04, RNF-10            |
+| HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10               | RNF-04, RNF-10            |

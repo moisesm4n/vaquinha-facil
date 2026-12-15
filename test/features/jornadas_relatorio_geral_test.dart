@@ -143,12 +143,53 @@ void main() {
     expect(find.text('1 de 5 semanas pagas'), findsOneWidget);
   });
 
-  testWidgets('período único: já pagou ou ainda não pagou', (tester) async {
-    await preparar(vaquinha: vaquinhaDeTeste(valor: const Money(5000)));
+  testWidgets('sem valor por pessoa, avisa o que ficou sem valor', (
+    tester,
+  ) async {
+    await preparar(vaquinha: vaquinhaDeTeste(recorrencia: d(2026, 11, 2)));
+    await abrir(tester);
+    expect(find.text(r'Arrecadado até hoje: R$ 15,00'), findsOneWidget);
+    expect(find.text(r'Pagou R$ 15,00'), findsOneWidget);
+    expect(find.text('1 pagamento sem valor anotado'), findsNWidgets(2));
+    // Ordem por semanas pagas: Zé (R$ 0,00, 1 semana) vem antes de Ana.
+    final nomes = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data)
+        .where(['Maria', 'Ana', 'Zé'].contains)
+        .toList();
+    expect(nomes, ['Maria', 'Zé', 'Ana']);
+  });
+
+  testWidgets('período único: já pagou, não pagou ou entrou depois do fim', (
+    tester,
+  ) async {
+    await preparar(
+      vaquinha: vaquinhaDeTeste(
+        valor: const Money(5000),
+        finalizacao: d(2026, 11, 30),
+      ),
+    );
+    // O período único só tem o período 1 (RN-01).
+    banco
+      ..pagamentos.remove('p1-2')
+      ..semear(
+        p: [
+          participanteDeTeste(
+            id: 'p4',
+            nome: 'Beto',
+            fone: '11912345670',
+            entrada: d(2026, 12, 1),
+          ),
+        ],
+      );
     await abrir(tester);
     expect(find.textContaining('semana'), findsNothing);
+    expect(find.text(r'Pagou R$ 15,00'), findsOneWidget);
+    expect(find.text(r'Pagou R$ 50,00'), findsOneWidget);
     expect(find.text('Já pagou'), findsNWidgets(2));
     expect(find.text('Ainda não pagou'), findsOneWidget);
+    expect(find.text('Entrou depois do fim'), findsOneWidget);
+    expect(find.text(r'Falta: R$ 50,00'), findsNWidgets(2));
   });
 
   testWidgets('cada linha é lida inteira e é um botão (RNF-10)', (
