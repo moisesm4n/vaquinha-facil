@@ -23,11 +23,11 @@ Navegação plana em pilha (cada tela abre por cima da anterior e volta com "Vol
 
 A navegação é uma pilha plana de 11 telas e 1 folha modal, com o Detalhe da vaquinha no centro; não há menu lateral nem barra de abas, porque o app tem uma só tarefa central e menus escondidos são o que mais atrapalha a persona.
 
-![mapa de telas · 10 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
+![mapa de telas · 11 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
 
-*Figura: mapa de telas · 10 telas, 1 folha modal, 1 app externo*
+*Figura: mapa de telas · 11 telas, 1 folha modal, 1 app externo*
 
-A figura ainda não mostra o Relatório geral (5.11), que sai do Detalhe. Tracejado = não é tela própria (a folha de pagamento abre por cima do Detalhe ou do Histórico; o WhatsApp também abre direto pelo botão Cobrar de cada linha). O botão Voltar do Android e o Voltar escrito fazem a mesma coisa; nenhuma tela fica a mais de 3 toques do Início.
+Tracejado = não é tela própria (a folha de pagamento abre por cima do Detalhe ou do Histórico; o WhatsApp também abre direto pelo botão Cobrar de cada linha). O botão Voltar do Android e o Voltar escrito fazem a mesma coisa; nenhuma tela fica a mais de 3 toques do Início.
 
 ## 3. Jornadas principais: criar vaquinha, registrar pagamento, cobrar
 
