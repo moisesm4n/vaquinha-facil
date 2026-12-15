@@ -6,6 +6,12 @@ import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 /// Participante que participa de um período, com o pagamento dele, se houver.
 typedef LinhaDoPeriodo = ({Participante participante, Pagamento? pagamento});
 
+/// Participante com todos os pagamentos dele, de qualquer período (RF-38).
+typedef ParticipanteComPagamentos = ({
+  Participante participante,
+  List<Pagamento> pagamentos,
+});
+
 /// Totais de um período, para o cartão do Início (RF-05).
 ///
 /// `ultimoPagamento` é o registro mais recente da vaquinha, de qualquer
@@ -27,6 +33,11 @@ abstract interface class PagamentoRepository {
   /// Contagem de cada vaquinha no período dado, por id da vaquinha.
   Stream<Map<String, ContagemPeriodo>> watchContagens(
     Map<String, Periodo> periodos,
+  );
+
+  /// Cada participante da vaquinha, quem saiu inclusive, com os pagamentos.
+  Stream<List<ParticipanteComPagamentos>> watchPorParticipante(
+    String vaquinhaId,
   );
 
   /// Pagamentos do participante, de todos os períodos.

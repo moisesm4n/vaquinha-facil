@@ -103,6 +103,19 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Participantes da vaquinha com cada pagamento deles (RF-38).
+  ///
+  /// Uma linha por pagamento; quem não pagou nada vem uma vez, sem pagamento.
+  Stream<List<LinhaDoPeriodoRow>> watchPorParticipante(String vaquinhaId) =>
+      (select(participantes).join([
+        leftOuterJoin(
+          pagamentos,
+          pagamentos.participanteId.equalsExp(participantes.id),
+        ),
+      ])..where(participantes.vaquinhaId.equals(vaquinhaId))).watch().map(
+        _linhas,
+      );
+
   /// Pagamentos de um participante.
   Future<List<PagamentoRow>> doParticipante(String participanteId) =>
       (select(pagamentos)

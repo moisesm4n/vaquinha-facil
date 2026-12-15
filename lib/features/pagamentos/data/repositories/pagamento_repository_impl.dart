@@ -65,6 +65,21 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
       );
 
   @override
+  Stream<List<ParticipanteComPagamentos>> watchPorParticipante(
+    String vaquinhaId,
+  ) => _dao.watchPorParticipante(vaquinhaId).map((linhas) {
+    final porId = <String, ParticipanteComPagamentos>{};
+    for (final l in _paraEntidades(linhas)) {
+      final pessoa = porId.putIfAbsent(
+        l.participante.id,
+        () => (participante: l.participante, pagamentos: <Pagamento>[]),
+      );
+      if (l.pagamento case final g?) pessoa.pagamentos.add(g);
+    }
+    return porId.values.toList();
+  });
+
+  @override
   Future<List<Pagamento>> doParticipante(String participanteId) async => [
     for (final l in await _dao.doParticipante(participanteId)) l.paraEntidade(),
   ];

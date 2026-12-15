@@ -244,6 +244,7 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 | `EditarPagamento`                          | RF-22                      | Mesmas validações de data.                                                                                                           |
 | `DesfazerPagamento`                        | RF-24                      | Remove o registro; o "Desfazer" de 10 s usa o mesmo caso de uso.                                                                     |
 | `ObservarRelatorioPeriodo`                 | RF-12, RF-28, RF-29, RF-30 | Stream de `RelatorioPeriodo` (período, faltam, pagaram, resumo) para o número pedido.                                                |
+| `ObservarRelatorioGeral`                   | RF-38                      | Stream de `RelatorioGeral`: períodos já começados, total arrecadado, quanto falta e uma linha por pessoa (quem saiu inclusive), da que pagou mais para a que pagou menos. |
 | `ObterHistoricoParticipante`               | RF-27                      | Lista período a período, do mais recente ao mais antigo, com a situação.                                                             |
 | `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. |
 | `CobrarParticipante`                       | RF-32                      | Monta a mensagem e chama `CobrancaGateway.enviar`.                                                                                   |
@@ -325,13 +326,22 @@ WHERE p.vaquinha_id = :vaquinhaId
 
 Com 500 participantes, a consulta lê no máximo 500 linhas mais 500 pagamentos por índice, dentro dos 300 ms de RNF-13.
 
+O relatório geral (RF-38) usa um segundo `watch`, sem filtro de período: cada participante da vaquinha, quem saiu inclusive, com todos os pagamentos dele. Vem uma linha por pagamento, e quem nunca pagou vem uma vez, sem pagamento; o repositório agrupa por participante e o domínio (`RelatorioGeral.montar`) calcula os períodos devidos com o mesmo filtro de participação (5.3).
+
+```sql
+SELECT p.*, g.*
+FROM participantes p
+LEFT JOIN pagamentos g ON g.participante_id = p.id
+WHERE p.vaquinha_id = :vaquinhaId;
+```
+
 ### 6.3 Repositórios
 
 | Interface (domain)       | Implementação (data)                            | Métodos principais                                                                                 |
 |--------------------------|-------------------------------------------------|----------------------------------------------------------------------------------------------------|
 | `VaquinhaRepository`     | `VaquinhaRepositoryImpl(VaquinhaDao)`           | `watchTodas()`, `watchPorId()`, `salvar()`, `excluir()`, `temPagamentos()`, `maiorPeriodoPago()`   |
 | `ParticipanteRepository` | `ParticipanteRepositoryImpl(ParticipanteDao)`   | `watchDaVaquinha()`, `contarAtivos()`, `existeTelefone()`, `salvar()`, `marcarSaida()`             |
-| `PagamentoRepository`    | `PagamentoRepositoryImpl(PagamentoDao)`         | `watchRelatorio(vaquinhaId, periodo)`, `doParticipante()`, `inserir()`, `atualizar()`, `remover()` |
+| `PagamentoRepository`    | `PagamentoRepositoryImpl(PagamentoDao)`         | `watchRelatorio(vaquinhaId, periodo)`, `watchPorParticipante(vaquinhaId)`, `doParticipante()`, `inserir()`, `atualizar()`, `remover()` |
 | `PreferenciasRepository` | `PreferenciasRepositoryImpl(SharedPreferences)` | `tamanhoTexto`, `onboardingVisto`                                                                  |
 | `BackupRepository`       | `BackupRepositoryImpl(AppDatabase)`             | `exportarJson()`, `restaurarJson()`                                                                |
 
@@ -361,6 +371,7 @@ Esta tabela é a fonte única das rotas (nomes, caminhos e parâmetros); o Docum
 | `participanteHistorico` | `/vaquinhas/:vaquinhaId/participantes/:participanteId`        | Histórico do participante              | RF-27                |
 | `participanteEditar`    | `/vaquinhas/:vaquinhaId/participantes/:participanteId/editar` | Formulário de participante             | RF-17, RF-18         |
 | `cobrarTodos`           | `/vaquinhas/:vaquinhaId/cobrar?semana=n`                      | Cobrança em sequência                  | RF-33                |
+| `relatorioGeral`        | `/vaquinhas/:vaquinhaId/relatorio`                            | Total arrecadado e quanto cada um pagou | RF-38               |
 | `ajustes`               | `/ajustes`                                                    | Tamanho de texto, apresentação, backup, sobre | RF-35 a RF-37 |
 
 - `redirect` envia para `/boas-vindas` enquanto `onboardingVisto` for falso. O destino original não é guardado: sem deep link externo na v1.0, a primeira abertura sempre segue para o Início.
@@ -379,6 +390,7 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 | `VaquinhaDetalheCubit`                               | `RelatorioPeriodo`, número da semana exibida, `podeAvancar`, `podeVoltar`, `encerrada`     | `ObservarRelatorioPeriodo`, `CobrarParticipante`, `CompartilharRelatorio`, `DesfazerPagamento` |
 | `VaquinhaFormCubit`                                  | campos, erros por campo, `recorrenciaBloqueada`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
 | `ParticipanteFormCubit`                              | campos, erros, `avisoTelefoneDuplicado`, `limiteAtingido`                                  | `AdicionarParticipante`, `EditarParticipante`, `RemoverParticipante`, `EscolherContato`        |
+| `RelatorioGeralCubit`                                | `carregando | pronto(RelatorioGeral) | naoEncontrado | erro`                                 | `ObservarRelatorioGeral`                                                                       |
 | `HistoricoCubit`                                     | histórico do participante                                                                  | `ObterHistoricoParticipante`, `CobrarParticipante`, `DesfazerPagamento`                        |
 | `PagamentoSheetCubit`                                | modo (novo ou edição), data, valor, forma, `salvando`, operação que falhou (`salvar | desfazer`) | `ObterPagamentoDoPeriodo`, `RegistrarPagamento`, `EditarPagamento`, `DesfazerPagamento`  |
 | `CobrarTodosCubit`                                   | fila congelada no início, índice atual, `abrindo`, estado por pessoa (`aguardando | aberta | pulada`) | `MontarFilaCobranca`, `GerarMensagemCobranca`, `CobrarParticipante`                  |

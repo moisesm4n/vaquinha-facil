@@ -174,6 +174,36 @@ void main() {
       expect(await pagamentos.doPeriodo('p1', 3), isNull);
     });
 
+    test(
+      'por participante: todos, quem saiu e quem não pagou (RF-38)',
+      () async {
+        await semear();
+        await vaquinhas.salvar(vaquinhaDeTeste(id: 'v2'));
+        await participantes.salvar(
+          participanteDeTeste(id: 'p9', vaquinhaId: 'v2', nome: 'Outra'),
+        );
+        await pagamentos.inserir(pagamentoDeTeste());
+        await pagamentos.inserir(pagamentoDeTeste(id: 'g2', numero: 3));
+        await pagamentos.inserir(
+          pagamentoDeTeste(id: 'g3', participanteId: 'p3'),
+        );
+        await pagamentos.inserir(
+          pagamentoDeTeste(id: 'g9', participanteId: 'p9'),
+        );
+
+        final pessoas = await pagamentos.watchPorParticipante('v1').first;
+        final porNome = {
+          for (final p in pessoas)
+            p.participante.nome: {for (final g in p.pagamentos) g.id},
+        };
+        expect(porNome, {
+          'Maria Souza': {'g1', 'g2'},
+          'Ana': <String>{},
+          'Saiu': {'g3'},
+        });
+      },
+    );
+
     test('segundo do mesmo período devolve o existente (RN-08)', () async {
       await semear();
       await pagamentos.inserir(pagamentoDeTeste());
