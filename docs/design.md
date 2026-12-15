@@ -21,11 +21,11 @@ Navegação plana em pilha (cada tela abre por cima da anterior e volta com "Vol
 
 ## 2. Arquitetura de informação: mapa de telas e navegação
 
-A navegação é uma pilha plana de 11 telas e 1 folha modal, com o Detalhe da vaquinha no centro; não há menu lateral nem barra de abas, porque o app tem uma só tarefa central e menus escondidos são o que mais atrapalha a persona.
+A navegação é uma pilha plana de 12 telas e 1 folha modal, com o Detalhe da vaquinha no centro; não há menu lateral nem barra de abas, porque o app tem uma só tarefa central e menus escondidos são o que mais atrapalha a persona.
 
-![mapa de telas · 11 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
+![mapa de telas · 12 telas, 1 folha modal, 1 app externo](img/design-mapa-de-telas.png)
 
-*Figura: mapa de telas · 11 telas, 1 folha modal, 1 app externo*
+*Figura: mapa de telas · 12 telas, 1 folha modal, 1 app externo*
 
 Tracejado = não é tela própria (a folha de pagamento abre por cima do Detalhe ou do Histórico; o WhatsApp também abre direto pelo botão Cobrar de cada linha). O botão Voltar do Android e o Voltar escrito fazem a mesma coisa; nenhuma tela fica a mais de 3 toques do Início.
 
@@ -136,7 +136,7 @@ Tamanho do texto do app (RF-36): Normal = 1,0; Grande = 1,15; Muito grande = 1,3
 
 ## 5. Especificação de telas
 
-São 11 telas e 1 folha modal; o Detalhe da vaquinha é o coração do app, porque é nele que a Dona Lúcia vê quem falta, marca e cobra. Regras comuns a todas: barra superior de uma linha só, com "Voltar" escrito à esquerda, título de 22 sp no meio (com reticências se não couber) e as ações, como "Editar", no canto direito; ação principal na barra inferior fixa; carregando = nada nos primeiros 300 ms, depois indicador circular com "Carregando…"; erro = aviso com "Tentar de novo"; sucesso = snackbar de 4 s (10 s quando tem "Desfazer").
+São 12 telas e 1 folha modal; o Detalhe da vaquinha é o coração do app, porque é nele que a Dona Lúcia vê quem falta, marca e cobra. Regras comuns a todas: barra superior de uma linha só, com "Voltar" escrito à esquerda, título de 22 sp no meio (com reticências se não couber) e as ações, como "Editar", no canto direito; ação principal na barra inferior fixa; carregando = nada nos primeiros 300 ms, depois indicador circular com "Carregando…"; erro = aviso com "Tentar de novo"; sucesso = snackbar de 4 s (10 s quando tem "Desfazer").
 
 ### 5.1 Onboarding (/boas-vindas)
 
@@ -152,7 +152,7 @@ Objetivo: explicar o app em 3 telas na primeira abertura, sem bloquear quem tem 
 
 Objetivo: mostrar todas as vaquinhas e, em cada uma, quantos pagaram nesta semana (RF-05, RF-11).
 
-- **Conteúdo em ordem**: barra superior "Minhas vaquinhas" + "Ajustes"; cartões das vaquinhas ativas, ordem da mais recente usada para a menos; botão "Mostrar encerradas (n)" que expande os cartões encerrados abaixo.
+- **Conteúdo em ordem**: barra superior "Minhas vaquinhas" + "Ajustes"; cartões das vaquinhas ativas, ordem da mais recente usada para a menos; botão "Mostrar encerradas (n)" que expande os cartões encerrados abaixo; no fim da lista, botão contornado "Relatórios" (abre a 5.12). Ele fica fora da barra porque, com duas ações, o título viraria "Minh…" numa tela de 360 dp.
 
 - **Ação principal**: "Nova vaquinha" na barra inferior fixa. Tocar no cartão abre o Detalhe (1º dos 3 toques do RNF-07).
 
@@ -170,11 +170,11 @@ Com duas vaquinhas, a Dona Lúcia vê as duas inteiras na primeira tela; com mai
 
 Objetivo: criar uma vaquinha preenchendo só o nome; o resto é opcional e fica visível, mas recolhido (RF-01 a RF-04, RF-06 a RF-10).
 
-- **Conteúdo em ordem**: "Nome da vaquinha"; "Como é a cobrança?" com dois botões segmentados "Toda semana" / "Uma vez só" (padrão: Toda semana); se Toda semana, "Primeira semana começa em" (padrão hoje); expansor "Mais opções (data de fim, limite, valor e Pix)" com Data de fim, Limite de pessoas (até 3 dígitos), Valor por pessoa (teclado numérico, prefixo "R\$ " e máscara que enche pelos centavos, como em banco: 1500 vira 15,00), Chave Pix (máscara que acompanha o que se digita: CPF, CNPJ e celular ganham pontuação; e-mail e chave aleatória ficam como foram digitados; é gravada no formato do tipo reconhecido). Na edição: expansor aberto, botão "Mensagem de cobrança" (RF-34) e, no fim, separados por 48 dp, "Encerrar vaquinha" e "Apagar vaquinha" (contornados).
+- **Conteúdo em ordem**: "Nome da vaquinha"; "Como é a cobrança?" com dois botões segmentados "Toda semana" / "Uma vez só" (padrão: Toda semana); se Toda semana, "Primeira semana começa em" (padrão hoje) e "Quantos dias tem cada semana" com dois botões segmentados "7 dias" / "5 dias" (padrão: 7 dias; com 5, a ajuda vira "Cada semana tem 5 dias, como de segunda a sexta. A próxima começa 7 dias depois.", RN-02); expansor "Mais opções (data de fim, limite, valor e Pix)" com Data de fim, Limite de pessoas (até 3 dígitos), Valor por pessoa (teclado numérico, prefixo "R\$ " e máscara que enche pelos centavos, como em banco: 1500 vira 15,00), Chave Pix (máscara que acompanha o que se digita: CPF, CNPJ e celular ganham pontuação; e-mail e chave aleatória ficam como foram digitados; é gravada no formato do tipo reconhecido). Na edição: expansor aberto, botão "Mensagem de cobrança" (RF-34) e, no fim, separados por 48 dp, "Encerrar vaquinha" e "Apagar vaquinha" (contornados).
 
 - **Ação principal**: "Salvar vaquinha" na barra inferior. Validação ao salvar, com foco e rolagem no primeiro campo com erro.
 
-- **Estados**: data de início bloqueada com cadeado e aviso quando já há pagamentos (RN-05); limite menor que o atual = erro no campo (RN-06); vaquinha encerrada = aviso no topo com "Reabrir" (apaga o encerramento manual; se a data de fim já passou, pede uma nova data de fim ou nenhuma, RN-14); data de fim antes de uma semana com pagamento = erro no campo (RN-19); chave Pix que não é CPF, CNPJ, celular, e-mail nem chave aleatória = erro no campo (RF-07); sair com alterações = diálogo "Sair sem salvar?".
+- **Estados**: data de início bloqueada com cadeado e aviso quando já há pagamentos (RN-05), mas os dias da semana seguem livres; limite menor que o atual = erro no campo (RN-06); vaquinha encerrada = aviso no topo com "Reabrir" (apaga o encerramento manual; se a data de fim já passou, pede uma nova data de fim ou nenhuma, RN-14); data de fim antes de uma semana com pagamento = erro no campo (RN-19); chave Pix que não é CPF, CNPJ, celular, e-mail nem chave aleatória = erro no campo (RF-07); sair com alterações = diálogo "Sair sem salvar?".
 
 - **Requisitos**: HU-01, HU-02, HU-10, HU-11, RN-05, RN-06, RN-13, RN-14, RN-19.
 
@@ -182,9 +182,9 @@ Objetivo: criar uma vaquinha preenchendo só o nome; o resto é opcional e fica 
 
 Objetivo: mostrar, para uma semana, quem falta pagar e quem já pagou, e deixar marcar e cobrar ali mesmo (RF-12, RF-28 a RF-31).
 
-- **Conteúdo em ordem**: barra superior com "Voltar", o título da vaquinha (22 sp, na mesma linha, com reticências se não couber) e "Editar" no canto superior direito; barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" (n conta só quem pode ser cobrado: semana já começada e pessoa que não saiu) e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo" e "Relatório geral".
+- **Conteúdo em ordem**: barra superior com "Voltar", o título da vaquinha (22 sp, na mesma linha, com reticências se não couber) e "Editar" no canto superior direito; barra de período; resumo ("15 de 20 pagaram", progresso, valores); busca "Buscar pelo nome" só com mais de 10 participantes (RF-20); seção "Falta pagar (n)" com "Cobrar todos (n)" (n conta só quem pode ser cobrado: semana já começada e pessoa que não saiu) e as linhas pendentes, ordem alfabética; seção "Já pagaram (n)" com as linhas pagas, ordem de data de pagamento mais recente primeiro; ao fim, "Compartilhar resumo".
 
-- **Ações**: "Marcar como pago" (abre a folha, 2º toque); "Cobrar" (abre o WhatsApp direto, RF-32); "Ver pagamento" (folha em edição); tocar no nome (Histórico); "Relatório geral" (abre a 5.11); "Adicionar participante" na barra inferior fixa.
+- **Ações**: "Marcar como pago" (abre a folha, 2º toque); "Cobrar" (abre o WhatsApp direto, RF-32); "Ver pagamento" (folha em edição); tocar no nome (Histórico); "Adicionar participante" na barra inferior fixa.
 
 - **Estados**: sem participantes = estado vazio com "Adicionar participante"; todos pagaram = "Todos pagaram esta semana" no lugar da seção Falta pagar; semana passada = selos "Atrasado" e "Voltar para esta semana"; período único = sem botões de semana (HU-02); começa no futuro = "Começa em 05/01" e marcação antecipada permitida (RN-04), sem "Cobrar" nem "Cobrar todos"; pessoa que saiu = sem "Cobrar"; encerrada = aviso no topo e barra inferior troca para "Reabrir vaquinha" (RN-14); limite atingido = "Adicionar participante" continua visível e, ao tocar, abre o diálogo de limite (HU-03), nunca um botão cinza; busca ativa = só esconde as linhas que não batem com o nome (sem diferenciar acentos nem maiúsculas), com "Limpar busca" abaixo do campo; cabeçalhos, contagens e "Cobrar todos" seguem a semana inteira, mesmo sem linhas visíveis abaixo; nenhum nome bate = "Ninguém com esse nome." (lido pelo TalkBack); "Limpar busca" devolve o foco ao campo; se o campo some (semana com 10 pessoas ou menos), a busca é apagada.
 
@@ -220,13 +220,13 @@ No caso comum (pagou hoje) a Dona Lúcia só confere o nome e toca em Confirmar 
 
 Objetivo: cadastrar uma pessoa com nome e telefone em menos de 30 segundos (RF-13 a RF-19).
 
-- **Conteúdo em ordem**: "Escolher da agenda" (contornado, RF-15, com a explicação "Buscar na agenda" antes do pedido do Android, só enquanto o app ainda não tem acesso, RNF-22; preenche o nome e o primeiro celular válido, e contato sem nome não apaga o nome digitado); "Nome"; "Telefone com DDD" (teclado de telefone, máscara (11) 98765-4321, RN-15); só na adição, "Participa desde" (campo de data, hoje por padrão, calendário do início da vaquinha até hoje, com a ajuda "Mude se a pessoa já participava antes de hoje.", RF-13, RN-10).
+- **Conteúdo em ordem**: "Escolher da agenda" (contornado, RF-15, com a explicação "Buscar na agenda" antes do pedido do Android, só enquanto o app ainda não tem acesso, RNF-22; preenche o nome e o primeiro celular válido, e contato sem nome não apaga o nome digitado); "Nome"; "Telefone com DDD" (teclado de telefone, máscara (11) 98765-4321, RN-15); "Participa desde" (campo de data, RF-13, RF-17, RN-10): na adição, hoje por padrão, calendário do início da vaquinha até hoje, com a ajuda "Mude se a pessoa já participava antes de hoje."; na edição, a data gravada, com a ajuda "A pessoa deve as semanas a partir desta data.", e o calendário vai só até a menor data entre hoje, a saída e o início do primeiro período pago, com a ajuda explicando o motivo ("Já há pagamento da semana que começa em {dd/mm/aaaa}, então a data vai até esse dia." ou "A pessoa saiu em {dd/mm/aaaa}, então a data vai até esse dia.").
 
 - **Ação principal**: "Salvar participante". Na adição, depois de salvar, snackbar "Participante adicionado." e volta ao Detalhe com a pessoa na lista. Na edição, "Remover da vaquinha" no fim (contornado, cor de erro, diálogo).
 
 - **Estados**: telefone incompleto; telefone repetido = diálogo "Telefone já cadastrado" (RF-19); limite atingido = a tela nem abre (HU-03); permissão de contatos negada = aviso "Sem acesso à agenda. Digite o nome e o telefone.".
 
-- **Requisitos**: HU-03, HU-09, RF-13 a RF-19, RN-07, RN-09, RN-10.
+- **Requisitos**: HU-03, HU-09, HU-11, RF-13 a RF-19, RN-07, RN-09, RN-10.
 
 ### 5.7 Histórico do participante (/vaquinhas/:vaquinhaId/participantes/:participanteId)
 
@@ -280,11 +280,23 @@ Objetivo: mostrar quanto a vaquinha já arrecadou e quanto cada pessoa pagou, so
 
 - **Cálculo**: pagamento sem valor anotado conta o valor por pessoa da vaquinha. Pagamento adiantado entra no total pago, mas não nas semanas pagas, que contam só períodos já começados. A pessoa deve os períodos em que participa (RN-09, RN-10); "Falta" é o valor por pessoa vezes as semanas devidas sem pagamento.
 
-- **Ações**: tocar no cartão da pessoa abre o Histórico (5.7).
+- **Ações**: tocar no cartão da pessoa abre o Histórico (5.7); "Voltar" leva de novo a Relatórios (5.12).
 
 - **Estados**: sem valor por pessoa nem valor anotado = sem linhas em R\$, só as semanas; sem valor por pessoa = sem "Falta", e quem tem pagamento sem valor anotado ganha a linha "2 pagamentos sem valor anotado", para não parecer que não pagou; ninguém deve = sem "Falta"; período único = sem contagem de semanas, e cada pessoa mostra "Já pagou", "Ainda não pagou" ou, se entrou depois do fim da vaquinha (RN-10), "Entrou depois do fim"; vaquinha que ainda não começou = "Nenhuma semana começou ainda"; sem participantes = o mesmo estado vazio do Detalhe.
 
 - **Requisitos**: HU-12, RF-38, RN-09, RN-10.
+
+### 5.12 Relatórios (/relatorios)
+
+Objetivo: escolher de qual vaquinha ver o relatório geral, num lugar próprio do Início, sem entrar no Detalhe (RF-38).
+
+- **Conteúdo em ordem**: barra superior "Relatórios"; a frase "Escolha a vaquinha para ver o total arrecadado e quanto cada pessoa pagou."; seção "Ativas (n)" com os mesmos cartões do Início, na mesma ordem; seção "Encerradas (n)" com os cartões encerrados, sempre à mostra (o relatório delas continua consultável, RN-14).
+
+- **Ações**: tocar no cartão abre o Relatório geral (5.11) daquela vaquinha.
+
+- **Estados**: sem vaquinhas = o mesmo estado vazio do Início, sem botão (o botão "Relatórios" nem aparece no Início nesse caso); seção sem cartões não aparece.
+
+- **Requisitos**: HU-12, RF-38, RN-14.
 
 ## 6. Microcopy
 
@@ -296,12 +308,13 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Início · título                       | Minhas vaquinhas                                                                                                                                                                                                                                                                                  |
 | Início · ação principal               | Nova vaquinha                                                                                                                                                                                                                                                                                     |
 | Início · botão de ajustes             | Ajustes                                                                                                                                                                                                                                                                                           |
+| Início · botão de relatórios          | Relatórios                                                                                                                                                                                                                                                                                        |
 | Início · vazio                        | Título: "Você ainda não tem vaquinhas" · Texto: "Crie a primeira para começar a marcar quem pagou." · Botão: "Criar minha primeira vaquinha"                                                                                                                                                      |
 | Início · seção de encerradas          | Mostrar encerradas ({n}) / Esconder encerradas                                                                                                                                                                                                                                                    |
 | Cartão · resumo                       | {pagos} de {total} pagaram · Faltam {n} · Todos pagaram · Começa em {dd/mm} · Encerrada em {dd/mm/aaaa} · Abrir                                                                                                                                                                                   |
 | Formulário · título                   | Nova vaquinha / Editar vaquinha                                                                                                                                                                                                                                                                   |
-| Formulário · rótulos                  | Nome da vaquinha · Como é a cobrança? ("Toda semana" / "Uma vez só") · Primeira semana começa em · Data de fim (opcional) · Limite de pessoas (opcional) · Valor por pessoa (opcional) · Chave Pix (opcional)                                                                                     |
-| Formulário · ajuda                    | Ex.: Oferta da igreja · "A cada 7 dias começa uma nova semana de pagamento." · "Deixe em branco se não tiver fim." · "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha."                                                                                                                                                                                |
+| Formulário · rótulos                  | Nome da vaquinha · Como é a cobrança? ("Toda semana" / "Uma vez só") · Primeira semana começa em · Quantos dias tem cada semana ("7 dias" / "5 dias") · Data de fim (opcional) · Limite de pessoas (opcional) · Valor por pessoa (opcional) · Chave Pix (opcional)                                                                                     |
+| Formulário · ajuda                    | Ex.: Oferta da igreja · "A cada 7 dias começa uma nova semana de pagamento." (com 5 dias: "Cada semana tem 5 dias, como de segunda a sexta. A próxima começa 7 dias depois.") · "Deixe em branco se não tiver fim." · "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha."                                                                                                                                                                                |
 | Formulário · expansor                 | Mais opções (data de fim, limite, valor e Pix)                                                                                                                                                                                                                                                    |
 | Formulário · salvar                   | Salvar vaquinha                                                                                                                                                                                                                                                                                   |
 | Erro · título vazio ou curto          | Digite um nome para a vaquinha / O nome precisa ter pelo menos 3 letras                                                                                                                                                                                                                           |
@@ -314,6 +327,7 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Detalhe · resumo                      | {pagos} de {total} pagaram · Faltam {n} pessoas · Arrecadado: R\$ {valor} · Falta: R\$ {valor} · Compartilhar resumo                                                                                                                                                                              |
 | Detalhe · busca (RF-20)               | Buscar pelo nome · Limpar busca · Ninguém com esse nome. |
 | Relatório geral (RF-38)               | Relatório geral · Arrecadado até hoje: R\$ {valor} · Falta: R\$ {valor} · {n} semanas até hoje (1 semana até hoje; Nenhuma semana começou ainda) · Quanto cada um pagou ({n}) · Pagou R\$ {valor} · {pagas} de {devidas} semanas pagas (de 1 semana paga; Nenhuma semana para pagar ainda) · {n} pagamentos sem valor anotado (1 pagamento sem valor anotado) · Já pagou · Ainda não pagou · Entrou depois do fim · Saiu em {dd/mm/aaaa} |
+| Relatórios (RF-38)                    | Relatórios · Escolha a vaquinha para ver o total arrecadado e quanto cada pessoa pagou. · Ativas ({n}) · Encerradas ({n}) |
 | Detalhe · todos pagaram               | Todos pagaram esta semana                                                                                                                                                                                                                                                                         |
 | Detalhe · sem participantes           | Título: "Ninguém na vaquinha ainda" · Texto: "Adicione as pessoas que vão contribuir." · Botão: "Adicionar participante"                                                                                                                                                                          |
 | Detalhe · linha                       | Marcar como pago · Cobrar · Pago em {dd/mm/aaaa} · Ver pagamento                                                                                                                                                                                                                                  |
@@ -325,7 +339,7 @@ Todo texto fala como a Dona Lúcia falaria: verbo no início do botão, frase cu
 | Participante · rótulos                | Nome · Telefone com DDD · Participa desde · Escolher da agenda · Salvar participante                                                                                                                                                                                                                                |
 | Erro · nome                           | Digite o nome da pessoa / O nome precisa ter pelo menos 2 letras                                                                                                                                                                                                                                  |
 | Erro · telefone                       | Telefone incompleto. Inclua o DDD. / Este número não parece um telefone do Brasil.                                                                                                                                                                                                                |
-| Erro · data de entrada                | A data não pode ser depois de hoje / A data não pode ser antes de {dd/mm/aaaa}, quando a vaquinha começou |
+| Erro · data de entrada                | A data não pode ser depois de hoje / A data não pode ser antes de {dd/mm/aaaa}, quando a vaquinha começou / A data não pode ser depois de {dd/mm/aaaa}, quando a pessoa saiu / A data não pode ser depois de {dd/mm/aaaa}: já há pagamento dessa semana |
 | Telefone repetido (RF-19)             | Título: "Telefone já cadastrado" · Texto: "{nome} já usa este telefone nesta vaquinha. Quer cadastrar mesmo assim?" · Botões: "Cadastrar mesmo assim" / "Cancelar"                                                                                                                                |
 | Pedido de contatos (RNF-22)           | Título: "Buscar na agenda" · Texto: "Para buscar o nome e o telefone na sua agenda, o Android vai pedir permissão. O app só lê o contato que você escolher." · Botões: "Continuar" / "Agora não"                                                                                                                                      |
 | Folha de pagamento · título           | Confirmar pagamento                                                                                                                                                                                                                                                                               |

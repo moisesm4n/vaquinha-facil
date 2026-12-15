@@ -134,6 +134,7 @@ final class Vaquinha extends Equatable {
   final String id;
   final String titulo;                 // 3..60 (RF-01)
   final CalendarDate? dataRecorrencia; // RF-03
+  final int diasPorSemana;             // 7 ou 5 (RN-02); a semana seguinte começa 7 dias depois
   final CalendarDate? dataFinalizacao; // RF-02
   final int? limiteParticipantes;      // 1..500 (RF-04)
   final Money? valorContribuicao;      // RF-06
@@ -206,7 +207,7 @@ class CalendarioVaquinha {
     final d = v.dataRecorrencia;
     if (d == null) return Periodo(1, v.dataCriacao, f); // RN-01
     final inicio = d.addDays(7 * (n - 1));
-    final fimSemana = inicio.addDays(6);
+    final fimSemana = inicio.addDays(v.diasPorSemana - 1); // RN-02: 7 ou 5 dias
     // Trunca no fim efetivo; um encerramento antes do início não encolhe a semana.
     final trunca = f != null && f.isBefore(fimSemana) && !f.isBefore(inicio);
     return Periodo(n, inicio, trunca ? f : fimSemana);
@@ -214,9 +215,11 @@ class CalendarioVaquinha {
 }
 ```
 
-Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 4 períodos: 05–11/01, 12–18/01, 19–25/01 e 26–30/01 (o último com 5 dias). Com a mesma vaquinha encerrada manualmente em 20/01/2027, `ultimoNumero` passa a 3 e o último período vai de 19 a 20/01; reabrir em 22/01 limpa `encerradaEm` e devolve o período 3 inteiro (19 a 25/01) e o período 4 (26 a 30/01).
+Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 4 períodos: 05–11/01, 12–18/01, 19–25/01 e 26–30/01 (o último com 5 dias). Com semana de 5 dias e recorrência 02/12/2026 (quarta), a semana 1 vai de 02 a 06/12 e a 2 começa em 09/12; 07 e 08/12 continuam no número 1, então `numeroNaData` não muda e trocar entre 5 e 7 dias não renumera pagamentos. Com a mesma vaquinha encerrada manualmente em 20/01/2027, `ultimoNumero` passa a 3 e o último período vai de 19 a 20/01; reabrir em 22/01 limpa `encerradaEm` e devolve o período 3 inteiro (19 a 25/01) e o período 4 (26 a 30/01).
 
 ### 5.3 Situação e participação
+
+- **Data de entrada aceita** (`LimitesEntrada`, RF-13, RF-17, RN-10): de `menorData(dataCriacao, periodo(1).inicio)` até a menor entre hoje, `saidaEm` e o início do primeiro período pago. A mesma regra serve à adição, à edição e ao calendário da tela, que explica a data máxima.
 
 - **Participa do período** se `entradaEm <= periodo.fim` (ou fim nulo) e (`saidaEm == null` ou `saidaEm >= periodo.inicio`) (RN-09, RN-10).
 
@@ -233,12 +236,13 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 | Caso de uso                                | Requisitos                 | Validações e efeitos                                                                                                                 |
 |--------------------------------------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `CriarVaquinha`                            | RF-01 a RF-07              | Título 3..60; fim ≥ recorrência e ≥ hoje; limite 1..500; valor \> 0.                                                                 |
-| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05); limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima). |
+| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05), mas não a de `diasPorSemana`, que não muda os números; limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima). |
 | `EncerrarVaquinha` / `ReabrirVaquinha`     | RF-09, RN-13, RN-14        | Encerrar grava `encerradaEm = hoje` e não toca em `dataFinalizacao`. Reabrir limpa `encerradaEm`; se `dataFinalizacao` já passou, recebe na mesma operação uma nova data futura ou nula. |
 | `ExcluirVaquinha`                          | RF-10, RN-18               | Exclusão em cascata numa transação.                                                                                                  |
 | `ObservarVaquinhas`                        | RF-05, RF-11               | Stream de `VaquinhaResumo` (período atual, X de Y), separando ativas e encerradas.                                                   |
 | `AdicionarParticipante`                    | RF-13, RF-14, RF-16, RF-19 | Nome 2..60; telefone válido; entrada opcional, ≤ hoje e ≥ início da vaquinha (padrão hoje, RN-10); limite (RN-07); vaquinha não encerrada (RN-14); devolve aviso `TelefoneDuplicado` sem bloquear. |
-| `EditarParticipante`                       | RF-17                      | Mesmas validações de nome e telefone.                                                                                                |
+| `EditarParticipante`                       | RF-17                      | Mesmas validações de nome e telefone; a entrada, se mudou, segue `LimitesEntrada` (5.3), que devolve a data máxima no erro.          |
+| `ObterParticipante`                        | RF-17                      | Devolve o participante e os `LimitesEntrada` da edição; `NaoEncontrado` sem participante ou vaquinha.                                |
 | `RemoverParticipante`                      | RF-18, RN-09               | Grava `saidaEm = hoje`; não apaga pagamentos.                                                                                        |
 | `RegistrarPagamento`                       | RF-21, RF-23, RF-25, RF-26 | Data ≤ hoje (RN-11); período ≤ atual; participante participa do período; se já existe, devolve `PagamentoJaExiste` com o id (RN-08). |
 | `EditarPagamento`                          | RF-22                      | Mesmas validações de data.                                                                                                           |
@@ -262,13 +266,14 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 
 O armazenamento é um arquivo SQLite no diretório privado do app, acessado via Drift, com três tabelas, chaves estrangeiras ligadas e exclusão em cascata. Preferências simples ficam no `shared_preferences`.
 
-### 6.1 Esquema (versão 1)
+### 6.1 Esquema (versão 2)
 
 ```sql
 CREATE TABLE vaquinhas (
   id                    TEXT PRIMARY KEY,           -- UUID v4
   titulo                TEXT NOT NULL CHECK (length(titulo) BETWEEN 3 AND 60),
   data_recorrencia      TEXT,                       -- 'AAAA-MM-DD'
+  dias_por_semana       INTEGER NOT NULL DEFAULT 7 CHECK (dias_por_semana IN (5, 7)), -- v2
   data_finalizacao      TEXT,
   limite_participantes  INTEGER CHECK (limite_participantes BETWEEN 1 AND 500),
   valor_centavos        INTEGER CHECK (valor_centavos > 0),
@@ -347,9 +352,9 @@ WHERE p.vaquinha_id = :vaquinhaId;
 
 ### 6.4 Migrações e backup
 
-- `schemaVersion` começa em 1. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18).
+- `schemaVersion` começou em 1 e está em 2. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` (`stepByStep`, gerado por `drift_dev make-migrations`) e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18). A v2 acrescenta `dias_por_semana` com padrão 7, então as vaquinhas existentes seguem com semanas de 7 dias.
 
-- O backup é um JSON `{ "formato": 1, "exportadoEm": ..., "vaquinhas": [...], "participantes": [...], "pagamentos": [...] }`. Restaurar valida `formato`, recusa arquivo inválido com mensagem clara e substitui todos os dados numa única transação.
+- O backup é um JSON `{ "formato": 2, "exportadoEm": ..., "vaquinhas": [...], "participantes": [...], "pagamentos": [...] }`. Restaurar valida `formato`, recusa arquivo inválido com mensagem clara e substitui todos os dados numa única transação. Aceita o formato 1 (sem `diasPorSemana`, lido como 7) e o 2; uma versão antiga do app recusa o formato 2 em vez de perder a semana de 5 dias.
 
 ## 7. Apresentação
 
@@ -371,6 +376,7 @@ Esta tabela é a fonte única das rotas (nomes, caminhos e parâmetros); o Docum
 | `participanteHistorico` | `/vaquinhas/:vaquinhaId/participantes/:participanteId`        | Histórico do participante              | RF-27                |
 | `participanteEditar`    | `/vaquinhas/:vaquinhaId/participantes/:participanteId/editar` | Formulário de participante             | RF-17, RF-18         |
 | `cobrarTodos`           | `/vaquinhas/:vaquinhaId/cobrar?semana=n`                      | Cobrança em sequência                  | RF-33                |
+| `relatorios`            | `/relatorios`                                                 | Escolha da vaquinha para o relatório   | RF-38                |
 | `relatorioGeral`        | `/vaquinhas/:vaquinhaId/relatorio`                            | Total arrecadado e quanto cada um pagou | RF-38               |
 | `ajustes`               | `/ajustes`                                                    | Tamanho de texto, apresentação, backup, sobre | RF-35 a RF-37 |
 
@@ -389,7 +395,8 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 | `InicioCubit`                                        | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `VaquinhaDetalheCubit`                               | `RelatorioPeriodo`, número da semana exibida, `podeAvancar`, `podeVoltar`, `encerrada`     | `ObservarRelatorioPeriodo`, `CobrarParticipante`, `CompartilharRelatorio`, `DesfazerPagamento` |
 | `VaquinhaFormCubit`                                  | campos, erros por campo, `recorrenciaBloqueada`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
-| `ParticipanteFormCubit`                              | campos, erros, `avisoTelefoneDuplicado`, `limiteAtingido`                                  | `AdicionarParticipante`, `EditarParticipante`, `RemoverParticipante`, `EscolherContato`        |
+| `ParticipanteFormCubit`                              | campos, erros, `limites` da entrada, `avisoTelefoneDuplicado`, `limiteAtingido`            | `AdicionarParticipante`, `EditarParticipante`, `ObterParticipante`, `RemoverParticipante`, `EscolherContato`        |
+| `RelatoriosCubit`                                    | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `RelatorioGeralCubit`                                | `carregando | pronto(RelatorioGeral) | naoEncontrado | erro`                                 | `ObservarRelatorioGeral`                                                                       |
 | `HistoricoCubit`                                     | histórico do participante                                                                  | `ObterHistoricoParticipante`, `CobrarParticipante`, `DesfazerPagamento`                        |
 | `PagamentoSheetCubit`                                | modo (novo ou edição), data, valor, forma, `salvando`, operação que falhou (`salvar | desfazer`) | `ObterPagamentoDoPeriodo`, `RegistrarPagamento`, `EditarPagamento`, `DesfazerPagamento`  |
@@ -499,7 +506,7 @@ A maior parte dos testes fica no domínio, onde estão as regras; cada história
 
 | Nível              | Ferramentas                                       | O que cobre                                                                                                                                                                                                           |
 |--------------------|---------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Unitário — domínio | `test`, `mocktail`                                | `CalendarioVaquinha` (bordas: início antes da recorrência, último período truncado, virada de ano, horário de verão), `PhoneNumber`, `Money`, situação, todos os casos de uso com repositórios falsos e `Clock` fixo. |
+| Unitário — domínio | `test`, `mocktail`                                | `CalendarioVaquinha` (bordas: início antes da recorrência, último período truncado, semana de 5 dias, virada de ano, horário de verão), `PhoneNumber`, `Money`, situação, todos os casos de uso com repositórios falsos e `Clock` fixo. |
 | Unitário — dados   | Drift com `NativeDatabase.memory()`               | DAOs, cascata, `UNIQUE` de RN-08, consulta do relatório, migrações com `drift_dev schema`, ida e volta do backup.                                                                                                     |
 | Bloc/Cubit         | `bloc_test`                                       | Sequências de estados, "Desfazer" em 10 s com `fake_async`, fila de cobrança.                                                                                                                                         |
 | Widget             | `flutter_test`                                    | Telas com estados vazio, erro e cheio; `textScaler` 2.0 sem overflow (RNF-04); rótulos semânticos (RNF-10); `meetsGuideline(androidTapTargetGuideline)` e `textContrastGuideline` (RNF-02, RNF-03).                   |
