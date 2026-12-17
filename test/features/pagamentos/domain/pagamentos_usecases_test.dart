@@ -238,6 +238,18 @@ void main() {
       );
       expect(x.falhaOuNula, isA<NaoEncontrado>());
     });
+
+    test('pagamento de saldo não fica sem valor (RN-21)', () async {
+      banco.semear(
+        g: [pagamentoDeTeste(numero: null, valor: const Money(2500))],
+      );
+      final r = await editar()(
+        'g1',
+        FormularioPagamento(dataPagamento: hojeDosTestes),
+      );
+      expect(codigos(r), [FormularioPagamento.valorObrigatorio]);
+      expect(banco.pagamentos['g1']!.valor, const Money(2500));
+    });
   });
 
   group('DesfazerPagamento', () {
