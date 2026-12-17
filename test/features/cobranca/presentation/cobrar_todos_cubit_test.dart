@@ -47,6 +47,7 @@ void main() {
     final gerar = GerarMensagemCobranca(
       banco.vaquinhaRepo,
       banco.participanteRepo,
+      banco.pagamentoRepo,
       relogio(),
     );
     return CobrarTodosCubit(

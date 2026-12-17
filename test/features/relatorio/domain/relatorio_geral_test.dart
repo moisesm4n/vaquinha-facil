@@ -85,6 +85,7 @@ void main() {
       expect(de(alvaro).semanasPagas, 5);
       expect(de(alvaro).semanasDevidas, 5);
       expect(de(alvaro).emAtraso, Money.zero);
+      expect(de(alvaro).credito, const Money(1000));
     });
 
     test('quem entrou depois só deve da entrada em diante (RN-10)', () {
@@ -102,7 +103,9 @@ void main() {
 
     test('totais somam todas as pessoas', () {
       expect(r.arrecadado, const Money(11500));
-      expect(r.falta, const Money(5000));
+      // Os R\$ 5,00 a mais da Maria cobrem parte da semana 5 (RN-21).
+      expect(r.falta, const Money(4500));
+      expect(de(maria).emAtraso, const Money(500));
       expect(r.mostraValores, isTrue);
     });
 

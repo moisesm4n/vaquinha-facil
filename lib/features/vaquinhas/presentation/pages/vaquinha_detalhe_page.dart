@@ -177,6 +177,8 @@ class _DetalheViewState extends State<_DetalheView> {
       context,
       participanteId: l.participante.id,
       numeroPeriodo: r.periodo.numero,
+      // Com valor, a semana paga abre o pagamento que a quitou (RN-21).
+      pagamentoId: r.vaquinha.temValor ? l.pagamento?.id : null,
     );
     if (resultado == null || !mounted) return;
     // A snackbar dura mais que a tela: sem ela, não há foco a mover.
@@ -327,6 +329,7 @@ class _DetalheViewState extends State<_DetalheView> {
           vaquinha: v,
           periodo: r.periodo,
           numeroAtual: r.numeroAtual,
+          numeroMaximo: r.numeroMaximo,
           comecaDepois: r.comecaDepois,
           onIrPara: (n) => _irPara(n, r.numeroAtual),
         ),

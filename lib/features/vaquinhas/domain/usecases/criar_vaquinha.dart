@@ -4,6 +4,7 @@ import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
@@ -29,7 +30,14 @@ final class CriarVaquinha {
         dataRecorrencia: formulario.dataRecorrencia,
         dataFinalizacao: formulario.dataFinalizacao,
         limiteParticipantes: formulario.limiteParticipantes,
-        valorContribuicao: formulario.valorContribuicao,
+        valores: [
+          if (formulario.valor case final valor?)
+            ValorVaquinha(
+              aPartirDe: 1,
+              modo: formulario.modoValor,
+              valor: valor,
+            ),
+        ],
         chavePix: formulario.chavePixLimpa,
         diasPorSemana: formulario.diasGravados,
         dataCriacao: hoje,

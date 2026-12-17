@@ -1,3 +1,4 @@
+import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
@@ -31,15 +32,19 @@ abstract final class MensagemCobranca {
       (vaquinha.semanal ? padraoSemanal : padraoUnico);
 
   /// Preenche o modelo da vaquinha para o [participante] (RN-16).
+  ///
+  /// [valor] é o que a pessoa deve no período; nulo omite a linha.
   static String gerar({
     required Vaquinha vaquinha,
     required Participante participante,
     required Periodo periodo,
+    Money? valor,
   }) => preencher(
     modelo: modeloDe(vaquinha),
     vaquinha: vaquinha,
     nome: participante.nome,
     periodo: periodo,
+    valor: valor,
   );
 
   /// Preenche o [modelo]; a linha com campo vazio é omitida (RN-16).
@@ -50,6 +55,7 @@ abstract final class MensagemCobranca {
     required Vaquinha vaquinha,
     required String nome,
     required Periodo periodo,
+    Money? valor,
   }) {
     final fim = periodo.fim;
     final valores = <String, String?>{
@@ -57,16 +63,16 @@ abstract final class MensagemCobranca {
       'vaquinha': vaquinha.titulo,
       'inicio': periodo.inicio.ddMm,
       'fim': fim == null ? null : (vaquinha.semanal ? fim.ddMm : fim.ddMmAaaa),
-      'valor': vaquinha.valorContribuicao?.semSimbolo,
+      'valor': valor?.semSimbolo,
       'chave': vaquinha.chavePix,
     };
-    String? valor(String campo) => valores[campo.replaceAll('í', 'i')];
+    String? textoDe(String campo) => valores[campo.replaceAll('í', 'i')];
 
     final linhas = <String>[];
     for (final linha in modelo.split('\n')) {
       final campos = _campo.allMatches(linha).map((m) => m.group(1)!);
-      if (campos.any((c) => (valor(c) ?? '').isEmpty)) continue;
-      linhas.add(linha.replaceAllMapped(_campo, (m) => valor(m.group(1)!)!));
+      if (campos.any((c) => (textoDe(c) ?? '').isEmpty)) continue;
+      linhas.add(linha.replaceAllMapped(_campo, (m) => textoDe(m.group(1)!)!));
     }
     return linhas.join('\n');
   }

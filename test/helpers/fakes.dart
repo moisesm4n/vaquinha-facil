@@ -19,6 +19,7 @@ import 'package:vaquinha_facil/features/participantes/domain/entities/participan
 import 'package:vaquinha_facil/features/participantes/domain/gateways/contatos_gateway.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
@@ -44,6 +45,8 @@ PhoneNumber telefone([String numero = '11987654321']) =>
     PhoneNumber.tryParse(numero)!;
 
 /// Vaquinha de teste; sem recorrência, criada em 01/11/2026.
+///
+/// [valor] é por pessoa; [total], a dividir. Os dois valem desde o período 1.
 Vaquinha vaquinhaDeTeste({
   String id = 'v1',
   String titulo = 'Oferta da igreja',
@@ -53,6 +56,7 @@ Vaquinha vaquinhaDeTeste({
   CalendarDate? criacao,
   int? limite,
   Money? valor,
+  Money? total,
   String? pix,
   int dias = 7,
 }) => Vaquinha(
@@ -62,7 +66,12 @@ Vaquinha vaquinhaDeTeste({
   dataFinalizacao: finalizacao,
   encerradaEm: encerradaEm,
   limiteParticipantes: limite,
-  valorContribuicao: valor,
+  valores: [
+    if (valor != null)
+      ValorVaquinha(aPartirDe: 1, modo: ModoValor.porPessoa, valor: valor)
+    else if (total != null)
+      ValorVaquinha(aPartirDe: 1, modo: ModoValor.total, valor: total),
+  ],
   chavePix: pix,
   diasPorSemana: dias,
   dataCriacao: criacao ?? CalendarDate(2026, 11, 1),
@@ -87,17 +96,22 @@ Participante participanteDeTeste({
 );
 
 /// Pagamento de teste.
+///
+/// [numero] nulo é pagamento de saldo, da vaquinha com valor (RN-21).
 Pagamento pagamentoDeTeste({
   String id = 'g1',
   String participanteId = 'p1',
-  int numero = 1,
+  int? numero = 1,
   CalendarDate? data,
+  Money? valor,
+  DateTime? registradoEm,
 }) => Pagamento(
   id: id,
   participanteId: participanteId,
   numeroPeriodo: numero,
   dataPagamento: data ?? CalendarDate(2026, 11, 2),
-  registradoEm: DateTime.utc(2026, 11, 2, 12),
+  valor: valor,
+  registradoEm: registradoEm ?? DateTime.utc(2026, 11, 2, 12),
 );
 
 /// Dados em memória compartilhados pelos repositórios falsos.
@@ -183,7 +197,10 @@ class VaquinhaRepositoryFalso implements VaquinhaRepository {
 
   @override
   Future<int?> maiorPeriodoPago(String id) async {
-    final numeros = _b.pagamentosDaVaquinha(id).map((g) => g.numeroPeriodo);
+    final numeros = _b
+        .pagamentosDaVaquinha(id)
+        .map((g) => g.numeroPeriodo)
+        .whereType<int>();
     return numeros.isEmpty ? null : numeros.reduce((a, b) => a > b ? a : b);
   }
 }
@@ -243,7 +260,10 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
 
   final BancoFalso _b;
 
-  List<LinhaDoPeriodo> _linhas(String vaquinhaId, Periodo periodo) => [
+  List<({Participante participante, Pagamento? pagamento})> _linhas(
+    String vaquinhaId,
+    Periodo periodo,
+  ) => [
     for (final p in _b.participantes.values)
       if (p.vaquinhaId == vaquinhaId && p.participaDo(periodo))
         (
@@ -257,12 +277,6 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
               .firstOrNull,
         ),
   ];
-
-  @override
-  Stream<List<LinhaDoPeriodo>> watchRelatorio(
-    String vaquinhaId,
-    Periodo periodo,
-  ) => _b.observar(() => _linhas(vaquinhaId, periodo));
 
   @override
   Stream<Map<String, ContagemPeriodo>> watchContagens(
@@ -281,6 +295,34 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
                 (m, d) => m == null || d.isAfter(m) ? d : m,
               ),
         ),
+    },
+  );
+
+  @override
+  Stream<Map<String, List<TotalPago>>> watchTotais(
+    Set<String> vaquinhaIds,
+  ) => _b.observar(
+    () => {
+      for (final id in vaquinhaIds)
+        id: [
+          for (final p in _b.participantes.values)
+            if (p.vaquinhaId == id)
+              (
+                participante: p,
+                livre: _b.pagamentos.values
+                    .where(
+                      (g) =>
+                          g.participanteId == p.id && g.numeroPeriodo == null,
+                    )
+                    .fold(Money.zero, (s, g) => s + (g.valor ?? Money.zero)),
+                marcados: [
+                  for (final g in _b.pagamentos.values)
+                    if (g.participanteId == p.id)
+                      if (g.numeroPeriodo case final n?)
+                        (numero: n, valor: g.valor),
+                ],
+              ),
+        ],
     },
   );
 
@@ -325,10 +367,10 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
 
   @override
   Future<Result<Pagamento>> inserir(Pagamento pagamento) async {
-    final existente = await doPeriodo(
-      pagamento.participanteId,
-      pagamento.numeroPeriodo,
-    );
+    final numero = pagamento.numeroPeriodo;
+    final existente = numero == null
+        ? null
+        : await doPeriodo(pagamento.participanteId, numero);
     if (existente != null) return Falha(PagamentoJaExiste(existente.id));
     _b.pagamentos[pagamento.id] = pagamento;
     _b.avisar();

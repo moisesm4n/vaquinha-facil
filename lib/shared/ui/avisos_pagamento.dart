@@ -7,14 +7,17 @@ import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/ui/falhas.dart';
 import 'package:vaquinha_facil/shared/ui/snack_desfazer.dart';
 
-/// Abre a folha de pagamento do participante no período (SDD 7.1).
+/// Abre a folha de pagamento do participante (SDD 7.1).
 ///
+/// Com [numeroPeriodo], a semana tocada; com [pagamentoId], edita aquele
+/// pagamento; sem nenhum, um pagamento novo para o saldo (RN-21).
 /// O `app/router.dart` entrega a implementação às telas, porque uma
 /// feature não importa a apresentação de outra (SDD 4, regra 4).
 typedef AbrirPagamento = Future<ResultadoPagamento?> Function(
   BuildContext context, {
   required String participanteId,
-  required int numeroPeriodo,
+  int? numeroPeriodo,
+  String? pagamentoId,
 });
 
 /// Snackbar de quando a folha de pagamento fecha (Design 5.5).

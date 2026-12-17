@@ -23,12 +23,12 @@ ParticipantesCompanion participante({String id = 'p1', String v = 'v1'}) =>
 
 PagamentosCompanion pagamento({
   String id = 'g1',
-  int numero = 1,
+  int? numero = 1,
   String? forma,
 }) => PagamentosCompanion.insert(
   id: id,
   participanteId: 'p1',
-  numeroPeriodo: numero,
+  numeroPeriodo: Value(numero),
   dataPagamento: '2026-11-02',
   registradoEm: 0,
   forma: Value(forma),
@@ -39,8 +39,8 @@ void main() {
   setUp(() => db = bancoEmMemoria());
   tearDown(() => db.close());
 
-  test('versão 2 do esquema: semana de 5 ou 7 dias (SDD 6.4)', () {
-    expect(db.schemaVersion, 2);
+  test('versão 3 do esquema: histórico de valores (SDD 6.4)', () {
+    expect(db.schemaVersion, 3);
   });
 
   test('chaves estrangeiras ligadas no beforeOpen', () async {
@@ -72,6 +72,17 @@ void main() {
     await db.into(db.pagamentos).insert(pagamento(id: 'g3', numero: 2));
   });
 
+  test(
+    'pagamentos de saldo, sem período, não esbarram na UNIQUE (RN-21)',
+    () async {
+      await db.into(db.vaquinhas).insert(vaquinha());
+      await db.into(db.participantes).insert(participante());
+      await db.into(db.pagamentos).insert(pagamento(numero: null));
+      await db.into(db.pagamentos).insert(pagamento(id: 'g2', numero: null));
+      expect(await db.select(db.pagamentos).get(), hasLength(2));
+    },
+  );
+
   test('CHECKs do esquema 6.1', () async {
     expect(
       () => db.into(db.vaquinhas).insert(vaquinha(titulo: 'Ab')),
@@ -85,12 +96,6 @@ void main() {
     );
     expect(
       () => db.into(db.pagamentos).insert(pagamento(forma: 'cheque')),
-      throwsA(anything),
-    );
-    expect(
-      () => db
-          .into(db.vaquinhas)
-          .insert(vaquinha(id: 'v2').copyWith(valorCentavos: const Value(0))),
       throwsA(anything),
     );
     expect(

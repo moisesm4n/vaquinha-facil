@@ -40,7 +40,11 @@ void main() {
 
   VaquinhaFormCubit formCubit({String? id}) => VaquinhaFormCubit(
     criar: CriarVaquinha(banco.vaquinhaRepo, relogio(), IdsSequenciais()),
-    editar: EditarVaquinha(banco.vaquinhaRepo, banco.participanteRepo),
+    editar: EditarVaquinha(
+      banco.vaquinhaRepo,
+      banco.participanteRepo,
+      relogio(),
+    ),
     obter: ObterVaquinha(banco.vaquinhaRepo),
     encerrar: EncerrarVaquinha(banco.vaquinhaRepo, relogio()),
     reabrir: ReabrirVaquinha(banco.vaquinhaRepo, relogio()),
@@ -93,6 +97,7 @@ void main() {
         GerarMensagemCobranca(
           banco.vaquinhaRepo,
           banco.participanteRepo,
+          banco.pagamentoRepo,
           relogio(),
         ),
         gateway,
@@ -239,7 +244,7 @@ void main() {
         final v = banco.vaquinhas.values.single;
         expect(v.dataRecorrencia, d(2026, 12, 6));
         expect(v.limiteParticipantes, 20);
-        expect(v.valorContribuicao, const Money(1050));
+        expect(v.valorAtual?.valor, const Money(1050));
         expect(c.state.alterado, isFalse);
       },
     );

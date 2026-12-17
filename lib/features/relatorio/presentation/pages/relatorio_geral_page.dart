@@ -157,9 +157,14 @@ class _Linha extends StatelessWidget {
         textos.periodoUnicoEntrouDepois
       else if (l.semanasPagas > 0)
         textos.periodoUnicoJaPagou
+      // Com valor, pagar menos que o devido deixa o resto em aberto (RN-21).
+      else if (r.vaquinha.temValor && l.totalPago.positivo)
+        textos.periodoUnicoPagouParte
       else
         textos.periodoUnicoNaoPagou,
       if (atraso != null && atraso.positivo) textos.falta(atraso.semSimbolo),
+      if (l.credito case final c? when c.positivo)
+        textos.creditoValor(c.formatado),
       if (saida != null) textos.saiuEm(saida.ddMmAaaa),
     ];
   }

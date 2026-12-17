@@ -15,9 +15,9 @@ void main() {
   test('ObterVaquinha diz se a recorrência está travada (RN-05)', () async {
     banco.semear(v: [vaquinhaDeTeste()], p: [participanteDeTeste()]);
     final obter = ObterVaquinha(banco.vaquinhaRepo);
-    expect((await obter('v1')).valorOuNulo!.recorrenciaBloqueada, isFalse);
+    expect((await obter('v1')).valorOuNulo!.temPagamentos, isFalse);
     banco.semear(g: [pagamentoDeTeste()]);
-    expect((await obter('v1')).valorOuNulo!.recorrenciaBloqueada, isTrue);
+    expect((await obter('v1')).valorOuNulo!.temPagamentos, isTrue);
     expect((await obter('x')).falhaOuNula, isA<NaoEncontrado>());
   });
 

@@ -25,6 +25,7 @@ import 'package:vaquinha_facil/features/pagamentos/data/repositories/pagamento_r
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/desfazer_pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/editar_pagamento.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/usecases/observar_contribuicoes.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/obter_pagamento_do_periodo.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/usecases/registrar_pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/data/datasources/participante_dao.dart';
@@ -115,7 +116,7 @@ Future<void> configurarDependencias({
 void registrarCasosDeUso() {
   getIt
     ..registerFactory(() => CriarVaquinha(getIt(), getIt(), getIt()))
-    ..registerFactory(() => EditarVaquinha(getIt(), getIt()))
+    ..registerFactory(() => EditarVaquinha(getIt(), getIt(), getIt()))
     ..registerFactory(() => EncerrarVaquinha(getIt(), getIt()))
     ..registerFactory(() => ReabrirVaquinha(getIt(), getIt()))
     ..registerFactory(() => ExcluirVaquinha(getIt()))
@@ -140,6 +141,7 @@ void registrarCasosDeUso() {
     )
     ..registerFactory(() => EditarPagamento(getIt(), getIt()))
     ..registerFactory(() => DesfazerPagamento(getIt()))
+    ..registerFactory(() => ObservarContribuicoes(getIt(), getIt(), getIt()))
     ..registerFactory(
       () => ObterPagamentoDoPeriodo(getIt(), getIt(), getIt(), getIt()),
     )
@@ -148,7 +150,9 @@ void registrarCasosDeUso() {
     ..registerFactory(
       () => ObterHistoricoParticipante(getIt(), getIt(), getIt(), getIt()),
     )
-    ..registerFactory(() => GerarMensagemCobranca(getIt(), getIt(), getIt()))
+    ..registerFactory(
+      () => GerarMensagemCobranca(getIt(), getIt(), getIt(), getIt()),
+    )
     ..registerFactory(() => CobrarParticipante(getIt(), getIt()))
     ..registerFactory(() => MontarFilaCobranca(getIt()))
     ..registerFactory(() => CompartilharRelatorio(getIt(), getIt()))

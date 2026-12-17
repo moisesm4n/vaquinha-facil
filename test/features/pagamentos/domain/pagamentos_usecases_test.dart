@@ -82,8 +82,8 @@ void main() {
       expect(banco.pagamentos, isEmpty);
     });
 
-    test('período que ainda não existe', () async {
-      for (final n in [0, 6]) {
+    test('período antes do 1 ou além de 3 semanas da atual (RF-29)', () async {
+      for (final n in [0, 9]) {
         final r = await registrar()(
           'p1',
           n,
@@ -91,6 +91,46 @@ void main() {
         );
         expect(codigos(r), [FormularioPagamento.periodoFuturo], reason: '$n');
       }
+    });
+
+    test('adianta até 3 semanas depois da atual (RF-29)', () async {
+      final r = await registrar()(
+        'p1',
+        8,
+        FormularioPagamento(dataPagamento: hojeDosTestes),
+      );
+      expect(r.valorOuNulo?.numeroPeriodo, 8);
+    });
+
+    test('com valor: sem período, e o valor é obrigatório (RN-21)', () async {
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+      );
+      final semValor = await registrar()(
+        'p1',
+        5,
+        FormularioPagamento(dataPagamento: hojeDosTestes),
+      );
+      expect(codigos(semValor), [FormularioPagamento.valorObrigatorio]);
+      final mesmo = registrar();
+      for (final numero in [5, null]) {
+        final r = await mesmo(
+          'p1',
+          numero,
+          FormularioPagamento(
+            dataPagamento: hojeDosTestes,
+            valor: const Money(2500),
+          ),
+        );
+        expect(r.valorOuNulo?.numeroPeriodo, isNull);
+      }
+      // Dois pagamentos de saldo convivem: não há PagamentoJaExiste.
+      expect(banco.pagamentos, hasLength(2));
     });
 
     test('quem não participa do período (RN-10)', () async {
@@ -197,6 +237,18 @@ void main() {
         FormularioPagamento(dataPagamento: hojeDosTestes),
       );
       expect(x.falhaOuNula, isA<NaoEncontrado>());
+    });
+
+    test('pagamento de saldo não fica sem valor (RN-21)', () async {
+      banco.semear(
+        g: [pagamentoDeTeste(numero: null, valor: const Money(2500))],
+      );
+      final r = await editar()(
+        'g1',
+        FormularioPagamento(dataPagamento: hojeDosTestes),
+      );
+      expect(codigos(r), [FormularioPagamento.valorObrigatorio]);
+      expect(banco.pagamentos['g1']!.valor, const Money(2500));
     });
   });
 

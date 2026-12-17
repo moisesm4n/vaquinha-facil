@@ -18,14 +18,16 @@ import 'package:vaquinha_facil/shared/ui/mascaras.dart';
 import 'package:vaquinha_facil/shared/ui/seletor_data_pagamento.dart';
 import 'package:vaquinha_facil/shared/ui/textos_periodo.dart';
 
-/// Abre a folha de pagamento do participante no período (SDD 7.1).
+/// Abre a folha de pagamento do participante (SDD 7.1).
 ///
-/// Se já houver pagamento no período, a folha abre em edição (RN-08).
+/// Sem valor na vaquinha, se já houver pagamento no período, a folha abre
+/// em edição (RN-08); com [pagamentoId], edita aquele pagamento.
 /// Devolve como ela terminou, ou `null` se a pessoa cancelou.
 Future<ResultadoPagamento?> showPagamentoSheet(
   BuildContext context, {
   required String participanteId,
-  required int numeroPeriodo,
+  int? numeroPeriodo,
+  String? pagamentoId,
 }) {
   return showModalBottomSheet<ResultadoPagamento>(
     context: context,
@@ -41,6 +43,7 @@ Future<ResultadoPagamento?> showPagamentoSheet(
         getIt(),
         participanteId: participanteId,
         numeroPeriodo: numeroPeriodo,
+        pagamentoId: pagamentoId,
       )..carregar().ignore(),
       child: const PagamentoSheet(),
     ),
@@ -53,6 +56,7 @@ String? mensagemErroPagamento(AppLocalizations textos, ErroCampo? erro) {
   return switch (erro.codigo) {
     FormularioPagamento.dataFutura => textos.erroDataFutura,
     FormularioPagamento.naoPositivo => textos.erroValorZero,
+    FormularioPagamento.valorObrigatorio => textos.erroValorPagoObrigatorio,
     FormularioPagamento.longa => textos.erroObservacaoLonga,
     FormularioPagamento.periodoFuturo => textos.erroPeriodoFuturo,
     FormularioPagamento.foraDoPeriodo => textos.erroForaDoPeriodo,
@@ -121,8 +125,10 @@ class _FormularioState extends State<_Formulario> {
     }
   }
 
+  // Com valor na vaquinha, o campo do valor fica fora do bloco (RN-21).
   static bool _erroNosDetalhes(PagamentoSheetState s) =>
-      s.erroDe(FormularioPagamento.campoValor) != null ||
+      (s.erroDe(FormularioPagamento.campoValor) != null &&
+          !(s.dados?.vaquinha.temValor ?? false)) ||
       s.erroDe(FormularioPagamento.campoObservacao) != null;
 
   @override
@@ -143,17 +149,17 @@ class _FormularioState extends State<_Formulario> {
   Future<void> _desfazer(PagamentoDoPeriodo d) async {
     final textos = AppLocalizations.of(context);
     final nome = d.participante.nome;
-    final fim = d.periodo.fim;
+    final periodo = d.vaquinha.temValor ? null : d.periodo;
+    final fim = periodo?.fim;
     final ok = await confirmar(
       context,
       titulo: textos.confirmarDesfazerTitulo(nome),
-      texto: d.vaquinha.semanal && fim != null
-          ? textos.confirmarDesfazerTextoSemana(
-              nome,
-              d.periodo.inicio.ddMm,
-              fim.ddMm,
-            )
-          : textos.confirmarDesfazerTexto(nome),
+      texto: switch (periodo) {
+        final p? when d.vaquinha.semanal && fim != null =>
+          textos.confirmarDesfazerTextoSemana(nome, p.inicio.ddMm, fim.ddMm),
+        _ when d.vaquinha.temValor => textos.confirmarDesfazerSaldo(nome),
+        _ => textos.confirmarDesfazerTexto(nome),
+      },
       rotuloConfirmar: textos.desfazerPagamento,
       destrutivo: true,
     );
@@ -180,10 +186,25 @@ class _FormularioState extends State<_Formulario> {
     String? erro(String campo) =>
         mensagemErroPagamento(textos, s.erroDe(campo));
     final erroPeriodo = erro(FormularioPagamento.campoPeriodo);
-    final inicio = d.periodo.inicio;
+    final inicio = d.periodo?.inicio ?? d.hoje;
     final primeira = (inicio.isBefore(d.hoje) ? inicio : d.hoje).addDays(-365);
+    final comValor = d.vaquinha.temValor;
     final temDetalhes =
-        s.forma != null || s.observacao.isNotEmpty || s.erros.isNotEmpty;
+        s.forma != null ||
+        s.observacao.isNotEmpty ||
+        s.erroDe(FormularioPagamento.campoObservacao) != null ||
+        (!comValor && s.erros.isNotEmpty);
+    final campoValor = CampoFormulario(
+      rotulo: textos.valorPago,
+      controller: _valor,
+      prefixo: r'R$ ',
+      dica: '10,00',
+      inputFormatters: const [MascaraDinheiro()],
+      keyboardType: TextInputType.number,
+      erro: erro(FormularioPagamento.campoValor),
+      onChanged: _cubit.valor,
+    );
+    final atrasadas = d.atrasadas;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -207,12 +228,22 @@ class _FormularioState extends State<_Formulario> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!s.edicao) Text(nome, style: tema.textTheme.titleMedium),
-              Text(
-                textoDoPeriodo(textos, d.vaquinha, d.periodo),
-                style: tema.textTheme.bodyLarge,
-              ),
+              if (d.periodo case final periodo? when !comValor)
+                Text(
+                  textoDoPeriodo(textos, d.vaquinha, periodo),
+                  style: tema.textTheme.bodyLarge,
+                )
+              else if (comValor)
+                Text(textos.pagamentoNoSaldo, style: tema.textTheme.bodyLarge),
             ],
           ),
+          if (atrasadas.isNotEmpty)
+            AvisoCard(
+              texto: textos.incluiAtrasadas(
+                atrasadas.length,
+                [for (final p in atrasadas) p.inicio.ddMm].join(', '),
+              ),
+            ),
           if (erroPeriodo != null)
             AvisoCard(texto: erroPeriodo, tipo: TipoAviso.erro),
           if (s.falhou case final operacao?)
@@ -228,6 +259,7 @@ class _FormularioState extends State<_Formulario> {
                 OperacaoFolha.desfazer => _repetirDesfazer,
               },
             ),
+          if (comValor) campoValor,
           Text(textos.dataDoPagamento, style: tema.textTheme.labelMedium),
           SeletorDataPagamento(
             data: s.data!,
@@ -249,17 +281,10 @@ class _FormularioState extends State<_Formulario> {
                 style: tema.textTheme.titleSmall,
               ),
               children: [
-                CampoFormulario(
-                  rotulo: textos.valorPago,
-                  controller: _valor,
-                  prefixo: r'R$ ',
-                  dica: '10,00',
-                  inputFormatters: const [MascaraDinheiro()],
-                  keyboardType: TextInputType.number,
-                  erro: erro(FormularioPagamento.campoValor),
-                  onChanged: _cubit.valor,
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                if (!comValor) ...[
+                  campoValor,
+                  const SizedBox(height: AppSpacing.lg),
+                ],
                 Text(
                   textos.formaDePagamento,
                   style: tema.textTheme.labelMedium,

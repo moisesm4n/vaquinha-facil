@@ -16,7 +16,7 @@ O Vaquinha Fácil é um app Android, feito em Flutter, para quem organiza vaquin
 
 - Cadastro de participantes com nome e telefone.
 
-- Registro de pagamento por participante, com a data do pagamento.
+- Registro de pagamento por participante, com a data do pagamento. Com valor na vaquinha, o pagamento vai para o saldo da pessoa: pode cobrir várias semanas, só uma parte ou deixar crédito.
 
 - Relatório de pagamentos por período da recorrência, destacando quem não pagou.
 
@@ -32,7 +32,9 @@ O Vaquinha Fácil é um app Android, feito em Flutter, para quem organiza vaquin
 | Recorrência         | Repetição semanal da cobrança. Cada semana é um novo período.                                                   |
 | Data de recorrência | Data de início do primeiro período. Define também o dia da semana em que cada período começa.                   |
 | Período             | Semana de cobrança em que cada participante deve pagar uma vez: 7 dias, ou 5 dias na semana de 5 dias. Vaquinha sem recorrência tem um único período. |
-| Pagamento           | Registro de que um participante pagou um período, com a data em que pagou.                                      |
+| Pagamento           | Registro de que um participante pagou, com a data em que pagou. Sem valor na vaquinha, é de um período; com valor, vai para o saldo dele. |
+| Saldo               | Soma do que a pessoa pagou numa vaquinha com valor. Quita as semanas devidas da mais antiga para a mais nova (RN-21). |
+| Crédito             | Parte do saldo que passa do que a pessoa devia até hoje. Cobre as semanas seguintes.                            |
 | Pendente            | Participante ativo que ainda não tem pagamento registrado no período.                                           |
 | Cobrança            | Mensagem enviada ao participante pendente lembrando do pagamento.                                               |
 
@@ -59,7 +61,7 @@ As premissas abaixo não vieram do pedido original; foram adotadas para fechar o
 | P-03 | O app não movimenta dinheiro. Ele só registra pagamentos feitos fora do app (Pix, dinheiro, transferência).                                                   | Cobrança integrada (geração de Pix, confirmação automática) exigiria PSP e regras do Banco Central. |
 | P-04 | A recorrência é sempre semanal: uma semana nova começa a cada 7 dias. A semana tem 7 dias ou, se o organizador escolher, 5 dias (como de segunda a sexta).  | Outras frequências (quinzenal, mensal) mudariam o cálculo de períodos (RN-03).          |
 | P-05 | A cobrança é feita abrindo o WhatsApp com a mensagem pronta; o organizador toca em Enviar. Sem WhatsApp, usa-se o compartilhamento do Android (SMS e outros). | Envio automático exigiria API do WhatsApp Business e custo por mensagem.                            |
-| P-06 | Cada participante paga uma vez por período. O valor é opcional e informativo.                                                                                 | Pagamentos parciais exigiriam saldo por participante.                                               |
+| P-06 | Confirmado em 2026-12-16: sem valor, cada participante paga uma vez por período. Com valor, cada um tem um saldo, que aceita pagamento parcial e adiantado (RN-21). | Pagamentos com semana fixa e valor livre exigiriam escolher a semana a cada pagamento.              |
 | P-07 | Idioma português do Brasil; moeda real (R\$); telefones brasileiros.                                                                                          | Internacionalização pede arquivos de tradução e outros formatos de telefone.                        |
 
 **Restrições técnicas.**
@@ -72,7 +74,7 @@ As premissas abaixo não vieram do pedido original; foram adotadas para fechar o
 
 **Questões em aberto.**
 
-- [x] A vaquinha deve ter um valor de contribuição por participante? Sim, como campo opcional (RF-06).
+- [x] A vaquinha deve ter um valor de contribuição por participante? Sim, como campo opcional (RF-06): por pessoa ou total a dividir (RN-22).
 
 - [x] A mensagem de cobrança deve incluir a chave Pix do organizador? Sim, como campo opcional (RF-07).
 
@@ -93,7 +95,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-03 | Informar data de recorrência opcional. Com ela, a vaquinha passa a ter períodos semanais a partir dessa data, de 7 ou de 5 dias (RN-02); sem ela, tem um único período. | Essencial  |
 | RF-04 | Informar limite de participantes opcional, de 1 a 500.                                                                                       | Essencial  |
 | RF-05 | Listar as vaquinhas na tela inicial com título, período atual e resumo "X de Y pagaram".                                                     | Essencial  |
-| RF-06 | Informar valor de contribuição por participante (R\$), opcional.                                                                             | Desejável  |
+| RF-06 | Informar o valor da vaquinha (R\$), opcional: por pessoa ou total a dividir entre quem participa em cada período (RN-22). Mudar o valor vale da próxima semana em diante (RN-20). | Desejável  |
 | RF-07 | Informar chave Pix do organizador, opcional, para incluir na mensagem de cobrança. Aceita CPF, CNPJ, celular, e-mail ou chave aleatória, com máscara conforme o tipo. | Desejável  |
 | RF-08 | Editar todos os campos de uma vaquinha existente, respeitando RN-05, RN-06 e RN-19.                                                          | Essencial  |
 | RF-09 | Encerrar a vaquinha manualmente antes da data de finalização, com confirmação.                                                               | Importante |
@@ -118,23 +120,23 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 
 | ID    | Requisito                                                                                                       | Prioridade |
 |-------|-----------------------------------------------------------------------------------------------------------------|------------|
-| RF-21 | Registrar o pagamento de um participante no período exibido, com data de pagamento igual a hoje por padrão.     | Essencial  |
+| RF-21 | Registrar o pagamento de um participante, com data de pagamento igual a hoje por padrão. Sem valor na vaquinha, o pagamento é do período exibido; com valor, vai para o saldo da pessoa (RN-21). | Essencial  |
 | RF-22 | Permitir alterar a data do pagamento no registro e depois, sem aceitar data futura.                             | Essencial  |
-| RF-23 | Registrar pagamento em período anterior (pagamento atrasado), mantendo a data real em que foi pago.             | Essencial  |
+| RF-23 | Registrar pagamento em período anterior (pagamento atrasado), mantendo a data real em que foi pago. Com valor, "Marcar como pago" numa semana sugere o total até ela e avisa das semanas em atraso, que são quitadas antes. | Essencial  |
 | RF-24 | Desfazer um pagamento registrado: botão "Desfazer" por 10 s após o registro e, depois, remoção com confirmação. | Essencial  |
-| RF-25 | Informar valor pago, pré-preenchido com o valor da vaquinha (RF-06) quando houver.                              | Desejável  |
+| RF-25 | Informar valor pago. Sem valor na vaquinha, é opcional. Com valor, é obrigatório e vem com o que falta até a semana escolhida. Em "Editar participante", a seção "Contribuições" lista os pagamentos e permite adicionar ou corrigir um. | Desejável  |
 | RF-26 | Informar forma de pagamento (Pix, dinheiro, outro) e observação curta, opcionais.                               | Desejável  |
-| RF-27 | Exibir o histórico de pagamentos de um participante, período a período, com a data de cada pagamento.           | Importante |
+| RF-27 | Exibir o histórico de pagamentos de um participante, período a período, com a data de cada pagamento, incluindo os 3 períodos seguintes ao atual. Com valor, mostra no topo quanto ele pagou e o crédito ou o que está em aberto. | Importante |
 
 ### 4.4 Relatório da recorrência
 
 | ID    | Requisito                                                                                                                            | Prioridade |
 |-------|--------------------------------------------------------------------------------------------------------------------------------------|------------|
-| RF-28 | Exibir, para um período, a lista de participantes em dois grupos: "Falta pagar" (primeiro) e "Já pagaram" (com a data de pagamento). | Essencial  |
-| RF-29 | Abrir no período atual e permitir navegar para períodos anteriores e de volta, nunca além do período atual.                          | Essencial  |
+| RF-28 | Exibir, para um período, a lista de participantes em dois grupos: "Falta pagar" (primeiro) e "Já pagaram" (com a data de pagamento). Com valor, quem pagou só uma parte fica em "Falta pagar" com "Falta R\$ X". | Essencial  |
+| RF-29 | Abrir no período atual e permitir navegar para períodos anteriores e para até 3 períodos depois do atual, para registrar pagamentos adiantados. | Essencial  |
 | RF-30 | Exibir resumo do período: quantos pagaram, quantos faltam e, se houver valor, total arrecadado e total pendente.                     | Essencial  |
 | RF-31 | Compartilhar o relatório do período como texto (WhatsApp ou outro app).                                                              | Importante |
-| RF-38 | Exibir o relatório geral da vaquinha, de todos os períodos já começados: total arrecadado, quanto falta e, por participante (inclusive quem saiu), quanto pagou, quantos períodos pagou dos que devia e quanto está em atraso. Pagamento sem valor anotado conta o valor por pessoa. O relatório abre pelo botão "Relatórios" do Início, escolhendo a vaquinha. | Importante |
+| RF-38 | Exibir o relatório geral da vaquinha, de todos os períodos já começados: total arrecadado, quanto falta e, por participante (inclusive quem saiu), quanto pagou, quantos períodos pagou dos que devia e quanto está em atraso. Pagamento sem valor anotado conta o valor da sua semana. Com valor, mostra também o crédito de quem pagou adiantado. O relatório abre pelo botão "Relatórios" do Início, escolhendo a vaquinha. | Importante |
 
 ### 4.5 Cobrança
 
@@ -154,7 +156,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 
 ## 5. Regras de negócio
 
-A regra central: cada participante ativo deve pagar uma vez por semana, contada a partir da data de recorrência; a semana tem 7 ou 5 dias. As demais regras definem os períodos, o limite, as entradas e saídas de participantes e o encerramento.
+A regra central: cada participante ativo deve pagar uma vez por semana, contada a partir da data de recorrência; a semana tem 7 ou 5 dias. Com valor na vaquinha, o que ele deve em cada semana sai do valor dela, e o que ele paga vai para um saldo (RN-20 a RN-22). As demais regras definem os períodos, o limite, as entradas e saídas de participantes e o encerramento.
 
 ### 5.1 Períodos e recorrência
 
@@ -165,7 +167,7 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 | RN-03 | Com data de finalização F, o último período é o último que começa até F; se F cair dentro dele, ele termina em F (pode ficar mais curto). Nenhum período é gerado depois de F. |
 | RN-04 | Se hoje é anterior a D, o período 1 aparece como "Começa em dd/mm". Pagamentos antecipados podem ser registrados nele.                                              |
 | RN-05 | A data de recorrência só pode ser criada, alterada ou removida enquanto a vaquinha não tiver pagamentos. Depois disso o campo fica bloqueado, com explicação. Os dias da semana (5 ou 7) podem mudar a qualquer momento, porque não mudam os números dos períodos. |
-| RN-19 | Com pagamentos registrados, a data de finalização não pode ficar antes do início do último período que tem pagamento. A tela explica a data mínima aceita.          |
+| RN-19 | Com pagamentos registrados num período, a data de finalização não pode ficar antes do início do último período que tem pagamento. A tela explica a data mínima aceita. Pagamentos de saldo (RN-21) não têm período e não limitam a data. |
 | RN-17 | Datas são comparadas pelo dia do calendário, no fuso do aparelho, e exibidas como dd/mm/aaaa. Um período é exibido como "Semana de dd/mm a dd/mm".                  |
 
 ### 5.2 Participantes e limite
@@ -182,10 +184,13 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 
 | ID    | Regra                                                                                                                                                                                           |
 |-------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| RN-08 | Existe no máximo um pagamento por participante por período. Tentar registrar outro abre o pagamento existente para edição.                                                                      |
+| RN-08 | Sem valor na vaquinha, existe no máximo um pagamento por participante por período. Tentar registrar outro abre o pagamento existente para edição. Com valor, os pagamentos não têm período e podem ser vários (RN-21). |
 | RN-11 | A data de pagamento não pode ser futura. Pode ficar fora do período (pagamento antecipado ou atrasado).                                                                                         |
-| RN-12 | Situação de um participante em um período: **Pago** (há pagamento); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento). Na semana de 5 dias, o período termina no 5º dia: nos 2 dias seguintes, quem não pagou já aparece como Atrasado, inclusive quem entrou nesses dias.                     |
-| RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. |
+| RN-12 | Situação de um participante em um período: **Pago** (há pagamento; com valor, o saldo cobre a semana inteira); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento). Na semana de 5 dias, o período termina no 5º dia: nos 2 dias seguintes, quem não pagou já aparece como Atrasado, inclusive quem entrou nesses dias. Com valor, quem pagou só uma parte continua Pendente ou Atrasado, com o que falta.                     |
+| RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. Com valor, {valor} é o que a pessoa ainda deve até aquela semana, somando as semanas em atraso, ou o valor da semana se ela já está paga. |
+| RN-20 | O valor da vaquinha tem histórico: cada valor vale a partir de um período. Sem pagamentos, o valor novo vale desde o período 1. Com pagamentos, vale do período seguinte ao atual (ou do atual, se ainda não começou). O primeiro valor de uma vaquinha que não tinha vale para todos os períodos, e cada pagamento já marcado vale o devido do seu período. Com pagamentos, não dá para tirar o valor, só mudá-lo. Se o período em que o valor novo valeria não existe (a vaquinha termina no período atual, já começado), a troca é recusada. |
+| RN-21 | Com valor, os pagamentos de uma pessoa formam um saldo. Um pagamento com período (marcado antes de a vaquinha ter valor) quita primeiro o seu período, e só o que sobra entra no saldo. Em ordem de data de pagamento (e de registro, no empate), o saldo quita os períodos devidos do mais antigo para o mais novo; o que passa do devido até hoje é crédito e cobre os períodos seguintes. Um período coberto em parte mostra o que falta. |
+| RN-22 | O devido de um período é o valor por pessoa ou o total dividido pelo número de participantes devidos naquele período (RN-09, RN-10), com os centavos arredondados para cima. Sem recorrência, o total é do período único. |
 
 ### 5.4 Encerramento e exclusão
 
@@ -197,7 +202,7 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 
 ## 6. Histórias de usuário e critérios de aceite
 
-Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no formato Dado / Quando / Então e viram testes de aceitação no SDD.
+Treze histórias cobrem todos os requisitos essenciais. Os critérios estão no formato Dado / Quando / Então e viram testes de aceitação no SDD.
 
 ### HU-01 Criar vaquinha semanal (RF-01 a RF-04)
 
@@ -261,13 +266,15 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 
 3.  Dado que todos pagaram, então vejo a mensagem "Todos pagaram esta semana".
 
+4.  Dado que a vaquinha tem valor R\$ 10,00 e Maria pagou R\$ 14,00 desde o início, na 2ª semana, então ela aparece em "Falta pagar" com "Falta R\$ 6,00" (RF-28, RN-21).
+
 ### HU-07 Consultar semanas anteriores (RF-29, RN-12)
 
 *Como organizador, quero consultar semanas passadas, para ver quem ficou devendo.*
 
 1.  Dado que estou na semana atual, quando toco em "Semana anterior", então vejo o relatório daquela semana, com os não pagantes marcados como "Atrasado".
 
-2.  Dado que estou na semana atual, então o botão "Próxima semana" não aparece.
+2.  Dado que estou 3 semanas depois da atual, então o botão "Próxima semana" não aparece (RF-29).
 
 ### HU-08 Cobrar participante (RF-32, RN-16)
 
@@ -276,6 +283,10 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 1.  Dado que Maria está pendente, quando toco em "Cobrar", então o WhatsApp abre na conversa com o número dela e a mensagem preenchida com nome, vaquinha e semana.
 
 2.  Dado que o aparelho não tem WhatsApp, quando toco em "Cobrar", então abre o compartilhamento do Android com a mesma mensagem.
+
+3.  Dado que a vaquinha tem valor R\$ 10,00 e Ana tem R\$ 3,00 de crédito na semana, quando toco em "Cobrar", então a mensagem diz "Valor: R\$ 7,00." (RN-16).
+
+4.  Dado que a vaquinha tem valor R\$ 10,00 e Ana não pagou a semana passada nem a atual, quando toco em "Cobrar" na semana atual, então a mensagem diz "Valor: R\$ 20,00." (RN-16).
 
 ### HU-09 Remover participante (RF-18, RN-09)
 
@@ -318,6 +329,30 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 3.  Dado que uma pessoa saiu da vaquinha, então ela continua na lista, com "Saiu em dd/mm/aaaa", e só deve as semanas em que participou.
 
 4.  Dado que a lista aparece, então quem pagou mais vem primeiro, e tocar numa pessoa abre o histórico dela.
+
+5.  Dado que Álvaro pagou R\$ 60,00 até a 5ª semana, então a linha dele mostra "Crédito: R\$ 10,00" (RN-21).
+
+### HU-13 Pagar adiantado ou só uma parte (RF-06, RF-25, RF-27, RF-29, RN-20, RN-21, RN-22)
+
+*Como organizador, quero anotar o valor que cada um pagou, mesmo que seja mais ou menos que o da semana, para saber quem tem crédito e quem está devendo.*
+
+1.  Dado que a vaquinha tem valor R\$ 10,00, está na 2ª semana e Maria não pagou nada, quando toco em "Marcar como pago" na semana atual, então o valor vem com "20,00" e vejo "Inclui a semana de 23/11, em atraso, que é quitada primeiro."
+
+2.  Dado que Maria pagou R\$ 35,00 na 2ª semana, quando abro o histórico dela, então vejo "Pagou R\$ 35,00 até agora", "Crédito: R\$ 15,00", a 3ª semana "Coberta pelo crédito" e a 4ª com "A pagar R\$ 5,00".
+
+3.  Dado que estou na semana atual, quando toco em "Próxima semana" três vezes, então vejo a semana que começa 3 semanas depois, e o botão some.
+
+4.  Dado que abro "Editar participante" de Maria, então vejo "Contribuições" com cada pagamento, posso tocar num para corrigir e tocar em "Adicionar contribuição" para registrar outro.
+
+5.  Dado que a vaquinha já tem pagamentos, quando mudo o valor para R\$ 15,00, então a tela avisa "O novo valor vale a partir da semana de 07/12.", e as semanas anteriores continuam valendo R\$ 10,00.
+
+6.  Dado que a vaquinha já tem pagamentos, quando apago o valor e salvo, então vejo "Não dá para tirar o valor porque já há pagamentos. Você pode mudar o valor."
+
+7.  Dado que escolho "Total a dividir" com R\$ 100,00 e 3 pessoas participam na semana, então cada uma deve R\$ 33,34 nela.
+
+8.  Dado que Maria tinha a 1ª e a 3ª semanas marcadas antes de a vaquinha ter valor, quando o valor é informado, então a 1ª e a 3ª continuam pagas e a 2ª aparece em aberto (RN-20, RN-21).
+
+9.  Dado que a vaquinha termina na semana atual, já começada, e tem pagamentos, quando mudo o valor e salvo, então vejo "A vaquinha não tem próxima semana para o valor novo." (RN-20).
 
 ## 7. Requisitos não funcionais
 
@@ -378,17 +413,17 @@ Usabilidade para pessoas mais velhas é o requisito não funcional mais importan
 
 ## 8. Modelo conceitual de dados
 
-Três entidades são armazenadas: Vaquinha, Participante e Pagamento. O Período não é gravado; é calculado a partir da data de recorrência e do fim efetivo (data de finalização ou de encerramento, a mais cedo), e o pagamento guarda apenas o número do período.
+Três entidades são armazenadas: Vaquinha, Participante e Pagamento. A vaquinha guarda o histórico de valores (RN-20). O Período não é gravado; é calculado a partir da data de recorrência e do fim efetivo (data de finalização ou de encerramento, a mais cedo). Sem valor na vaquinha, o pagamento guarda o número do período; com valor, guarda só o valor, e os períodos que ele quita são calculados (RN-21).
 
 ![modelo conceitual · 3 entidades armazenadas, 1 calculada](img/requisitos-modelo-conceitual.png)
 
 *Figura: modelo conceitual · 3 entidades armazenadas, 1 calculada*
 
-A situação de cada participante em um período (Pago, Pendente, Atrasado) também é calculada: cruza os participantes ativos no período (entradaEm e saidaEm) com os pagamentos daquele número de período. Tipos, índices e tabelas físicas ficam no SDD.
+A situação de cada participante em um período (Pago, Pendente, Atrasado) também é calculada: cruza os participantes ativos no período (entradaEm e saidaEm) com os pagamentos daquele número de período ou, com valor, com o saldo de cada um. Tipos, índices e tabelas físicas ficam no SDD.
 
 ## 9. Fora de escopo, evolução e rastreabilidade
 
-**Fora de escopo na v1.0.** Pagamento dentro do app ou geração de QR Code Pix; confirmação automática de pagamento; contas de usuário e login; acesso de participantes; sincronização na nuvem; vários organizadores; recorrência diferente de semanal; pagamentos parciais; versão iOS; notificações push.
+**Fora de escopo na v1.0.** Pagamento dentro do app ou geração de QR Code Pix; confirmação automática de pagamento; contas de usuário e login; acesso de participantes; sincronização na nuvem; vários organizadores; recorrência diferente de semanal; versão iOS; notificações push.
 
 **Candidatos para versões seguintes.**
 
@@ -410,10 +445,11 @@ A situação de cada participante em um período (Pago, Pendente, Atrasado) tamb
 | HU-03 Cadastrar participante       | RF-13, RF-14, RF-16, RF-19        | RN-06, RN-07, RN-10, RN-15 | RNF-02, RNF-04            |
 | HU-04 Registrar pagamento          | RF-21, RF-22, RF-24               | RN-08, RN-11               | RNF-07, RNF-08, RNF-13    |
 | HU-05 Registrar pagamento atrasado | RF-23, RF-29                      | RN-08, RN-12               | RNF-07                    |
-| HU-06 Acompanhar a semana          | RF-12, RF-28, RF-30               | RN-02, RN-12               | RNF-06, RNF-14            |
+| HU-06 Acompanhar a semana          | RF-12, RF-28, RF-30               | RN-02, RN-12, RN-21        | RNF-06, RNF-14            |
 | HU-07 Consultar semanas anteriores | RF-29                             | RN-02, RN-12               | RNF-06                    |
-| HU-08 Cobrar participante          | RF-32, RF-33, RF-34               | RN-15, RN-16               | RNF-16                    |
+| HU-08 Cobrar participante          | RF-32, RF-33, RF-34               | RN-15, RN-16, RN-21        | RNF-16                    |
 | HU-09 Remover participante         | RF-18                             | RN-07, RN-09               | RNF-08                    |
 | HU-10 Excluir vaquinha             | RF-10                             | RN-18                      | RNF-08, RNF-24            |
 | HU-11 Editar vaquinha e participante | RF-08, RF-17                    | RN-05, RN-06, RN-10, RN-15, RN-19 | RNF-09             |
-| HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10               | RNF-04, RNF-10            |
+| HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10, RN-21        | RNF-04, RNF-10            |
+| HU-13 Pagar adiantado ou só uma parte | RF-06, RF-25, RF-27, RF-29     | RN-20, RN-21, RN-22        | RNF-04                    |

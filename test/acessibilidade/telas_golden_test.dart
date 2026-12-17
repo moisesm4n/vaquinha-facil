@@ -26,7 +26,14 @@ void main() {
           participanteDeTeste(),
           participanteDeTeste(id: 'p2', nome: 'João Lima', fone: '11912345678'),
         ],
-        g: [pagamentoDeTeste(participanteId: 'p2', numero: 2)],
+        // João pagou as semanas 1 e 2 de uma vez (RN-21).
+        g: [
+          pagamentoDeTeste(
+            participanteId: 'p2',
+            numero: null,
+            valor: const Money(2000),
+          ),
+        ],
       );
   });
   tearDown(() => banco.fechar());

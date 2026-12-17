@@ -131,8 +131,8 @@ void main() {
     await abrir(tester);
     expect(find.text('Oferta da igreja'), findsOneWidget);
     expect(find.text(r'Arrecadado até hoje: R$ 35,00'), findsOneWidget);
-    // Maria deve 3 semanas, Ana 5 e Zé 1: 9 × R$ 10,00.
-    expect(find.text(r'Falta: R$ 90,00'), findsOneWidget);
+    // Maria deve R\$ 25,00, Ana R\$ 50,00 e Zé R\$ 10,00 (RN-21).
+    expect(find.text(r'Falta: R$ 85,00'), findsOneWidget);
     expect(find.text('5 semanas até hoje'), findsOneWidget);
     expect(find.text('Quanto cada um pagou (3)'), findsOneWidget);
   });
@@ -142,10 +142,11 @@ void main() {
   ) async {
     await preparar();
     await abrir(tester);
-    // Sem valor anotado, a semana 2 conta o valor por pessoa.
+    // Sem valor anotado, a semana 2 conta o valor por pessoa; os R\$ 5,00 a
+    // mais da semana 1 abatem a semana 3 (RN-21).
     expect(find.text(r'Pagou R$ 25,00'), findsOneWidget);
     expect(find.text('2 de 5 semanas pagas'), findsOneWidget);
-    expect(find.text(r'Falta: R$ 30,00'), findsOneWidget);
+    expect(find.text(r'Falta: R$ 25,00'), findsOneWidget);
     // Quem saiu continua, com a data de saída.
     expect(find.text('1 de 2 semanas pagas'), findsOneWidget);
     expect(find.text('Saiu em 10/11/2026'), findsOneWidget);
@@ -222,10 +223,12 @@ void main() {
     expect(find.textContaining('semana'), findsNothing);
     expect(find.text(r'Pagou R$ 15,00'), findsOneWidget);
     expect(find.text(r'Pagou R$ 50,00'), findsOneWidget);
-    expect(find.text('Já pagou'), findsNWidgets(2));
+    expect(find.text('Já pagou'), findsOneWidget);
+    expect(find.text('Pagou uma parte'), findsOneWidget);
     expect(find.text('Ainda não pagou'), findsOneWidget);
     expect(find.text('Entrou depois do fim'), findsOneWidget);
-    expect(find.text(r'Falta: R$ 50,00'), findsNWidgets(2));
+    expect(find.text(r'Falta: R$ 50,00'), findsOneWidget);
+    expect(find.text(r'Falta: R$ 35,00'), findsOneWidget);
   });
 
   testWidgets('cada linha é lida inteira e é um botão (RNF-10)', (
@@ -236,7 +239,7 @@ void main() {
     await abrir(tester);
     expect(
       find.bySemanticsLabel(
-        r'Maria. Pagou R$ 25,00. 2 de 5 semanas pagas. Falta: R$ 30,00',
+        r'Maria. Pagou R$ 25,00. 2 de 5 semanas pagas. Falta: R$ 25,00',
       ),
       findsOneWidget,
     );

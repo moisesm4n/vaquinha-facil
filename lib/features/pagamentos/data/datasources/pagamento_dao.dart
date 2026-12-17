@@ -16,32 +16,6 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
   /// Cria o DAO sobre o banco.
   new(super.attachedDatabase);
 
-  /// Participantes do período e seus pagamentos nele (SDD 6.2).
-  ///
-  /// [inicio] e [fim] vêm do domínio; [fim] é o `Periodo.fimBloco`.
-  /// Sem ORDER BY: o domínio ordena (SDD 6.1).
-  JoinedSelectStatement<HasResultSet, dynamic> _relatorio(
-    String vaquinhaId,
-    int numero,
-    String inicio,
-    String? fim,
-  ) {
-    return select(participantes).join([
-      leftOuterJoin(
-        pagamentos,
-        pagamentos.participanteId.equalsExp(participantes.id) &
-            pagamentos.numeroPeriodo.equals(numero),
-      ),
-    ])..where(
-      participantes.vaquinhaId.equals(vaquinhaId) &
-          (fim == null
-              ? const Constant(true)
-              : participantes.entradaEm.isSmallerOrEqualValue(fim)) &
-          (participantes.saidaEm.isNull() |
-              participantes.saidaEm.isBiggerOrEqualValue(inicio)),
-    );
-  }
-
   List<LinhaDoPeriodoRow> _linhas(List<TypedResult> resultado) => [
     for (final r in resultado)
       (
@@ -50,18 +24,10 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
       ),
   ];
 
-  /// Relatório do período, atualizado a cada mudança.
-  Stream<List<LinhaDoPeriodoRow>> watchRelatorio(
-    String vaquinhaId,
-    int numero,
-    String inicio,
-    String? fim,
-  ) => _relatorio(vaquinhaId, numero, inicio, fim).watch().map(_linhas);
-
   /// Participantes e pagos do período de cada vaquinha, numa só consulta.
   ///
-  /// Mesmo filtro da consulta do relatório (SDD 6.2), agrupado por vaquinha
-  /// para o Início (RF-05, RNF-13). Vaquinha sem participantes não aparece.
+  /// Filtro de participação da SDD 5.3, agrupado por vaquinha para o Início
+  /// (RF-05, RNF-13). Vaquinha sem participantes não aparece.
   Stream<Map<String, ({int participantes, int pagos, int? ultimo})>>
   watchContagens(
     List<({String vaquinhaId, int numero, String inicio, String? fim})>
@@ -104,6 +70,45 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Cada participante das [vaquinhaIds] com a soma dos pagamentos sem
+  /// período e os com período, como `numero:centavos` separados por vírgula
+  /// (centavos vazio se não há valor anotado). RN-21.
+  ///
+  /// Quem não pagou nada vem com zero.
+  Stream<List<({ParticipanteRow participante, int livre, String? marcados})>>
+  watchTotais(Set<String> vaquinhaIds) {
+    const livre = CustomExpression<int>(
+      'COALESCE(SUM(CASE WHEN pagamentos.numero_periodo IS NULL '
+      'THEN pagamentos.valor_centavos END), 0)',
+    );
+    const marcados = CustomExpression<String>(
+      'GROUP_CONCAT(CASE WHEN pagamentos.numero_periodo IS NOT NULL '
+      "THEN pagamentos.numero_periodo || ':' || "
+      "IFNULL(pagamentos.valor_centavos, '') END)",
+    );
+    final consulta =
+        select(participantes).join([
+            leftOuterJoin(
+              pagamentos,
+              pagamentos.participanteId.equalsExp(participantes.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([livre, marcados])
+          ..where(participantes.vaquinhaId.isIn(vaquinhaIds))
+          ..groupBy([participantes.id]);
+    return consulta.watch().map(
+      (linhas) => [
+        for (final l in linhas)
+          (
+            participante: l.readTable(participantes),
+            livre: l.read(livre)!,
+            marcados: l.read(marcados),
+          ),
+      ],
+    );
+  }
+
   /// Participantes da vaquinha com cada pagamento deles (RF-38).
   ///
   /// Uma linha por pagamento; quem não pagou nada vem uma vez, sem pagamento.
@@ -117,11 +122,16 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
         _linhas,
       );
 
-  /// Pagamentos de um participante.
+  /// Pagamentos de um participante, do mais recente ao mais antigo.
+  ///
+  /// Pela data, porque o pagamento de saldo não tem período (RN-21).
   Future<List<PagamentoRow>> doParticipante(String participanteId) =>
       (select(pagamentos)
             ..where((p) => p.participanteId.equals(participanteId))
-            ..orderBy([(p) => OrderingTerm.desc(p.numeroPeriodo)]))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.dataPagamento),
+              (p) => OrderingTerm.desc(p.registradoEm),
+            ]))
           .get();
 
   /// Um pagamento.

@@ -103,6 +103,7 @@ void main() {
       WidgetTester tester, {
       required Periodo periodo,
       int atual = 5,
+      int? maximo,
       bool semanalV = true,
       bool comecaDepois = false,
       TamanhoTexto tamanho = TamanhoTexto.normal,
@@ -115,6 +116,7 @@ void main() {
           vaquinha: semanalV ? semanal : vaquinhaDeTeste(),
           periodo: periodo,
           numeroAtual: atual,
+          numeroMaximo: maximo ?? atual,
           comecaDepois: comecaDepois,
           onIrPara: pedidos.add,
         ),
@@ -215,6 +217,7 @@ void main() {
         vaquinha: semanal,
         periodo: Periodo(4, d(2026, 11, 23), d(2026, 11, 29)),
         numeroAtual: 5,
+        numeroMaximo: 8,
         comecaDepois: false,
         onIrPara: (_) {},
       ),

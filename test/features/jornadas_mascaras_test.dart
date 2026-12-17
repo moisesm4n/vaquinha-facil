@@ -63,7 +63,7 @@ void main() {
     await tester.tap(find.text('Salvar vaquinha'));
     await tester.pumpAndSettle();
     final v = banco.vaquinhas.values.single;
-    expect(v.valorContribuicao, const Money(150000));
+    expect(v.valorAtual?.valor, const Money(150000));
     expect(v.limiteParticipantes, 123);
   });
 

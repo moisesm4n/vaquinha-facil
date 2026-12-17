@@ -20,7 +20,8 @@ final class ObservarRelatorioPeriodo {
 
   /// Relatório do período [numero] da vaquinha [vaquinhaId].
   ///
-  /// Número nulo, menor que 1 ou depois do atual abre o atual (SDD 7.1).
+  /// Número nulo, menor que 1 ou além de 3 semanas depois do atual abre o
+  /// atual (RF-29, SDD 7.1).
   /// Recalcula na virada do dia; erros viram `ErroInesperado` (SDD 10.1).
   Stream<Result<RelatorioPeriodo>> call(String vaquinhaId, {int? numero}) {
     return observarDias(_clock)
@@ -41,15 +42,16 @@ final class ObservarRelatorioPeriodo {
       final atual = calendario.numeroAtual(hoje);
       final periodo = calendario.periodo(calendario.numeroValido(numero, hoje));
       return _pagamentos
-          .watchRelatorio(vaquinhaId, periodo)
+          .watchPorParticipante(vaquinhaId)
           .map(
-            (linhas) => Sucesso(
+            (participantes) => Sucesso(
               RelatorioPeriodo.montar(
                 vaquinha: vaquinha,
                 periodo: periodo,
                 numeroAtual: atual,
+                numeroMaximo: calendario.numeroMaximo(hoje),
                 hoje: hoje,
-                linhas: linhas,
+                participantes: participantes,
               ),
             ),
           );

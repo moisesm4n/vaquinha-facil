@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 
 import '../../../helpers/fakes.dart';
 
@@ -43,14 +44,20 @@ void main() {
     final c = v.copyWith(
       titulo: 'Novo',
       dataFinalizacao: () => null,
-      valorContribuicao: () => const Money(1000),
+      valores: const [
+        ValorVaquinha(
+          aPartirDe: 1,
+          modo: ModoValor.porPessoa,
+          valor: Money(1000),
+        ),
+      ],
       chavePix: () => 'chave',
       modeloMensagem: () => 'Oi',
     );
     expect(c.titulo, 'Novo');
     expect(c.dataFinalizacao, isNull);
     expect(c.limiteParticipantes, 10);
-    expect(c.valorContribuicao, const Money(1000));
+    expect(c.valorAtual?.valor, const Money(1000));
     expect(c.chavePix, 'chave');
     expect(c.modeloMensagem, 'Oi');
     expect(v.copyWith(), v);

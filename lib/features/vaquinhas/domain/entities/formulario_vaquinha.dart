@@ -2,6 +2,7 @@ import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/chave_pix.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 
 /// Campos do formulário de vaquinha, já convertidos pela tela (RF-01 a RF-07).
@@ -12,7 +13,8 @@ final class FormularioVaquinha {
     this.dataRecorrencia,
     this.dataFinalizacao,
     this.limiteParticipantes,
-    this.valorContribuicao,
+    this.valor,
+    this.modoValor = ModoValor.porPessoa,
     this.chavePix,
     this.diasPorSemana = 7,
   });
@@ -29,8 +31,8 @@ final class FormularioVaquinha {
   /// Campo do limite de participantes.
   static const campoLimite = 'limiteParticipantes';
 
-  /// Campo do valor por pessoa.
-  static const campoValor = 'valorContribuicao';
+  /// Campo do valor.
+  static const campoValor = 'valor';
 
   /// Campo da chave Pix.
   static const campoPix = 'chavePix';
@@ -68,6 +70,12 @@ final class FormularioVaquinha {
   /// Limite menor que os participantes ativos (RN-06).
   static const limiteAbaixoDosAtivos = 'limiteAbaixoDosAtivos';
 
+  /// Valor apagado numa vaquinha que já tem pagamentos (RN-20).
+  static const valorObrigatorio = 'valorObrigatorio';
+
+  /// Valor novo sem semana em que valer: a última já começou (RN-20).
+  static const valorSemSemana = 'valorSemSemana';
+
   /// Data de fim obrigatória ao reabrir com o fim já passado (RN-14).
   static const fimObrigatorioAoReabrir = 'fimObrigatorioAoReabrir';
 
@@ -83,8 +91,11 @@ final class FormularioVaquinha {
   /// Limite de participantes.
   final int? limiteParticipantes;
 
-  /// Valor por pessoa.
-  final Money? valorContribuicao;
+  /// Valor por pessoa ou total a dividir, conforme [modoValor] (RF-06).
+  final Money? valor;
+
+  /// Como o [valor] é cobrado.
+  final ModoValor modoValor;
 
   /// Chave Pix.
   final String? chavePix;
@@ -142,7 +153,7 @@ final class FormularioVaquinha {
     if (limite != null && (limite < 1 || limite > 500)) {
       erros.add(const ErroCampo(campoLimite, foraDaFaixa));
     }
-    final valor = valorContribuicao;
+    final valor = this.valor;
     if (valor != null && !valor.positivo) {
       erros.add(const ErroCampo(campoValor, naoPositivo));
     }

@@ -4,7 +4,10 @@
 import 'package:drift/drift.dart';
 import 'package:vaquinha_facil/core/database/tables/participantes.dart';
 
-/// Tabela `pagamentos` (SDD 6.1). Um por participante e período (RN-08).
+/// Tabela `pagamentos` (SDD 6.1).
+///
+/// Sem valor na vaquinha, um por participante e período (RN-08); com valor,
+/// sem período (RN-21). A UNIQUE aceita vários nulos.
 @DataClassName('PagamentoRow')
 class Pagamentos extends Table {
   TextColumn get id => text()();
@@ -13,7 +16,7 @@ class Pagamentos extends Table {
       text().references(Participantes, #id, onDelete: KeyAction.cascade)();
 
   IntColumn get numeroPeriodo =>
-      integer().check(numeroPeriodo.isBiggerOrEqualValue(1))();
+      integer().nullable().check(numeroPeriodo.isBiggerOrEqualValue(1))();
 
   TextColumn get dataPagamento => text()();
 

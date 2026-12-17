@@ -6,6 +6,7 @@ import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/cubit/historico_cubit.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/historico_participante.dart';
+import 'package:vaquinha_facil/features/relatorio/domain/entities/situacao_pagamento.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/ui/aviso_card.dart';
 import 'package:vaquinha_facil/shared/ui/avisos_pagamento.dart';
@@ -94,15 +95,21 @@ class _Historico extends StatelessWidget {
     final cubit = context.read<HistoricoCubit>();
     final p = h.participante;
     final saida = p.saidaEm;
-    // Cobra só quem deve a semana atual, a primeira da lista (RF-32).
-    final atualPendente = h.periodos.firstOrNull?.pagamento == null;
-    final podeCobrar = saida == null && h.periodos.isNotEmpty && atualPendente;
+    // Cobra só quem deve a semana atual (RF-32).
+    final atual = h.atual;
+    final podeCobrar =
+        saida == null &&
+        atual != null &&
+        atual.situacao != SituacaoPagamento.pago;
+    final comValor = h.vaquinha.temValor;
 
-    Future<void> pagamento(int numero) async {
+    Future<void> pagamento(PeriodoDoHistorico item) async {
       final r = await abrirPagamento(
         context,
         participanteId: p.id,
-        numeroPeriodo: numero,
+        numeroPeriodo: item.periodo.numero,
+        // Com valor, a semana paga abre o pagamento que a quitou (RN-21).
+        pagamentoId: comValor ? item.pagamento?.id : null,
       );
       // O histórico não observa o banco: relê depois da folha.
       await cubit.carregar();
@@ -128,6 +135,10 @@ class _Historico extends StatelessWidget {
         ),
         if (saida != null)
           Text(textos.saiuEm(saida.ddMmAaaa), style: tema.textTheme.bodyLarge),
+        if (h.saldo case final saldo?) ...[
+          const SizedBox(height: AppSpacing.md),
+          _CartaoSaldo(saldo),
+        ],
         if (podeCobrar) ...[
           const SizedBox(height: AppSpacing.md),
           Align(
@@ -163,13 +174,16 @@ class _Historico extends StatelessWidget {
                     style: tema.textTheme.titleMedium,
                   ),
                   StatusChip(item.situacao),
+                  if (comValor ? _detalheSaldo(textos, item) : null
+                      case final texto?)
+                    Text(texto, style: tema.textTheme.bodyMedium),
                   if (item.pagamento case final g?) ...[
                     Text(
                       textos.pagoEm(g.dataPagamento.ddMmAaaa),
                       style: tema.textTheme.bodyMedium,
                     ),
                     TextButton(
-                      onPressed: () => pagamento(item.periodo.numero),
+                      onPressed: () => pagamento(item),
                       child: Text(
                         textos.verPagamento,
                         semanticsLabel: textos.verPagamentoSemantica(p.nome),
@@ -178,7 +192,7 @@ class _Historico extends StatelessWidget {
                   ] else ...[
                     const SizedBox(height: AppSpacing.xs),
                     FilledButton.icon(
-                      onPressed: () => pagamento(item.periodo.numero),
+                      onPressed: () => pagamento(item),
                       icon: const Icon(Icons.check_rounded),
                       label: Text(
                         textos.marcarComoPago,
@@ -191,6 +205,59 @@ class _Historico extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// "Coberta pelo crédito", "A pagar R\$ X" ou "Falta R\$ X" (RN-21).
+String? _detalheSaldo(AppLocalizations textos, PeriodoDoHistorico item) {
+  final falta = item.falta;
+  if (item.futuro && item.situacao == SituacaoPagamento.pago) {
+    return item.pagamento == null ? null : textos.cobertaPeloCredito;
+  }
+  if (falta == null) return null;
+  return item.futuro
+      ? textos.aPagarValor(falta.formatado)
+      : textos.faltaValor(falta.formatado);
+}
+
+/// Quanto a pessoa pagou e o crédito ou o que está em aberto (RN-21).
+class _CartaoSaldo extends StatelessWidget {
+  const new(this.saldo);
+
+  final ResumoSaldo saldo;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = AppLocalizations.of(context);
+    final tema = Theme.of(context);
+    final (:pago, :credito, :emAberto) = saldo;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.xs,
+          children: [
+            Text(
+              textos.pagouAteAgora(pago.formatado),
+              style: tema.textTheme.titleMedium,
+            ),
+            if (emAberto.positivo)
+              Text(
+                textos.emAbertoValor(emAberto.formatado),
+                style: tema.textTheme.bodyLarge,
+              )
+            else if (credito.positivo)
+              Text(
+                textos.creditoValor(credito.formatado),
+                style: tema.textTheme.bodyLarge,
+              )
+            else
+              Text(textos.emDia, style: tema.textTheme.bodyLarge),
+          ],
+        ),
+      ),
     );
   }
 }

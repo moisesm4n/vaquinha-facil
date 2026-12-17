@@ -111,6 +111,7 @@ final _rotasDaVaquinha = <RouteBase>[
         builder: (_, state) => ParticipanteFormPage(
           vaquinhaId: _vaquinhaId(state),
           participanteId: _participanteId(state),
+          abrirPagamento: showPagamentoSheet,
         ),
       ),
     ],

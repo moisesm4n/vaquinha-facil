@@ -17,7 +17,7 @@ O Vaquinha Fácil será um app Flutter só para Android, offline-first, com banc
 | ID    | Decisão                                                                                                           | Motivo                                                                                                                                                                                        | Alternativa descartada                                                          |
 |-------|-------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
 | AD-01 | Banco SQLite local via Drift, sem backend remoto (confirmado).                                                    | P-01 e P-02: só o organizador usa o app e os dados ficam no aparelho; consultas relacionais por período; streams reativas; migrações tipadas (RNF-18).                                        | Firebase (exige conta e internet); Hive/Isar (fracos em consultas relacionais). |
-| AD-02 | Períodos calculados, não armazenados. O pagamento guarda só `numeroPeriodo`.                                      | RN-02 e RN-03 tornam o período uma função pura das datas; evita sincronizar tabelas de período. RN-05 trava a data de recorrência quando há pagamentos, então o número nunca muda de sentido. | Tabela de períodos gerada por job.                                              |
+| AD-02 | Períodos calculados, não armazenados. O pagamento guarda só `numeroPeriodo` (sem valor na vaquinha) ou nada (com valor: o saldo decide os períodos, RN-21). | RN-02 e RN-03 tornam o período uma função pura das datas; evita sincronizar tabelas de período. RN-05 trava a data de recorrência quando há pagamentos, então o número nunca muda de sentido. | Tabela de períodos gerada por job.                                              |
 | AD-03 | Clean Architecture com camadas domain, data e presentation, organizadas por feature.                              | Domínio puro em Dart, testável sem Flutter (RNF-27); troca futura do armazenamento por backend (roadmap v2.0) sem mexer no domínio.                                                           | MVC simples (mistura regra com UI).                                             |
 | AD-04 | flutter_bloc: Cubit para telas simples, Bloc para telas com eventos concorrentes.                                 | Escolha confirmada pelo time: estados explícitos e testáveis com bloc_test.                                                                                                                   | Riverpod.                                                                       |
 | AD-05 | Datas de calendário gravadas como texto ISO `AAAA-MM-DD`; instantes como inteiro UTC em milissegundos.            | RN-17: comparação por dia, sem erro de fuso horário.                                                                                                                                          | DateTime único para tudo.                                                       |
@@ -137,7 +137,7 @@ final class Vaquinha extends Equatable {
   final int diasPorSemana;             // 7 ou 5 (RN-02); a semana seguinte começa 7 dias depois
   final CalendarDate? dataFinalizacao; // RF-02
   final int? limiteParticipantes;      // 1..500 (RF-04)
-  final Money? valorContribuicao;      // RF-06
+  final List<ValorVaquinha> valores;   // RF-06, RN-20; vazia = sem valor
   final String? chavePix;              // RF-07
   final String? modeloMensagem;        // RF-34; null = padrão RN-16
   final CalendarDate dataCriacao;      // dia local da criação (RN-01, RN-17)
@@ -149,6 +149,17 @@ final class Vaquinha extends Equatable {
         (final f?, final e?) => f.isBefore(e) ? f : e,
         (final f, final e) => f ?? e,
       };
+
+  bool get temValor => valores.isNotEmpty;
+  ValorVaquinha? get valorAtual => valores.lastOrNull; // o mais novo
+}
+
+enum ModoValor { porPessoa, total } // total = dividido entre quem participa (RN-22)
+
+final class ValorVaquinha extends Equatable {
+  final int aPartirDe;                 // 1º período em que vale (RN-20)
+  final ModoValor modo;
+  final Money valor;                   // > 0
 }
 
 final class Participante extends Equatable {
@@ -160,7 +171,7 @@ final class Participante extends Equatable {
 
 final class Pagamento extends Equatable {
   final String id, participanteId;
-  final int numeroPeriodo;             // AD-02
+  final int? numeroPeriodo;            // AD-02; nulo = pagamento de saldo (RN-21)
   final CalendarDate dataPagamento;    // nunca futura (RN-11)
   final Money? valor;                  // RF-25
   final FormaPagamento? forma;         // pix | dinheiro | outro (RF-26)
@@ -175,8 +186,10 @@ final class Pagamento extends Equatable {
 | `PhoneNumber`  | Recebe dígitos com ou sem +55, valida DDD + 8 ou 9 dígitos, guarda E.164 e expõe `formatado` e `paraWhatsApp` (RF-14, RN-15).         |
 | `Money`        | Valor em centavos (`int`), sem `double`; formatação `R$ 10,00`.                                                                       |
 | `Periodo`      | `numero`, `inicio`, `fim?` (nulo só em vaquinha única sem data de fim).                                                               |
+| `TabelaDevidos` | Devido de cada pessoa em cada período (RN-22): o `ValorVaquinha` de maior `aPartirDe` ≤ número; por pessoa, ou o total `dividido` pelos participantes do período, com os centavos arredondados para cima. |
+| `SaldoParticipante` | Saldo de uma pessoa (RN-21): `SemanaDoSaldo` por período (devido, coberto, falta, `quitadaPor`), `totalPago`, `emAberto` até hoje, `credito`, `faltaAte(n)`, `abertosAntesDe(n)`. `calcular` usa os pagamentos; `doTotal`, só a soma (Início). |
 
-**Refinamento do modelo conceitual.** Dois campos foram acrescentados à Vaquinha. `encerradaEm` guarda o encerramento manual sem apagar a data de finalização escolhida, então reabrir (RN-14) não perde essa informação. `dataCriacao` guarda o dia da criação no fuso do aparelho, pelo `Clock`: derivá-lo de `criadaEm` (UTC) faria uma vaquinha criada depois das 21h (UTC−3) começar no dia seguinte.
+**Refinamento do modelo conceitual.** Dois campos foram acrescentados à Vaquinha. `encerradaEm` guarda o encerramento manual sem apagar a data de finalização escolhida, então reabrir (RN-14) não perde essa informação. `dataCriacao` guarda o dia da criação no fuso do aparelho, pelo `Clock`: derivá-lo de `criadaEm` (UTC) faria uma vaquinha criada depois das 21h (UTC−3) começar no dia seguinte. Na v3, o valor único `valorContribuicao` virou a lista `valores`, para guardar o histórico (RN-20) e o modo (RN-22).
 
 ### 5.2 Calendário de períodos (RN-01 a RN-04, RN-13)
 
@@ -229,11 +242,13 @@ Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 
 
 - **Participa do período** se `entradaEm <= periodo.fimBloco` (ou nulo; é o `fim`, exceto na semana de 5 dias, em que inclui os 2 dias seguintes) e (`saidaEm == null` ou `saidaEm >= periodo.inicio`) (RN-09, RN-10).
 
-- **Situação** (RN-12): `pago` se existe pagamento com aquele `numeroPeriodo`; senão `atrasado` se `periodo.fim` não é nulo e `hoje > periodo.fim`; senão `pendente`.
+- **Situação** (RN-12): sem valor, `pago` se existe pagamento com aquele `numeroPeriodo`; com valor, se `SaldoParticipante.semana(n).paga`. Senão `atrasado` se `periodo.fim` não é nulo e `hoje > periodo.fim`; senão `pendente`.
+
+- **Saldo** (RN-20 a RN-22): `SaldoParticipante.calcular` percorre os períodos de 1 até o maior pedido (atual + 3, ou o fim), só os que a pessoa participa, com o devido da `TabelaDevidos`. Primeiro, cada pagamento com `numeroPeriodo` (de antes do saldo) cobre o seu período, até o devido; sem valor anotado, vale o devido. Depois, em ordem de `dataPagamento` e `registradoEm`, o resto de cada pagamento quita o período em aberto mais antigo e passa ao seguinte. `credito = totalPago − devido até o período atual`, se positivo.
 
 - **Vaquinha encerrada** (RN-13): `encerradaEm != null` ou `hoje > dataFinalizacao`.
 
-- **Resumo do período** (RF-30): sempre `pagos` e `faltam`. `arrecadado = soma(valor ?? valorContribuicao)` dos pagamentos que têm algum desses valores; aparece quando é maior que zero. `pendente = faltam × valorContribuicao` só existe quando a vaquinha tem `valorContribuicao`: sem ele, o resumo mostra no máximo "Arrecadado", nunca "Falta".
+- **Resumo do período** (RF-30): sempre `pagos` e `faltam`. Com valor, `arrecadado` soma o `coberto` de cada pessoa no período e `pendente`, a `falta`. Sem valor, `arrecadado` soma o `valor` anotado dos pagamentos do período e aparece quando é maior que zero; não há `pendente`, então o resumo mostra no máximo "Arrecadado", nunca "Falta".
 
 ### 5.4 Casos de uso
 
@@ -241,26 +256,27 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 
 | Caso de uso                                | Requisitos                 | Validações e efeitos                                                                                                                 |
 |--------------------------------------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| `CriarVaquinha`                            | RF-01 a RF-07              | Título 3..60; fim ≥ recorrência e ≥ hoje; limite 1..500; valor \> 0.                                                                 |
-| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05), mas não a de `diasPorSemana`, que não muda os números; limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima). |
+| `CriarVaquinha`                            | RF-01 a RF-07              | Título 3..60; fim ≥ recorrência e ≥ hoje; limite 1..500; valor \> 0, gravado como `[ValorVaquinha(1, modo, valor)]`.                 |
+| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05), mas não a de `diasPorSemana`, que não muda os números; limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima; só pagamentos com `numeroPeriodo` contam). Valor (RN-20, `HistoricoValores`): igual ao atual não mexe; sem pagamentos, vale desde o 1; com pagamentos, do atual se ainda não começou, senão do seguinte, e substitui os que começam a partir dele; apagar o valor com pagamentos devolve `valorObrigatorio`; valor novo que começaria depois do último período (com o fim do formulário) devolve `valorSemSemana`. |
 | `EncerrarVaquinha` / `ReabrirVaquinha`     | RF-09, RN-13, RN-14        | Encerrar grava `encerradaEm = hoje` e não toca em `dataFinalizacao`. Reabrir limpa `encerradaEm`; se `dataFinalizacao` já passou, recebe na mesma operação uma nova data futura ou nula. |
 | `ExcluirVaquinha`                          | RF-10, RN-18               | Exclusão em cascata numa transação.                                                                                                  |
-| `ObservarVaquinhas`                        | RF-05, RF-11               | Stream de `VaquinhaResumo` (período atual, X de Y), separando ativas e encerradas.                                                   |
+| `ObservarVaquinhas`                        | RF-05, RF-11               | Stream de `VaquinhaResumo` (período atual, X de Y), separando ativas e encerradas. Sem valor, conta por `watchContagens`; com valor, por `watchTotais` e `SaldoParticipante.doTotal` (6.2). |
 | `AdicionarParticipante`                    | RF-13, RF-14, RF-16, RF-19 | Nome 2..60; telefone válido; entrada opcional, ≤ hoje e ≥ início da vaquinha (padrão hoje, RN-10); limite (RN-07); vaquinha não encerrada (RN-14); devolve aviso `TelefoneDuplicado` sem bloquear. |
 | `EditarParticipante`                       | RF-17                      | Mesmas validações de nome e telefone; a entrada, se mudou, segue `LimitesEntrada` (5.3), que devolve a data máxima no erro.          |
 | `ObterParticipante`                        | RF-17                      | Devolve o participante e os `LimitesEntrada` da edição; `NaoEncontrado` sem participante ou vaquinha.                                |
 | `RemoverParticipante`                      | RF-18, RN-09               | Grava `saidaEm = hoje`; não apaga pagamentos.                                                                                        |
-| `RegistrarPagamento`                       | RF-21, RF-23, RF-25, RF-26 | Data ≤ hoje (RN-11); período ≤ atual; participante participa do período; se já existe, devolve `PagamentoJaExiste` com o id (RN-08). |
-| `EditarPagamento`                          | RF-22                      | Mesmas validações de data.                                                                                                           |
+| `RegistrarPagamento`                       | RF-21, RF-23, RF-25, RF-26 | Data ≤ hoje (RN-11). Sem valor: período de 1 a `numeroMaximo` (atual + 3, RF-29); participante participa do período; se já existe, devolve `PagamentoJaExiste` com o id (RN-08). Com valor: `valor` obrigatório (`valorObrigatorio`) e gravado sem período (RN-21). |
+| `EditarPagamento`                          | RF-22                      | Mesmas validações de data; pagamento de saldo exige valor.                                                                           |
 | `DesfazerPagamento`                        | RF-24                      | Remove o registro; o "Desfazer" de 10 s usa o mesmo caso de uso.                                                                     |
-| `ObservarRelatorioPeriodo`                 | RF-12, RF-28, RF-29, RF-30 | Stream de `RelatorioPeriodo` (período, faltam, pagaram, resumo) para o número pedido.                                                |
+| `ObservarRelatorioPeriodo`                 | RF-12, RF-28, RF-29, RF-30 | Stream de `RelatorioPeriodo` (período, faltam, pagaram, resumo, `numeroMaximo`) para o número pedido; com valor, cada linha traz a `falta`. |
 | `ObservarRelatorioGeral`                   | RF-38                      | Stream de `RelatorioGeral`: períodos já começados, total arrecadado, quanto falta e uma linha por pessoa (quem saiu inclusive), da que pagou mais para a que pagou menos. |
-| `ObterHistoricoParticipante`               | RF-27                      | Lista período a período, do mais recente ao mais antigo, com a situação.                                                             |
-| `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. |
+| `ObterHistoricoParticipante`               | RF-27                      | Lista período a período, de `numeroMaximo` ao 1, com a situação; com valor, cada período traz `falta` e `futuro`, e o resumo do saldo (pago, crédito, em aberto). |
+| `ObservarContribuicoes`                    | RF-25, RN-21               | Stream dos pagamentos da pessoa, mais recente primeiro, com pago, crédito e em aberto; `Sucesso(null)` se a vaquinha não tem valor. |
+| `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. Com valor, `{valor}` é `faltaAte` do período, atrasos inclusive, ou o devido se já está pago. |
 | `CobrarParticipante`                       | RF-32                      | Monta a mensagem e chama `CobrancaGateway.enviar`.                                                                                   |
 | `MontarFilaCobranca`                       | RF-33                      | Lista ordenada de `RelatorioPeriodo.cobraveis`: quem falta, numa semana que já começou, sem quem saiu da vaquinha. A mesma regra decide o "Cobrar" de cada linha. |
 | `ObterModeloMensagem` / `SalvarModeloMensagem` | RF-34                  | Lê o modelo em uso, o primeiro participante ativo para a prévia e a semana atual; salvar grava `null` quando o texto está vazio ou é igual ao padrão. |
-| `ObterPagamentoDoPeriodo`                  | RF-21, RF-22               | Pessoa, período, pagamento existente e hoje, para a folha de pagamento.                                                              |
+| `ObterPagamentoDoPeriodo`                  | RF-21, RF-22, RF-23        | Pessoa, período (opcional), pagamento existente (pelo período ou pelo id) e hoje, para a folha. Com valor, num pagamento novo: `sugestao` = `faltaAte(n)` (ou `emAberto`, sem período) e `atrasadas` = `abertosAntesDe(n)`. |
 | `EscolherContato`                          | RF-15, RNF-22              | Diz se já há acesso à agenda; abre o seletor e devolve o nome e o primeiro celular válido, formatado. Permissão negada vira `ContatosNegado`. |
 | `CompartilharRelatorio`                    | RF-31                      | Gera texto do relatório e chama `CompartilhamentoGateway`.                                                                           |
 | `ExportarBackup`                           | RF-35                      | Lê as três tabelas numa transação e gera o JSON versionado; oferece o arquivo pelo `ArquivoGateway`.                                 |
@@ -272,7 +288,7 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 
 O armazenamento é um arquivo SQLite no diretório privado do app, acessado via Drift, com três tabelas, chaves estrangeiras ligadas e exclusão em cascata. Preferências simples ficam no `shared_preferences`.
 
-### 6.1 Esquema (versão 2)
+### 6.1 Esquema (versão 3)
 
 ```sql
 CREATE TABLE vaquinhas (
@@ -282,7 +298,7 @@ CREATE TABLE vaquinhas (
   dias_por_semana       INTEGER NOT NULL DEFAULT 7 CHECK (dias_por_semana IN (5, 7)), -- v2
   data_finalizacao      TEXT,
   limite_participantes  INTEGER CHECK (limite_participantes BETWEEN 1 AND 500),
-  valor_centavos        INTEGER CHECK (valor_centavos > 0),
+  valores               TEXT NOT NULL DEFAULT '[]', -- v3: [{"aPartirDe": 1, "modo": "porPessoa", "centavos": 1000}]
   chave_pix             TEXT,
   modelo_mensagem       TEXT,
   data_criacao          TEXT NOT NULL,              -- 'AAAA-MM-DD', fuso do aparelho
@@ -303,47 +319,51 @@ CREATE INDEX idx_participantes_vaquinha ON participantes(vaquinha_id, saida_em);
 CREATE TABLE pagamentos (
   id               TEXT PRIMARY KEY,
   participante_id  TEXT NOT NULL REFERENCES participantes(id) ON DELETE CASCADE,
-  numero_periodo   INTEGER NOT NULL CHECK (numero_periodo >= 1),
+  numero_periodo   INTEGER CHECK (numero_periodo >= 1), -- v3: nulo = saldo (RN-21)
   data_pagamento   TEXT NOT NULL,
   valor_centavos   INTEGER,
   forma            TEXT CHECK (forma IN ('pix','dinheiro','outro')),
   observacao       TEXT,
   registrado_em    INTEGER NOT NULL,
-  UNIQUE (participante_id, numero_periodo)          -- RN-08
+  UNIQUE (participante_id, numero_periodo)          -- RN-08; aceita vários nulos
 );
 -- o índice criado pela UNIQUE (participante_id, numero_periodo) atende o JOIN do relatório
 ```
 
 - `PRAGMA foreign_keys = ON` é ativado em `beforeOpen`.
 
-- A restrição `UNIQUE` garante RN-08 mesmo com toques duplos; o repositório converte a violação em `PagamentoJaExiste`.
+- A restrição `UNIQUE` garante RN-08 mesmo com toques duplos; o repositório converte a violação em `PagamentoJaExiste`. No SQLite, nulos não se repetem na `UNIQUE`, então os pagamentos de saldo podem ser vários.
+
+- `valores` é JSON em texto: a lista é curta (um item por mudança de valor) e sempre lida inteira com a vaquinha. O backup confere a ordem, os modos e os centavos.
 
 - A ordenação de nomes é feita só no Dart, sem acentos e sem diferença de maiúsculas (normalização em `core/`), para "Álvaro" ficar junto de "Alberto". O SQL não ordena: `COLLATE NOCASE` só ignora caixa em ASCII e poria "Álvaro" depois de "Z".
 
-### 6.2 Consulta do relatório
+### 6.2 Consultas
 
-O DAO expõe um `watch` que junta participantes da vaquinha e pagamentos do período pedido. O filtro de participação (5.3) recebe as datas do período já calculadas pelo domínio; `:fim` é o `fimBloco`:
-
-```sql
-SELECT p.*, g.id AS pg_id, g.data_pagamento, g.valor_centavos AS pg_valor
-FROM participantes p
-LEFT JOIN pagamentos g
-  ON g.participante_id = p.id AND g.numero_periodo = :numero
-WHERE p.vaquinha_id = :vaquinhaId
-  AND (:fim IS NULL OR p.entrada_em <= :fim)
-  AND (p.saida_em IS NULL OR p.saida_em >= :inicio);
--- sem ORDER BY: o domínio ordena os nomes (6.1)
-```
-
-Com 500 participantes, a consulta lê no máximo 500 linhas mais 500 pagamentos por índice, dentro dos 300 ms de RNF-13.
-
-O relatório geral (RF-38) usa um segundo `watch`, sem filtro de período: cada participante da vaquinha, quem saiu inclusive, com todos os pagamentos dele. Vem uma linha por pagamento, e quem nunca pagou vem uma vez, sem pagamento; o repositório agrupa por participante e o domínio (`RelatorioGeral.montar`) calcula os períodos devidos com o mesmo filtro de participação (5.3).
+O Detalhe (RF-28), o Histórico (RF-27), as Contribuições e o relatório geral (RF-38) usam o mesmo `watch`: cada participante da vaquinha, quem saiu inclusive, com todos os pagamentos dele. Vem uma linha por pagamento, e quem nunca pagou vem uma vez, sem pagamento; o repositório agrupa por participante. O domínio aplica o filtro de participação (5.3) e, com valor, calcula o saldo (RN-21), que precisa de todos os pagamentos da pessoa, não só os do período.
 
 ```sql
 SELECT p.*, g.*
 FROM participantes p
 LEFT JOIN pagamentos g ON g.participante_id = p.id
-WHERE p.vaquinha_id = :vaquinhaId;
+WHERE p.vaquinha_id = :vaquinhaId
+ORDER BY g.data_pagamento DESC, g.registrado_em DESC;
+-- os nomes o domínio ordena (6.1)
+```
+
+Com 500 participantes e 104 semanas, são até 52 mil linhas, lidas pelo índice de `participante_id`; o saldo é uma passada por pessoa. Medido em 2026-12-17 nesse pior caso (desktop, banco em memória): cerca de 0,5 s para ler e montar a semana, quase tudo na consulta. O registro em si (RNF-13) é um `INSERT` e não espera essa leitura; a lista se atualiza depois.
+
+O Início (RF-05) observa várias vaquinhas de uma vez. Sem valor, `watchContagens` conta os pagamentos com o número do período atual de cada uma. Com valor, `watchTotais` traz a soma dos pagamentos sem período de cada pessoa e os com período (`numero:centavos`), e `SaldoParticipante.doTotal` decide quem cobre o período atual:
+
+```sql
+SELECT p.*,
+       coalesce(sum(CASE WHEN g.numero_periodo IS NULL THEN g.valor_centavos END), 0) AS livre,
+       group_concat(CASE WHEN g.numero_periodo IS NOT NULL
+                    THEN g.numero_periodo || ':' || ifnull(g.valor_centavos, '') END) AS marcados
+FROM participantes p
+LEFT JOIN pagamentos g ON g.participante_id = p.id
+WHERE p.vaquinha_id IN (:ids)
+GROUP BY p.id;
 ```
 
 ### 6.3 Repositórios
@@ -352,15 +372,15 @@ WHERE p.vaquinha_id = :vaquinhaId;
 |--------------------------|-------------------------------------------------|----------------------------------------------------------------------------------------------------|
 | `VaquinhaRepository`     | `VaquinhaRepositoryImpl(VaquinhaDao)`           | `watchTodas()`, `watchPorId()`, `salvar()`, `excluir()`, `temPagamentos()`, `maiorPeriodoPago()`   |
 | `ParticipanteRepository` | `ParticipanteRepositoryImpl(ParticipanteDao)`   | `watchDaVaquinha()`, `contarAtivos()`, `existeTelefone()`, `salvar()`, `marcarSaida()`             |
-| `PagamentoRepository`    | `PagamentoRepositoryImpl(PagamentoDao)`         | `watchRelatorio(vaquinhaId, periodo)`, `watchPorParticipante(vaquinhaId)`, `doParticipante()`, `inserir()`, `atualizar()`, `remover()` |
+| `PagamentoRepository`    | `PagamentoRepositoryImpl(PagamentoDao)`         | `watchPorParticipante(vaquinhaId)`, `watchContagens(periodos)`, `watchTotais(vaquinhaIds)`, `doParticipante()`, `porId()`, `doPeriodo()`, `inserir()`, `atualizar()`, `remover()` |
 | `PreferenciasRepository` | `PreferenciasRepositoryImpl(SharedPreferences)` | `tamanhoTexto`, `onboardingVisto`                                                                  |
 | `BackupRepository`       | `BackupRepositoryImpl(AppDatabase)`             | `exportarJson()`, `restaurarJson()`                                                                |
 
 ### 6.4 Migrações e backup
 
-- `schemaVersion` começou em 1 e está em 2. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` (`stepByStep`, gerado por `drift_dev make-migrations`) e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18). A v2 acrescenta `dias_por_semana` com padrão 7, então as vaquinhas existentes seguem com semanas de 7 dias.
+- `schemaVersion` começou em 1 e está em 3. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` (`stepByStep`, gerado por `drift_dev make-migrations`) e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18). A v2 acrescenta `dias_por_semana` com padrão 7, então as vaquinhas existentes seguem com semanas de 7 dias. A v3 troca `vaquinhas.valor_centavos` por `valores` (o valor antigo vira `[{"aPartirDe": 1, "modo": "porPessoa", ...}]`), preenche o valor dos pagamentos sem valor com o da vaquinha e deixa `numero_periodo` aceitar nulo. As tabelas são refeitas com `TableMigration`; por isso `onUpgrade` desliga `foreign_keys` e roda numa transação, para a recriação não apagar em cascata. Antes de gravar, `PRAGMA foreign_key_check` procura linhas órfãs; se achar, a transação é desfeita e o banco fica na versão anterior.
 
-- O backup é um JSON `{ "formato": 2, "exportadoEm": ..., "vaquinhas": [...], "participantes": [...], "pagamentos": [...] }`. Restaurar valida `formato`, recusa arquivo inválido com mensagem clara e substitui todos os dados numa única transação. Aceita o formato 1 (sem `diasPorSemana`, lido como 7) e o 2; uma versão antiga do app recusa o formato 2 em vez de perder a semana de 5 dias.
+- O backup é um JSON `{ "formato": 3, "exportadoEm": ..., "vaquinhas": [...], "participantes": [...], "pagamentos": [...] }`. Restaurar valida `formato`, recusa arquivo inválido com mensagem clara e substitui todos os dados numa única transação. Aceita o formato 1 (sem `diasPorSemana`, lido como 7), o 2 e o 3; formatos 1 e 2 convertem `valorCentavos` em `valores` e preenchem o valor dos pagamentos, como a migração. Uma versão antiga do app recusa o formato 3 em vez de perder o histórico de valores.
 
 ## 7. Apresentação
 
@@ -388,9 +408,9 @@ Esta tabela é a fonte única das rotas (nomes, caminhos e parâmetros); o Docum
 
 - `redirect` envia para `/boas-vindas` enquanto `onboardingVisto` for falso. O destino original não é guardado: sem deep link externo na v1.0, a primeira abertura sempre segue para o Início.
 
-- A semana exibida vive no parâmetro `semana` (o número do período, RN-02); sem ele, abre a semana atual. Assim o botão Voltar do Android e o estado restaurado após o sistema encerrar o app mantêm a semana certa. O router aceita só inteiros a partir de 1; o `VaquinhaDetalheCubit` e o `CobrarTodosCubit` tratam um número sem período correspondente (depois da semana atual, ou da última numa vaquinha encerrada) como ausente e abrem a semana atual.
+- A semana exibida vive no parâmetro `semana` (o número do período, RN-02); sem ele, abre a semana atual. Assim o botão Voltar do Android e o estado restaurado após o sistema encerrar o app mantêm a semana certa. O router aceita só inteiros a partir de 1; o `VaquinhaDetalheCubit` e o `CobrarTodosCubit` tratam um número sem período correspondente (mais de 3 depois da semana atual, RF-29, ou da última numa vaquinha encerrada) como ausente e abrem a semana atual.
 
-- A folha de pagamento não é rota: abre por `showPagamentoSheet(context, participanteId: …, numeroPeriodo: …)`, com `isScrollControlled: true` para crescer com fonte grande, e chega às páginas pelo router (regra 4 da seção 4). O `PagamentoSheetCubit` procura o pagamento daquele período; se existir (RN-08), a folha abre em modo edição.
+- A folha de pagamento não é rota: abre por `showPagamentoSheet(context, participanteId: …, numeroPeriodo: …, pagamentoId: …)` (período e id opcionais: sem período, é contribuição de saldo; com id, edita aquele pagamento), com `isScrollControlled: true` para crescer com fonte grande, e chega às páginas pelo router (regra 4 da seção 4). O `PagamentoSheetCubit` procura o pagamento daquele período; se existir (RN-08), a folha abre em modo edição.
 
 ### 7.2 Estado (Bloc)
 
@@ -400,7 +420,7 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 |------------------------------------------------------|--------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | `InicioCubit`                                        | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `VaquinhaDetalheCubit`                               | `RelatorioPeriodo`, número da semana exibida, `podeAvancar`, `podeVoltar`, `encerrada`     | `ObservarRelatorioPeriodo`, `CobrarParticipante`, `CompartilharRelatorio`, `DesfazerPagamento` |
-| `VaquinhaFormCubit`                                  | campos, erros por campo, `recorrenciaBloqueada`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
+| `VaquinhaFormCubit`                                  | campos, erros por campo, `temPagamentos`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
 | `ParticipanteFormCubit`                              | campos, erros, `limites` da entrada, `avisoTelefoneDuplicado`, `limiteAtingido`            | `AdicionarParticipante`, `EditarParticipante`, `ObterParticipante`, `RemoverParticipante`, `EscolherContato`        |
 | `RelatoriosCubit`                                    | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `RelatorioGeralCubit`                                | `carregando | pronto(RelatorioGeral) | naoEncontrado | erro`                                 | `ObservarRelatorioGeral`                                                                       |
@@ -459,7 +479,7 @@ Registrar um pagamento (HU-04) passa por todas as camadas uma única vez. A tela
 
 *Figura: sequência · registrar pagamento (HU-04), 13 passos*
 
-Setas cheias são chamadas; tracejadas são respostas e eventos. Se a validação do passo 5 falhar, o caso de uso devolve a `Failure` ao `PagamentoSheetCubit`, que mostra o erro no campo de data. Se já houver pagamento na semana (RN-08), a folha passa para o modo edição. "Desfazer" (passo 13) chama `DesfazerPagamento`, e o mesmo `watch` devolve o participante para "Falta pagar".
+Setas cheias são chamadas; tracejadas são respostas e eventos. Se a validação do passo 5 falhar, o caso de uso devolve a `Failure` ao `PagamentoSheetCubit`, que mostra o erro no campo de data. Se já houver pagamento na semana (RN-08), a folha passa para o modo edição. Com valor, o passo 5 grava o pagamento sem período, e o `watch` recalcula o saldo de todas as semanas (RN-21). "Desfazer" (passo 13) chama `DesfazerPagamento`, e o mesmo `watch` devolve o participante para "Falta pagar".
 
 ## 10. Erros, observabilidade, segurança e privacidade
 
@@ -513,7 +533,7 @@ A maior parte dos testes fica no domínio, onde estão as regras; cada história
 | Nível              | Ferramentas                                       | O que cobre                                                                                                                                                                                                           |
 |--------------------|---------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Unitário — domínio | `test`, `mocktail`                                | `CalendarioVaquinha` (bordas: início antes da recorrência, último período truncado, semana de 5 dias, virada de ano, horário de verão), `PhoneNumber`, `Money`, situação, todos os casos de uso com repositórios falsos e `Clock` fixo. |
-| Unitário — dados   | Drift com `NativeDatabase.memory()`               | DAOs, cascata, `UNIQUE` de RN-08, consulta do relatório, migrações com `drift_dev schema`, ida e volta do backup.                                                                                                     |
+| Unitário — dados   | Drift com `NativeDatabase.memory()`               | DAOs, cascata, `UNIQUE` de RN-08, consultas de 6.2, saldo, migrações com `drift_dev schema`, ida e volta do backup.                                                                                                     |
 | Bloc/Cubit         | `bloc_test`                                       | Sequências de estados, "Desfazer" em 10 s com `fake_async`, fila de cobrança.                                                                                                                                         |
 | Widget             | `flutter_test`                                    | Telas com estados vazio, erro e cheio; `textScaler` 2.0 sem overflow (RNF-04); rótulos semânticos (RNF-10); `meetsGuideline(androidTapTargetGuideline)` e `textContrastGuideline` (RNF-02, RNF-03).                   |
 | Golden             | `matchesGoldenFile`                               | Componentes do design system em texto Normal e Muito grande; cada tela em claro e escuro, Normal e Muito grande.                                                                                                      |

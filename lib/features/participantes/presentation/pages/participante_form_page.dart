@@ -11,8 +11,10 @@ import 'package:vaquinha_facil/features/participantes/domain/entities/formulario
 import 'package:vaquinha_facil/features/participantes/domain/entities/limites_entrada.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/cubit/participante_form_cubit.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/widgets/erros_participante.dart';
+import 'package:vaquinha_facil/features/participantes/presentation/widgets/secao_contribuicoes.dart';
 import 'package:vaquinha_facil/l10n/gen/app_localizations.dart';
 import 'package:vaquinha_facil/shared/estado/carga.dart';
+import 'package:vaquinha_facil/shared/ui/avisos_pagamento.dart';
 import 'package:vaquinha_facil/shared/ui/barra_acao_inferior.dart';
 import 'package:vaquinha_facil/shared/ui/barra_superior.dart';
 import 'package:vaquinha_facil/shared/ui/campo_data.dart';
@@ -25,13 +27,21 @@ import 'package:vaquinha_facil/shared/ui/mascaras.dart';
 /// Adicionar ou editar participante (RF-13 a RF-19, Design 5.6).
 class ParticipanteFormPage extends StatelessWidget {
   /// Cria a tela; com [participanteId], edita o participante existente.
-  const new({required this.vaquinhaId, super.key, this.participanteId});
+  const new({
+    required this.vaquinhaId,
+    super.key,
+    this.participanteId,
+    this.abrirPagamento,
+  });
 
   /// Vaquinha do participante.
   final String vaquinhaId;
 
   /// Participante em edição; nulo ao adicionar.
   final String? participanteId;
+
+  /// Abre a folha de pagamento das contribuições, na edição (RF-25).
+  final AbrirPagamento? abrirPagamento;
 
   @override
   Widget build(BuildContext context) {
@@ -47,13 +57,15 @@ class ParticipanteFormPage extends StatelessWidget {
         vaquinhaId: vaquinhaId,
         participanteId: participanteId,
       )..carregar().ignore(),
-      child: const _FormView(),
+      child: _FormView(abrirPagamento),
     );
   }
 }
 
 class _FormView extends StatefulWidget {
-  const new();
+  const new(this.abrirPagamento);
+
+  final AbrirPagamento? abrirPagamento;
 
   @override
   State<_FormView> createState() => _FormViewState();
@@ -255,6 +267,13 @@ class _FormViewState extends State<_FormView> {
             onChanged: _cubit.entrada,
           ),
         ],
+        if (original != null)
+          if (widget.abrirPagamento case final abrir?)
+            SecaoContribuicoes(
+              vaquinhaId: original.vaquinhaId,
+              participanteId: original.id,
+              abrirPagamento: abrir,
+            ),
         if (original != null && original.ativo) ...[
           const SizedBox(height: AppSpacing.xxl),
           OutlinedButton.icon(

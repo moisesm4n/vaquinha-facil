@@ -30,7 +30,7 @@ extension PagamentoParaLinha on Pagamento {
   PagamentosCompanion paraLinha() => PagamentosCompanion.insert(
     id: id,
     participanteId: participanteId,
-    numeroPeriodo: numeroPeriodo,
+    numeroPeriodo: Value(numeroPeriodo),
     dataPagamento: dataPagamento.toIso(),
     valorCentavos: Value(valor?.centavos),
     forma: Value(forma?.name),

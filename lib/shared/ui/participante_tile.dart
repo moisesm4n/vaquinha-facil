@@ -55,13 +55,18 @@ class ParticipanteTile extends StatelessWidget {
       SituacaoPagamento.pendente => textos.seloPendente,
       SituacaoPagamento.atrasado => textos.seloAtrasado,
     };
+    final falta = linha.falta;
+    final faltaTexto = falta == null
+        ? null
+        : textos.faltaValor(falta.formatado);
     final leitura = pagamento == null
         ? textos.linhaParticipanteSemantica(
-            p.nome,
-            p.telefone.formatado,
-            situacao,
-            periodoTexto,
-          )
+                p.nome,
+                p.telefone.formatado,
+                situacao,
+                periodoTexto,
+              ) +
+              (faltaTexto == null ? '' : ' $faltaTexto.')
         : '${p.nome}, ${textos.pagoEm(pagamento.dataPagamento.ddMmAaaa)}.';
     final verPagamento = onVerPagamento;
 
@@ -90,12 +95,15 @@ class ParticipanteTile extends StatelessWidget {
                     spacing: AppSpacing.xs,
                     children: [
                       Text(p.nome, style: tema.textTheme.titleMedium),
-                      if (pagamento == null)
+                      if (pagamento == null) ...[
                         Text(
                           p.telefone.formatado,
                           style: tema.textTheme.bodyMedium,
-                        )
-                      else
+                        ),
+                        // Com valor, quanto falta na semana (RN-21).
+                        if (faltaTexto != null)
+                          Text(faltaTexto, style: tema.textTheme.bodyMedium),
+                      ] else
                         Text(
                           textos.pagoEm(pagamento.dataPagamento.ddMmAaaa),
                           style: tema.textTheme.bodyMedium,

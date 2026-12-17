@@ -14,15 +14,18 @@ enum FormaPagamento {
   outro,
 }
 
-/// Pagamento de um participante num período (SDD 5.1).
+/// Pagamento de um participante (SDD 5.1).
+///
+/// Sem valor na vaquinha, marca um período (RN-08). Com valor, é um valor
+/// solto que entra no saldo da pessoa (RN-21), sem período.
 final class Pagamento extends Equatable {
   /// Cria o pagamento.
   const new({
     required this.id,
     required this.participanteId,
-    required this.numeroPeriodo,
     required this.dataPagamento,
     required this.registradoEm,
+    this.numeroPeriodo,
     this.valor,
     this.forma,
     this.observacao,
@@ -37,8 +40,8 @@ final class Pagamento extends Equatable {
   /// Quem pagou.
   final String participanteId;
 
-  /// Período pago (AD-02).
-  final int numeroPeriodo;
+  /// Período pago (AD-02); nulo no pagamento de saldo (RN-21).
+  final int? numeroPeriodo;
 
   /// Dia do pagamento; nunca no futuro (RN-11).
   final CalendarDate dataPagamento;

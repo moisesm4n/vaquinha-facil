@@ -20,6 +20,15 @@ final class EditarPagamento {
       final atual = await _pagamentos.porId(id);
       if (atual == null) return const Falha(NaoEncontrado());
       final erros = formulario.validar(CalendarDate.hoje(_clock));
+      // Pagamento de saldo sem valor não quitaria nada (RN-21).
+      if (atual.numeroPeriodo == null && formulario.valor == null) {
+        erros.add(
+          const ErroCampo(
+            FormularioPagamento.campoValor,
+            FormularioPagamento.valorObrigatorio,
+          ),
+        );
+      }
       if (erros.isNotEmpty) return Falha(Validacao(erros));
 
       final editado = Pagamento(

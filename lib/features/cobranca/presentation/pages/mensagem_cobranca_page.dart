@@ -211,6 +211,7 @@ class _EditorState extends State<_Editor> {
                     vaquinha: d.vaquinha,
                     nome: nome,
                     periodo: d.periodo,
+                    valor: d.valor,
                   ),
                   style: tema.textTheme.bodyLarge,
                 ),

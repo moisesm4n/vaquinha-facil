@@ -3,8 +3,8 @@ import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
-/// Vaquinha para o formulário de edição, e se a recorrência está travada.
-typedef VaquinhaParaEdicao = ({Vaquinha vaquinha, bool recorrenciaBloqueada});
+/// Vaquinha para o formulário de edição, e se ela já tem pagamentos.
+typedef VaquinhaParaEdicao = ({Vaquinha vaquinha, bool temPagamentos});
 
 /// Lê a vaquinha que vai ser editada (RF-08, RN-05).
 final class ObterVaquinha {
@@ -20,7 +20,7 @@ final class ObterVaquinha {
       if (vaquinha == null) return const Falha(NaoEncontrado());
       return Sucesso((
         vaquinha: vaquinha,
-        recorrenciaBloqueada: await _repositorio.temPagamentos(id),
+        temPagamentos: await _repositorio.temPagamentos(id),
       ));
     });
   }

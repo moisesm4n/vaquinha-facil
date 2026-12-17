@@ -51,31 +51,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Espera até 10 s o [texto] aparecer: o banco em arquivo responde em
-  /// outro isolate, e o `pumpAndSettle` pode terminar antes dele.
-  Future<void> aparece(WidgetTester tester, String texto) async {
-    final alvo = find.text(texto);
-    for (var i = 0; i < 100 && alvo.evaluate().isEmpty; i++) {
+  /// Diagnóstico para o log do CI: o que estava na tela sem o [texto].
+  void mostrarTela(String texto) {
+    final textos = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data);
+    debugPrint('Na tela sem "$texto": ${textos.join(' | ')}');
+  }
+
+  /// Espera até [decimos] décimos de segundo o [alvo] aparecer: o banco em
+  /// arquivo responde em outro isolate, e o `pumpAndSettle` termina antes.
+  /// Sem ele, rola a lista para baixo e depois para cima: numa tela pequena,
+  /// a linha fica fora da parte que a lista constrói.
+  Future<void> procurar(
+    WidgetTester tester,
+    Finder alvo,
+    String texto, {
+    int decimos = 50,
+  }) async {
+    for (var i = 0; i < decimos && alvo.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    if (alvo.evaluate().isEmpty) {
-      // Diagnóstico para o log do CI: o que estava na tela.
-      final textos = find
-          .byType(Text)
-          .evaluate()
-          .map((e) => (e.widget as Text).data);
-      debugPrint('Na tela sem "$texto": ${textos.join(' | ')}');
+    final lista = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    for (final passo in const [-300.0, 300.0]) {
+      for (var i = 0; i < 15 && alvo.evaluate().isEmpty; i++) {
+        if (lista.evaluate().isEmpty) break;
+        await tester.drag(lista.first, Offset(0, passo));
+        await tester.pumpAndSettle();
+      }
     }
+    if (alvo.evaluate().isEmpty) mostrarTela(texto);
+  }
+
+  /// Espera até 10 s o [texto] aparecer, rolando se preciso.
+  Future<void> aparece(WidgetTester tester, String texto) async {
+    final alvo = find.text(texto);
+    await procurar(tester, alvo, texto, decimos: 100);
     expect(alvo, findsOneWidget);
   }
 
-  /// Espera o alvo aparecer (no aparelho, o banco responde depois do quadro),
-  /// rola só se ele não estiver na tela e toca.
+  /// Procura o alvo, traz para a tela se ele estiver coberto e toca.
   Future<void> tocar(WidgetTester tester, String texto) async {
     final alvo = find.text(texto);
-    for (var i = 0; i < 50 && alvo.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await procurar(tester, alvo, texto);
     if (alvo.hitTestable().evaluate().isEmpty) {
       await tester.ensureVisible(alvo.last);
       await tester.pumpAndSettle();

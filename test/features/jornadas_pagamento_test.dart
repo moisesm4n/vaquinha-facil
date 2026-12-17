@@ -23,11 +23,8 @@ void main() {
     banco = await configurarComFakes(cobranca: whatsapp)
       ..semear(
         v: [
-          vaquinhaDeTeste(
-            recorrencia: d(2026, 11, 23),
-            valor: const Money(1000),
-            pix: 'lucia@email.com',
-          ),
+          // Sem valor: cada pagamento é de uma semana (RN-08).
+          vaquinhaDeTeste(recorrencia: d(2026, 11, 23), pix: 'lucia@email.com'),
         ],
         p: [
           participanteDeTeste(),
@@ -140,7 +137,7 @@ void main() {
         await tocar(tester, botaoDe('Maria Souza', 'Marcar como pago'));
         await tocar(tester, texto('Mais detalhes (opcional)'));
         final valor = tester.widget<TextField>(find.byType(TextField).first);
-        expect(valor.controller!.text, '10,00');
+        expect(valor.controller!.text, '');
         await tester.enterText(find.byType(TextField).first, '1500');
         await tocar(tester, texto('Dinheiro'));
         await tester.enterText(find.byType(TextField).last, 'Trouxe na missa');
@@ -239,6 +236,17 @@ void main() {
     testWidgets('abre o WhatsApp com a mensagem da semana (HU-08.1)', (
       tester,
     ) async {
+      // Com valor, {valor} é o que falta até a semana, atrasos inclusive:
+      // a de 23/11 e a atual (RN-16, RN-21).
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 23),
+            valor: const Money(1000),
+            pix: 'lucia@email.com',
+          ),
+        ],
+      );
       await abrir(tester, '/vaquinhas/v1');
       await tocar(tester, botaoDe('Maria Souza', 'Cobrar'));
       final (fone, mensagem) = whatsapp.enviados.single;
@@ -247,7 +255,7 @@ void main() {
         mensagem,
         'Olá, Maria Souza!\n'
         'Passando para lembrar da Oferta da igreja da semana de 30/11 a 06/12.\n'
-        'Valor: R\$ 10,00.\n'
+        'Valor: R\$ 20,00.\n'
         'Pix: lucia@email.com.\n'
         'Obrigado!',
       );
@@ -292,7 +300,8 @@ void main() {
       tester,
     ) async {
       await abrir(tester, '/vaquinhas/v1/participantes/p1');
-      expect(find.text('Marcar como pago'), findsNWidgets(2));
+      // Semanas 1 e 2, mais as 3 seguintes (RF-27).
+      expect(find.text('Marcar como pago'), findsNWidgets(5));
       await tocar(tester, texto('Marcar como pago'));
       expect(find.text('Semana de 23/11 a 29/11'), findsWidgets);
       await tocar(tester, texto('Confirmar pagamento'));
@@ -303,7 +312,7 @@ void main() {
       await tester.tap(find.text('Desfazer'));
       await tester.pumpAndSettle();
       expect(banco.pagamentos, isEmpty);
-      expect(find.text('Marcar como pago'), findsNWidgets(2));
+      expect(find.text('Marcar como pago'), findsNWidgets(5));
     });
 
     testWidgets('"Cobrar" usa a semana atual', (tester) async {

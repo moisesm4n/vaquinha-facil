@@ -811,5 +811,101 @@
         "type": "int"
       }
     }
-  }
+  },
+  "erroValorPagoObrigatorio": "Digite quanto a pessoa pagou",
+  "confirmarDesfazerSaldo": "O valor sai do saldo de {nome}, e as semanas que ele quitava voltam a ficar em aberto.",
+  "@confirmarDesfazerSaldo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "pagamentoNoSaldo": "O valor quita primeiro a semana mais antiga em aberto.",
+  "incluiAtrasadas": "{quantas, plural, =1{Inclui a semana de {datas}, em atraso, que é quitada primeiro.} other{Inclui as semanas de {datas}, em atraso, que são quitadas primeiro.}}",
+  "@incluiAtrasadas": {
+    "placeholders": {
+      "quantas": {
+        "type": "int"
+      },
+      "datas": {
+        "type": "String"
+      }
+    }
+  },
+  "comoEOValor": "Como é o valor",
+  "modoPorPessoa": "Por pessoa",
+  "modoTotal": "Total a dividir",
+  "valorTotal": "Valor total",
+  "valorTotalSemana": "Total de cada semana",
+  "ajudaTotalSemanal": "Dividido entre quem participa de cada semana. Os centavos são arredondados para cima.",
+  "ajudaTotalUnico": "Dividido entre os participantes. Os centavos são arredondados para cima.",
+  "ajudaValorNovo": "O novo valor vale a partir da semana de {data}.",
+  "@ajudaValorNovo": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroTirarValor": "Não dá para tirar o valor porque já há pagamentos. Você pode mudar o valor.",
+  "erroValorSemSemana": "A vaquinha não tem próxima semana para o valor novo.",
+  "faltaValor": "Falta {valor}",
+  "@faltaValor": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "cobertaPeloCredito": "Coberta pelo crédito",
+  "aPagarValor": "A pagar {valor}",
+  "@aPagarValor": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "pagouAteAgora": "Pagou {valor} até agora",
+  "@pagouAteAgora": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "emAbertoValor": "Em aberto: {valor}",
+  "@emAbertoValor": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "creditoValor": "Crédito: {valor}",
+  "@creditoValor": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "emDia": "Em dia",
+  "contribuicoes": "Contribuições",
+  "nenhumaContribuicao": "Nenhuma contribuição ainda.",
+  "adicionarContribuicao": "Adicionar contribuição",
+  "valorDaSemana": "Valor da semana",
+  "contribuicaoSemantica": "Contribuição de {data}: {detalhe}. Toque para corrigir.",
+  "@contribuicaoSemantica": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      },
+      "detalhe": {
+        "type": "String"
+      }
+    }
+  },
+  "periodoUnicoPagouParte": "Pagou uma parte"
 }
