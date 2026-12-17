@@ -51,6 +51,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Diagnóstico para o log do CI: o que estava na tela sem o [texto].
+  void mostrarTela(String texto) {
+    final textos = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data);
+    debugPrint('Na tela sem "$texto": ${textos.join(' | ')}');
+  }
+
   /// Espera até 10 s o [texto] aparecer: o banco em arquivo responde em
   /// outro isolate, e o `pumpAndSettle` pode terminar antes dele.
   Future<void> aparece(WidgetTester tester, String texto) async {
@@ -58,14 +67,7 @@ void main() {
     for (var i = 0; i < 100 && alvo.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    if (alvo.evaluate().isEmpty) {
-      // Diagnóstico para o log do CI: o que estava na tela.
-      final textos = find
-          .byType(Text)
-          .evaluate()
-          .map((e) => (e.widget as Text).data);
-      debugPrint('Na tela sem "$texto": ${textos.join(' | ')}');
-    }
+    if (alvo.evaluate().isEmpty) mostrarTela(texto);
     expect(alvo, findsOneWidget);
   }
 
@@ -76,6 +78,7 @@ void main() {
     for (var i = 0; i < 50 && alvo.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    if (alvo.evaluate().isEmpty) mostrarTela(texto);
     if (alvo.hitTestable().evaluate().isEmpty) {
       await tester.ensureVisible(alvo.last);
       await tester.pumpAndSettle();
