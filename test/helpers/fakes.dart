@@ -299,30 +299,32 @@ class PagamentoRepositoryFalso implements PagamentoRepository {
   );
 
   @override
-  Stream<Map<String, List<TotalPago>>> watchTotais(Set<String> vaquinhaIds) =>
-      _b.observar(
-        () => {
-          for (final id in vaquinhaIds)
-            id: [
-              for (final p in _b.participantes.values)
-                if (p.vaquinhaId == id)
-                  (
-                    participante: p,
-                    total: _b.pagamentos.values
-                        .where((g) => g.participanteId == p.id)
-                        .fold(
-                          Money.zero,
-                          (s, g) => s + (g.valor ?? Money.zero),
-                        ),
-                    semValor: [
-                      for (final g in _b.pagamentos.values)
-                        if (g.participanteId == p.id && g.valor == null)
-                          ?g.numeroPeriodo,
-                    ],
-                  ),
-            ],
-        },
-      );
+  Stream<Map<String, List<TotalPago>>> watchTotais(
+    Set<String> vaquinhaIds,
+  ) => _b.observar(
+    () => {
+      for (final id in vaquinhaIds)
+        id: [
+          for (final p in _b.participantes.values)
+            if (p.vaquinhaId == id)
+              (
+                participante: p,
+                livre: _b.pagamentos.values
+                    .where(
+                      (g) =>
+                          g.participanteId == p.id && g.numeroPeriodo == null,
+                    )
+                    .fold(Money.zero, (s, g) => s + (g.valor ?? Money.zero)),
+                marcados: [
+                  for (final g in _b.pagamentos.values)
+                    if (g.participanteId == p.id)
+                      if (g.numeroPeriodo case final n?)
+                        (numero: n, valor: g.valor),
+                ],
+              ),
+        ],
+    },
+  );
 
   @override
   Stream<List<ParticipanteComPagamentos>> watchPorParticipante(

@@ -63,8 +63,8 @@ final class ObservarVaquinhas {
                   final saldo = SaldoParticipante.doTotal(
                     devidos: devidos,
                     participante: p.participante,
-                    total: p.total,
-                    semValor: p.semValor,
+                    livre: p.livre,
+                    marcados: p.marcados,
                     hoje: hoje,
                     ate: periodo.numero,
                   );

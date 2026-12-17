@@ -3,7 +3,14 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/pagamentos/data/datasources/pagamento_dao.dart';
+import 'package:vaquinha_facil/features/pagamentos/data/repositories/pagamento_repository_impl.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo_de.dart';
+import 'package:vaquinha_facil/features/vaquinhas/data/datasources/vaquinha_dao.dart';
+import 'package:vaquinha_facil/features/vaquinhas/data/repositories/vaquinha_repository_impl.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
@@ -148,4 +155,92 @@ void main() {
       );
     },
   );
+
+  test('2 para 3: cada pagamento antigo segue na sua semana (RN-21)', () async {
+    final esquema = await verifier.schemaAt(2);
+    final antigo = v2.DatabaseAtV2(esquema.newConnection());
+    v2.PagamentosData pagamento(int numero, int valor) => v2.PagamentosData(
+      id: 'g$numero',
+      participanteId: 'p1',
+      numeroPeriodo: numero,
+      dataPagamento: '2026-11-02',
+      valorCentavos: valor,
+      registradoEm: 1793534400000 + numero,
+    );
+    await antigo.batch((b) {
+      b
+        ..insert(
+          antigo.vaquinhas,
+          const v2.VaquinhasData(
+            id: 'v1',
+            titulo: 'Oferta',
+            dataRecorrencia: '2026-11-02',
+            valorCentavos: 1000,
+            dataCriacao: '2026-11-01',
+            criadaEm: 1793534400000,
+            diasPorSemana: 7,
+          ),
+        )
+        ..insert(
+          antigo.participantes,
+          const v2.ParticipantesData(
+            id: 'p1',
+            vaquinhaId: 'v1',
+            nome: 'Maria',
+            telefone: '+5511987654321',
+            entradaEm: '2026-11-01',
+          ),
+        )
+        // Pagou a 1ª e a 3ª, pulou a 2ª; na 4ª, só R$ 5,00.
+        ..insertAll(antigo.pagamentos, [
+          pagamento(1, 1000),
+          pagamento(3, 1000),
+          pagamento(4, 500),
+        ]);
+    });
+    await antigo.close();
+
+    final db = AppDatabase(esquema.newConnection());
+    addTearDown(db.close);
+    final vaquinha = await VaquinhaRepositoryImpl(VaquinhaDao(db)).porId('v1');
+    final todos = await PagamentoRepositoryImpl(PagamentoDao(db))
+        .watchPorParticipante('v1')
+        .first;
+    final saldo = saldoDe(
+      vaquinha!,
+      'p1',
+      todos,
+      hoje: CalendarDate(2026, 11, 23),
+      ate: 4,
+    )!;
+    expect([for (final s in saldo.semanas) s.paga], [true, false, true, false]);
+    expect(saldo.semana(4)!.falta, const Money(500));
+  });
+
+  test('migração com linha órfã é desfeita (foreign_key_check)', () async {
+    final esquema = await verifier.schemaAt(2);
+    final antigo = v2.DatabaseAtV2(esquema.newConnection());
+    // O banco de teste não liga as chaves: dá para gravar um órfão.
+    await antigo
+        .into(antigo.participantes)
+        .insert(
+          const v2.ParticipantesData(
+            id: 'p1',
+            vaquinhaId: 'nao-existe',
+            nome: 'Maria',
+            telefone: '+5511987654321',
+            entradaEm: '2026-11-01',
+          ),
+        );
+    await antigo.close();
+
+    final db = AppDatabase(esquema.newConnection());
+    await expectLater(
+      db.customSelect('SELECT 1').get(),
+      throwsA(isA<StateError>()),
+    );
+    await db.close();
+    final versao = esquema.rawDatabase.select('PRAGMA user_version');
+    expect(versao.single.values.single, 2);
+  });
 }

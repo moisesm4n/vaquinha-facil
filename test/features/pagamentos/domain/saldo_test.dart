@@ -79,7 +79,8 @@ void main() {
       ate: 5,
     );
     expect(s.totalPago, const Money(2500));
-    expect(s.semana(1)!.paga, isTrue);
+    expect(s.semana(2)!.paga, isTrue);
+    expect(s.semana(1)!.paga, isFalse);
   });
 
   test('só deve as semanas em que participa (RN-09, RN-10)', () {
@@ -158,11 +159,76 @@ void main() {
     final s = SaldoParticipante.doTotal(
       devidos: TabelaDevidos(semanal, [maria]),
       participante: maria,
-      total: const Money(12500),
+      livre: const Money(12500),
       hoje: hojeDosTestes,
       ate: 5,
     );
     expect(s.semana(5)!.paga, isTrue);
     expect(s.semana(5)!.quitadaPor, isNull);
+  });
+
+  group('pagamento com semana (de antes do saldo)', () {
+    SaldoParticipante comSemanas(List<(int?, Money?)> pagamentos) =>
+        SaldoParticipante.calcular(
+          devidos: TabelaDevidos(semanal, [maria]),
+          participante: maria,
+          pagamentos: [
+            for (final (i, (n, v)) in pagamentos.indexed)
+              pagamentoDeTeste(
+                id: 'g$i',
+                numero: n,
+                valor: v,
+                data: d(2026, 11, 2 + i),
+              ),
+          ],
+          hoje: hojeDosTestes,
+          ate: 5,
+        );
+
+    test('quita a própria semana, mesmo com uma antes em aberto', () {
+      final s = comSemanas(const [(1, Money(2500)), (3, Money(2500))]);
+      expect(
+        [for (final w in s.semanas) w.paga],
+        [true, false, true, false, false],
+      );
+      expect(s.semana(3)!.quitadaPor!.id, 'g1');
+    });
+
+    test('o saldo livre quita a semana que ficou para trás', () {
+      final s = comSemanas(const [(3, Money(2500)), (null, Money(2500))]);
+      expect(s.semana(1)!.paga, isTrue);
+      expect(s.semana(2)!.paga, isFalse);
+      expect(s.semana(3)!.quitadaPor!.id, 'g0');
+    });
+
+    test('valor menor que o devido mostra o que falta', () {
+      final s = comSemanas(const [(4, Money(1000))]);
+      expect(s.semana(4)!.falta, const Money(1500));
+      expect(s.semana(1)!.coberto, Money.zero);
+    });
+
+    test('o que passa do devido vai para o saldo', () {
+      final s = comSemanas(const [(3, Money(5000))]);
+      expect(s.semana(3)!.paga, isTrue);
+      expect(s.semana(1)!.paga, isTrue);
+      expect(s.semana(2)!.paga, isFalse);
+    });
+
+    test('no Início, as somas dão o mesmo resultado', () {
+      final s = SaldoParticipante.doTotal(
+        devidos: TabelaDevidos(semanal, [maria]),
+        participante: maria,
+        livre: const Money(1000),
+        marcados: const [
+          (numero: 1, valor: null),
+          (numero: 3, valor: Money(2500)),
+        ],
+        hoje: hojeDosTestes,
+        ate: 5,
+      );
+      expect(s.semana(1)!.paga, isTrue);
+      expect(s.semana(2)!.falta, const Money(1500));
+      expect(s.semana(3)!.paga, isTrue);
+    });
   });
 }

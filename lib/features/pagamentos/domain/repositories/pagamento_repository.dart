@@ -1,6 +1,7 @@
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 
@@ -12,12 +13,12 @@ typedef ParticipanteComPagamentos = ({
 
 /// Quanto um participante já pagou, somado (RN-21).
 ///
-/// `semValor` são os períodos marcados antes de a vaquinha ter valor; cada
-/// um vale o devido do próprio período (RN-20).
+/// `livre` soma os pagamentos sem período; `marcados` são os com período,
+/// que quitam primeiro o próprio período (RN-20, RN-21).
 typedef TotalPago = ({
   Participante participante,
-  Money total,
-  List<int> semValor,
+  Money livre,
+  List<PagamentoMarcado> marcados,
 });
 
 /// Totais de um período, para o cartão do Início (RF-05).

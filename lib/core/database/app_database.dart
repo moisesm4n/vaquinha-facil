@@ -29,7 +29,16 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, de, para) async {
       // Recriar `vaquinhas` com as chaves ligadas apagaria os participantes.
       await customStatement('PRAGMA foreign_keys = OFF');
-      await transaction(() => _passos(m, de, para));
+      await transaction(() async {
+        await _passos(m, de, para);
+        // Sem as chaves, uma linha órfã passaria calada; desfaz tudo antes.
+        final orfas = await customSelect('PRAGMA foreign_key_check').get();
+        if (orfas.isNotEmpty) {
+          throw StateError(
+            'Migração $de→$para: ${orfas.length} linha(s) órfã(s)',
+          );
+        }
+      });
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

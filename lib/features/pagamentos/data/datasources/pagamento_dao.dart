@@ -70,16 +70,21 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Cada participante das [vaquinhaIds] com a soma do que pagou (RN-21) e
-  /// os períodos marcados sem valor anotado, separados por vírgula.
+  /// Cada participante das [vaquinhaIds] com a soma dos pagamentos sem
+  /// período e os com período, como `numero:centavos` separados por vírgula
+  /// (centavos vazio se não há valor anotado). RN-21.
   ///
   /// Quem não pagou nada vem com zero.
-  Stream<List<({ParticipanteRow participante, int centavos, String? semValor})>>
+  Stream<List<({ParticipanteRow participante, int livre, String? marcados})>>
   watchTotais(Set<String> vaquinhaIds) {
-    final soma = coalesce([pagamentos.valorCentavos.sum(), const Constant(0)]);
-    const semValor = CustomExpression<String>(
-      'GROUP_CONCAT(CASE WHEN pagamentos.valor_centavos IS NULL '
-      'THEN pagamentos.numero_periodo END)',
+    const livre = CustomExpression<int>(
+      'COALESCE(SUM(CASE WHEN pagamentos.numero_periodo IS NULL '
+      'THEN pagamentos.valor_centavos END), 0)',
+    );
+    const marcados = CustomExpression<String>(
+      'GROUP_CONCAT(CASE WHEN pagamentos.numero_periodo IS NOT NULL '
+      "THEN pagamentos.numero_periodo || ':' || "
+      "IFNULL(pagamentos.valor_centavos, '') END)",
     );
     final consulta =
         select(participantes).join([
@@ -89,7 +94,7 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
               useColumns: false,
             ),
           ])
-          ..addColumns([soma, semValor])
+          ..addColumns([livre, marcados])
           ..where(participantes.vaquinhaId.isIn(vaquinhaIds))
           ..groupBy([participantes.id]);
     return consulta.watch().map(
@@ -97,8 +102,8 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
         for (final l in linhas)
           (
             participante: l.readTable(participantes),
-            centavos: l.read(soma)!,
-            semValor: l.read(semValor),
+            livre: l.read(livre)!,
+            marcados: l.read(marcados),
           ),
       ],
     );
@@ -117,7 +122,9 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
         _linhas,
       );
 
-  /// Pagamentos de um participante.
+  /// Pagamentos de um participante, do mais recente ao mais antigo.
+  ///
+  /// Pela data, porque o pagamento de saldo não tem período (RN-21).
   Future<List<PagamentoRow>> doParticipante(String participanteId) =>
       (select(pagamentos)
             ..where((p) => p.participanteId.equals(participanteId))

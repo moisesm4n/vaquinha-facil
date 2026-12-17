@@ -61,13 +61,18 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
         final porVaquinha = <String, List<TotalPago>>{
           for (final id in vaquinhaIds) id: [],
         };
-        for (final (:participante, :centavos, :semValor) in linhas) {
+        for (final (:participante, :livre, :marcados) in linhas) {
           porVaquinha[participante.vaquinhaId]!.add((
             participante: participante.paraEntidade(),
-            total: Money(centavos),
-            semValor: [
-              if (semValor != null)
-                for (final n in semValor.split(',')) int.parse(n),
+            livre: Money(livre),
+            marcados: [
+              if (marcados != null)
+                for (final m in marcados.split(','))
+                  if (m.split(':') case [final n, final c])
+                    (
+                      numero: int.parse(n),
+                      valor: c.isEmpty ? null : Money(int.parse(c)),
+                    ),
             ],
           ));
         }

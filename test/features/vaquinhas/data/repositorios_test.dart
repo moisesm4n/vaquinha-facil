@@ -247,9 +247,12 @@ void main() {
       expect(await pagamentos.doParticipante('p1'), hasLength(1));
     });
 
-    test('totais somam o valor e listam as marcas sem valor (RN-21)', () async {
+    test('totais somam o saldo livre e listam as semanas marcadas', () async {
       await semear();
       await pagamentos.inserir(pagamentoDeTeste(numero: 2));
+      await pagamentos.inserir(
+        pagamentoDeTeste(id: 'g4', numero: 3, valor: const Money(500)),
+      );
       await pagamentos.inserir(
         pagamentoDeTeste(id: 'g2', numero: null, valor: const Money(700)),
       );
@@ -258,10 +261,17 @@ void main() {
       );
       final totais = (await pagamentos.watchTotais({'v1'}).first)['v1']!;
       final maria = totais.singleWhere((t) => t.participante.id == 'p1');
-      expect(maria.total, const Money(1000));
-      expect(maria.semValor, [2]);
+      expect(maria.livre, const Money(1000));
+      expect(
+        maria.marcados,
+        unorderedEquals([
+          (numero: 2, valor: null),
+          (numero: 3, valor: const Money(500)),
+        ]),
+      );
       final outros = totais.where((t) => t.participante.id != 'p1');
-      expect(outros.map((t) => t.total), everyElement(Money.zero));
+      expect(outros.map((t) => t.livre), everyElement(Money.zero));
+      expect(outros.map((t) => t.marcados), everyElement(isEmpty));
     });
 
     test('semana de 5 dias: quem entra no sábado participa (RN-10)', () async {

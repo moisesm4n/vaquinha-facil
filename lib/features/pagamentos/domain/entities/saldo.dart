@@ -55,6 +55,9 @@ final class TabelaDevidos {
   );
 }
 
+/// Pagamento com período, só com o número e o valor anotado (Início).
+typedef PagamentoMarcado = ({int numero, Money? valor});
+
 /// Um período no saldo de uma pessoa (RN-21).
 final class SemanaDoSaldo extends Equatable {
   /// Cria o item.
@@ -92,8 +95,9 @@ final class SemanaDoSaldo extends Equatable {
 
 /// Saldo de uma pessoa numa vaquinha com valor (RN-21).
 ///
-/// O dinheiro quita sempre o período em aberto mais antigo; o que sobra
-/// dos períodos já começados é crédito.
+/// Pagamento com período quita primeiro o seu período. O resto do dinheiro
+/// quita sempre o período em aberto mais antigo; o que sobra dos períodos
+/// já começados é crédito.
 final class SaldoParticipante extends Equatable {
   /// Cria o saldo.
   const new({
@@ -130,32 +134,35 @@ final class SaldoParticipante extends Equatable {
     return SaldoParticipante._alocar(
       devidos: devidos,
       participante: participante,
-      entradas: [for (final g in ordenados) (valorDe(g), g)],
+      entradas: [for (final g in ordenados) (valorDe(g), g, g.numeroPeriodo)],
       hoje: hoje,
       ate: ate,
     );
   }
 
-  /// Saldo só com o [total] pago, sem saber de que pagamentos (Início).
+  /// Saldo só com somas, sem saber de que pagamentos (Início).
   ///
-  /// [semValor] são períodos marcados sem valor anotado, como em `calcular`.
+  /// [livre] é a soma dos pagamentos sem período; [marcados], os pagamentos
+  /// com período, que valem como em `calcular`.
   factory doTotal({
     required TabelaDevidos devidos,
     required Participante participante,
-    required Money total,
+    required Money livre,
     required CalendarDate hoje,
     required int ate,
-    List<int> semValor = const [],
+    List<PagamentoMarcado> marcados = const [],
   }) {
-    var soma = total;
-    for (final n in semValor) {
-      final periodo = devidos.calendario.periodo(n);
-      soma += devidos.devido(participante, periodo) ?? Money.zero;
-    }
+    Money valorDe(PagamentoMarcado m) =>
+        m.valor ??
+        devidos.devido(participante, devidos.calendario.periodo(m.numero)) ??
+        Money.zero;
     return SaldoParticipante._alocar(
       devidos: devidos,
       participante: participante,
-      entradas: [(soma, null)],
+      entradas: [
+        for (final m in marcados) (valorDe(m), null, m.numero),
+        (livre, null, null),
+      ],
       hoje: hoje,
       ate: ate,
     );
@@ -164,7 +171,7 @@ final class SaldoParticipante extends Equatable {
   factory _alocar({
     required TabelaDevidos devidos,
     required Participante participante,
-    required List<(Money, Pagamento?)> entradas,
+    required List<(Money, Pagamento?, int?)> entradas,
     required CalendarDate hoje,
     required int ate,
   }) {
@@ -180,19 +187,33 @@ final class SaldoParticipante extends Equatable {
     final coberto = List.filled(periodos.length, Money.zero);
     final quitadaPor = List<Pagamento?>.filled(periodos.length, null);
 
-    var i = 0;
+    // Cobre até o devido de [k] e devolve o que sobrou.
+    Money cobrir(int k, Money valor, Pagamento? origem) {
+      final usado = valor.menorQue(devido[k] - coberto[k]);
+      coberto[k] += usado;
+      if (usado.positivo && coberto[k] == devido[k]) quitadaPor[k] = origem;
+      return valor - usado;
+    }
+
+    // Primeiro, cada pagamento com período quita o seu (RN-21).
+    final indice = {
+      for (var k = 0; k < periodos.length; k++) periodos[k].numero: k,
+    };
     var total = Money.zero;
-    for (final (valor, origem) in entradas) {
+    final livres = <(Money, Pagamento?)>[];
+    for (final (valor, origem, numero) in entradas) {
       total += valor;
+      final k = indice[numero];
+      final resto = k == null ? valor : cobrir(k, valor, origem);
+      if (resto.positivo) livres.add((resto, origem));
+    }
+    // Depois, o resto quita do período em aberto mais antigo (RN-21).
+    var i = 0;
+    for (final (valor, origem) in livres) {
       var resto = valor;
       while (resto.positivo && i < periodos.length) {
-        final usado = resto.menorQue(devido[i] - coberto[i]);
-        coberto[i] += usado;
-        resto -= usado;
-        if (coberto[i] == devido[i]) {
-          quitadaPor[i] = origem;
-          i++;
-        }
+        resto = cobrir(i, resto, origem);
+        if (coberto[i] == devido[i]) i++;
       }
     }
 
