@@ -187,9 +187,9 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 | RN-08 | Sem valor na vaquinha, existe no máximo um pagamento por participante por período. Tentar registrar outro abre o pagamento existente para edição. Com valor, os pagamentos não têm período e podem ser vários (RN-21). |
 | RN-11 | A data de pagamento não pode ser futura. Pode ficar fora do período (pagamento antecipado ou atrasado).                                                                                         |
 | RN-12 | Situação de um participante em um período: **Pago** (há pagamento; com valor, o saldo cobre a semana inteira); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento). Na semana de 5 dias, o período termina no 5º dia: nos 2 dias seguintes, quem não pagou já aparece como Atrasado, inclusive quem entrou nesses dias. Com valor, quem pagou só uma parte continua Pendente ou Atrasado, com o que falta.                     |
-| RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. Com valor, {valor} é o que a pessoa ainda deve na semana, ou o valor da semana se ela já está paga. |
-| RN-20 | O valor da vaquinha tem histórico: cada valor vale a partir de um período. Sem pagamentos, o valor novo vale desde o período 1. Com pagamentos, vale do período seguinte ao atual (ou do atual, se ainda não começou). O primeiro valor de uma vaquinha que não tinha vale para todos os períodos, e cada pagamento já marcado vale o devido do seu período. Com pagamentos, não dá para tirar o valor, só mudá-lo. |
-| RN-21 | Com valor, os pagamentos de uma pessoa formam um saldo. Em ordem de data de pagamento (e de registro, no empate), o saldo quita os períodos devidos do mais antigo para o mais novo; o que passa do devido até hoje é crédito e cobre os períodos seguintes. Um período coberto em parte mostra o que falta. |
+| RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. Com valor, {valor} é o que a pessoa ainda deve até aquela semana, somando as semanas em atraso, ou o valor da semana se ela já está paga. |
+| RN-20 | O valor da vaquinha tem histórico: cada valor vale a partir de um período. Sem pagamentos, o valor novo vale desde o período 1. Com pagamentos, vale do período seguinte ao atual (ou do atual, se ainda não começou). O primeiro valor de uma vaquinha que não tinha vale para todos os períodos, e cada pagamento já marcado vale o devido do seu período. Com pagamentos, não dá para tirar o valor, só mudá-lo. Se o período em que o valor novo valeria não existe (a vaquinha termina no período atual, já começado), a troca é recusada. |
+| RN-21 | Com valor, os pagamentos de uma pessoa formam um saldo. Um pagamento com período (marcado antes de a vaquinha ter valor) quita primeiro o seu período, e só o que sobra entra no saldo. Em ordem de data de pagamento (e de registro, no empate), o saldo quita os períodos devidos do mais antigo para o mais novo; o que passa do devido até hoje é crédito e cobre os períodos seguintes. Um período coberto em parte mostra o que falta. |
 | RN-22 | O devido de um período é o valor por pessoa ou o total dividido pelo número de participantes devidos naquele período (RN-09, RN-10), com os centavos arredondados para cima. Sem recorrência, o total é do período único. |
 
 ### 5.4 Encerramento e exclusão
@@ -286,6 +286,8 @@ Treze histórias cobrem todos os requisitos essenciais. Os critérios estão no 
 
 3.  Dado que a vaquinha tem valor R\$ 10,00 e Ana tem R\$ 3,00 de crédito na semana, quando toco em "Cobrar", então a mensagem diz "Valor: R\$ 7,00." (RN-16).
 
+4.  Dado que a vaquinha tem valor R\$ 10,00 e Ana não pagou a semana passada nem a atual, quando toco em "Cobrar" na semana atual, então a mensagem diz "Valor: R\$ 20,00." (RN-16).
+
 ### HU-09 Remover participante (RF-18, RN-09)
 
 *Como organizador, quero tirar alguém que saiu do grupo, sem perder o histórico.*
@@ -347,6 +349,10 @@ Treze histórias cobrem todos os requisitos essenciais. Os critérios estão no 
 6.  Dado que a vaquinha já tem pagamentos, quando apago o valor e salvo, então vejo "Não dá para tirar o valor porque já há pagamentos. Você pode mudar o valor."
 
 7.  Dado que escolho "Total a dividir" com R\$ 100,00 e 3 pessoas participam na semana, então cada uma deve R\$ 33,34 nela.
+
+8.  Dado que Maria tinha a 1ª e a 3ª semanas marcadas antes de a vaquinha ter valor, quando o valor é informado, então a 1ª e a 3ª continuam pagas e a 2ª aparece em aberto (RN-20, RN-21).
+
+9.  Dado que a vaquinha termina na semana atual, já começada, e tem pagamentos, quando mudo o valor e salvo, então vejo "A vaquinha não tem próxima semana para o valor novo." (RN-20).
 
 ## 7. Requisitos não funcionais
 

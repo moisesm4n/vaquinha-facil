@@ -244,7 +244,7 @@ Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 
 
 - **Situação** (RN-12): sem valor, `pago` se existe pagamento com aquele `numeroPeriodo`; com valor, se `SaldoParticipante.semana(n).paga`. Senão `atrasado` se `periodo.fim` não é nulo e `hoje > periodo.fim`; senão `pendente`.
 
-- **Saldo** (RN-20 a RN-22): `SaldoParticipante.calcular` percorre os períodos de 1 até o maior pedido (atual + 3, ou o fim), só os que a pessoa participa, com o devido da `TabelaDevidos`. Ordena os pagamentos por `dataPagamento` e `registradoEm`; cada valor quita o período em aberto mais antigo, e o resto passa ao seguinte. Marca sem valor (de antes do valor existir) vale o devido do seu período. `credito = totalPago − devido até o período atual`, se positivo.
+- **Saldo** (RN-20 a RN-22): `SaldoParticipante.calcular` percorre os períodos de 1 até o maior pedido (atual + 3, ou o fim), só os que a pessoa participa, com o devido da `TabelaDevidos`. Primeiro, cada pagamento com `numeroPeriodo` (de antes do saldo) cobre o seu período, até o devido; sem valor anotado, vale o devido. Depois, em ordem de `dataPagamento` e `registradoEm`, o resto de cada pagamento quita o período em aberto mais antigo e passa ao seguinte. `credito = totalPago − devido até o período atual`, se positivo.
 
 - **Vaquinha encerrada** (RN-13): `encerradaEm != null` ou `hoje > dataFinalizacao`.
 
@@ -257,7 +257,7 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 | Caso de uso                                | Requisitos                 | Validações e efeitos                                                                                                                 |
 |--------------------------------------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `CriarVaquinha`                            | RF-01 a RF-07              | Título 3..60; fim ≥ recorrência e ≥ hoje; limite 1..500; valor \> 0, gravado como `[ValorVaquinha(1, modo, valor)]`.                 |
-| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05), mas não a de `diasPorSemana`, que não muda os números; limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima; só pagamentos com `numeroPeriodo` contam). Valor (RN-20, `HistoricoValores`): igual ao atual não mexe; sem pagamentos, vale desde o 1; com pagamentos, do atual se ainda não começou, senão do seguinte, e substitui os que começam a partir dele; apagar o valor com pagamentos devolve `valorObrigatorio`. |
+| `EditarVaquinha`                           | RF-08                      | Bloqueia mudança de recorrência se há pagamentos (RN-05), mas não a de `diasPorSemana`, que não muda os números; limite ≥ ativos (RN-06); data de fim ≥ início do último período com pagamento (RN-19, devolve `Validacao` com a data mínima; só pagamentos com `numeroPeriodo` contam). Valor (RN-20, `HistoricoValores`): igual ao atual não mexe; sem pagamentos, vale desde o 1; com pagamentos, do atual se ainda não começou, senão do seguinte, e substitui os que começam a partir dele; apagar o valor com pagamentos devolve `valorObrigatorio`; valor novo que começaria depois do último período (com o fim do formulário) devolve `valorSemSemana`. |
 | `EncerrarVaquinha` / `ReabrirVaquinha`     | RF-09, RN-13, RN-14        | Encerrar grava `encerradaEm = hoje` e não toca em `dataFinalizacao`. Reabrir limpa `encerradaEm`; se `dataFinalizacao` já passou, recebe na mesma operação uma nova data futura ou nula. |
 | `ExcluirVaquinha`                          | RF-10, RN-18               | Exclusão em cascata numa transação.                                                                                                  |
 | `ObservarVaquinhas`                        | RF-05, RF-11               | Stream de `VaquinhaResumo` (período atual, X de Y), separando ativas e encerradas. Sem valor, conta por `watchContagens`; com valor, por `watchTotais` e `SaldoParticipante.doTotal` (6.2). |
@@ -272,7 +272,7 @@ Cada caso de uso é uma classe com `call()` que devolve `Result<T>` (sucesso ou 
 | `ObservarRelatorioGeral`                   | RF-38                      | Stream de `RelatorioGeral`: períodos já começados, total arrecadado, quanto falta e uma linha por pessoa (quem saiu inclusive), da que pagou mais para a que pagou menos. |
 | `ObterHistoricoParticipante`               | RF-27                      | Lista período a período, de `numeroMaximo` ao 1, com a situação; com valor, cada período traz `falta` e `futuro`, e o resumo do saldo (pago, crédito, em aberto). |
 | `ObservarContribuicoes`                    | RF-25, RN-21               | Stream dos pagamentos da pessoa, mais recente primeiro, com pago, crédito e em aberto; `Sucesso(null)` se a vaquinha não tem valor. |
-| `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. Com valor, `{valor}` é a `falta` da pessoa no período, ou o devido se já está pago. |
+| `GerarMensagemCobranca`                    | RF-34, RN-16               | Escolhe o modelo padrão semanal ou de período único; substitui `{nome}`, `{vaquinha}`, `{inicio}`, `{fim}`, `{valor}`, `{chave}`; remove linhas com campo vazio. Com valor, `{valor}` é `faltaAte` do período, atrasos inclusive, ou o devido se já está pago. |
 | `CobrarParticipante`                       | RF-32                      | Monta a mensagem e chama `CobrancaGateway.enviar`.                                                                                   |
 | `MontarFilaCobranca`                       | RF-33                      | Lista ordenada de `RelatorioPeriodo.cobraveis`: quem falta, numa semana que já começou, sem quem saiu da vaquinha. A mesma regra decide o "Cobrar" de cada linha. |
 | `ObterModeloMensagem` / `SalvarModeloMensagem` | RF-34                  | Lê o modelo em uso, o primeiro participante ativo para a prévia e a semana atual; salvar grava `null` quando o texto está vazio ou é igual ao padrão. |
@@ -351,13 +351,15 @@ ORDER BY g.data_pagamento DESC, g.registrado_em DESC;
 -- os nomes o domínio ordena (6.1)
 ```
 
-Com 500 participantes e 104 semanas, são até 52 mil linhas, lidas pelo índice de `participante_id`; o saldo é uma passada por pessoa, dentro dos 300 ms de RNF-13.
+Com 500 participantes e 104 semanas, são até 52 mil linhas, lidas pelo índice de `participante_id`; o saldo é uma passada por pessoa. Medido em 2026-12-17 nesse pior caso (desktop, banco em memória): cerca de 0,5 s para ler e montar a semana, quase tudo na consulta. O registro em si (RNF-13) é um `INSERT` e não espera essa leitura; a lista se atualiza depois.
 
-O Início (RF-05) observa várias vaquinhas de uma vez. Sem valor, `watchContagens` conta os pagamentos com o número do período atual de cada uma. Com valor, `watchTotais` traz a soma de cada pessoa e os períodos das marcas sem valor, e `SaldoParticipante.doTotal` decide quem cobre o período atual:
+O Início (RF-05) observa várias vaquinhas de uma vez. Sem valor, `watchContagens` conta os pagamentos com o número do período atual de cada uma. Com valor, `watchTotais` traz a soma dos pagamentos sem período de cada pessoa e os com período (`numero:centavos`), e `SaldoParticipante.doTotal` decide quem cobre o período atual:
 
 ```sql
-SELECT p.*, coalesce(sum(g.valor_centavos), 0) AS total,
-       group_concat(CASE WHEN g.valor_centavos IS NULL THEN g.numero_periodo END) AS sem_valor
+SELECT p.*,
+       coalesce(sum(CASE WHEN g.numero_periodo IS NULL THEN g.valor_centavos END), 0) AS livre,
+       group_concat(CASE WHEN g.numero_periodo IS NOT NULL
+                    THEN g.numero_periodo || ':' || ifnull(g.valor_centavos, '') END) AS marcados
 FROM participantes p
 LEFT JOIN pagamentos g ON g.participante_id = p.id
 WHERE p.vaquinha_id IN (:ids)
@@ -376,7 +378,7 @@ GROUP BY p.id;
 
 ### 6.4 Migrações e backup
 
-- `schemaVersion` começou em 1 e está em 3. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` (`stepByStep`, gerado por `drift_dev make-migrations`) e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18). A v2 acrescenta `dias_por_semana` com padrão 7, então as vaquinhas existentes seguem com semanas de 7 dias. A v3 troca `vaquinhas.valor_centavos` por `valores` (o valor antigo vira `[{"aPartirDe": 1, "modo": "porPessoa", ...}]`), preenche o valor dos pagamentos sem valor com o da vaquinha e deixa `numero_periodo` aceitar nulo. As tabelas são refeitas com `TableMigration`; por isso `onUpgrade` desliga `foreign_keys` e roda numa transação, para a recriação não apagar em cascata.
+- `schemaVersion` começou em 1 e está em 3. Toda mudança cria um passo em `MigrationStrategy.onUpgrade` (`stepByStep`, gerado por `drift_dev make-migrations`) e um teste com `drift_dev schema` comparando o banco migrado ao esperado (RNF-18). A v2 acrescenta `dias_por_semana` com padrão 7, então as vaquinhas existentes seguem com semanas de 7 dias. A v3 troca `vaquinhas.valor_centavos` por `valores` (o valor antigo vira `[{"aPartirDe": 1, "modo": "porPessoa", ...}]`), preenche o valor dos pagamentos sem valor com o da vaquinha e deixa `numero_periodo` aceitar nulo. As tabelas são refeitas com `TableMigration`; por isso `onUpgrade` desliga `foreign_keys` e roda numa transação, para a recriação não apagar em cascata. Antes de gravar, `PRAGMA foreign_key_check` procura linhas órfãs; se achar, a transação é desfeita e o banco fica na versão anterior.
 
 - O backup é um JSON `{ "formato": 3, "exportadoEm": ..., "vaquinhas": [...], "participantes": [...], "pagamentos": [...] }`. Restaurar valida `formato`, recusa arquivo inválido com mensagem clara e substitui todos os dados numa única transação. Aceita o formato 1 (sem `diasPorSemana`, lido como 7), o 2 e o 3; formatos 1 e 2 convertem `valorCentavos` em `valores` e preenchem o valor dos pagamentos, como a migração. Uma versão antiga do app recusa o formato 3 em vez de perder o histórico de valores.
 
@@ -418,7 +420,7 @@ Cada tela tem um Cubit criado pelo `BlocProvider` da rota, recebendo casos de us
 |------------------------------------------------------|--------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | `InicioCubit`                                        | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `VaquinhaDetalheCubit`                               | `RelatorioPeriodo`, número da semana exibida, `podeAvancar`, `podeVoltar`, `encerrada`     | `ObservarRelatorioPeriodo`, `CobrarParticipante`, `CompartilharRelatorio`, `DesfazerPagamento` |
-| `VaquinhaFormCubit`                                  | campos, erros por campo, `recorrenciaBloqueada`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
+| `VaquinhaFormCubit`                                  | campos, erros por campo, `temPagamentos`, `salvando | salvo`                        | `CriarVaquinha`, `EditarVaquinha`, `EncerrarVaquinha`, `ReabrirVaquinha`, `ExcluirVaquinha`    |
 | `ParticipanteFormCubit`                              | campos, erros, `limites` da entrada, `avisoTelefoneDuplicado`, `limiteAtingido`            | `AdicionarParticipante`, `EditarParticipante`, `ObterParticipante`, `RemoverParticipante`, `EscolherContato`        |
 | `RelatoriosCubit`                                    | `carregando | pronto(ativas, encerradas) | erro`                                           | `ObservarVaquinhas`                                                                            |
 | `RelatorioGeralCubit`                                | `carregando | pronto(RelatorioGeral) | naoEncontrado | erro`                                 | `ObservarRelatorioGeral`                                                                       |
