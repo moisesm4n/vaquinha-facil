@@ -4,10 +4,12 @@ import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/pagamentos/data/datasources/pagamento_dao.dart';
 import 'package:vaquinha_facil/features/pagamentos/data/models/pagamento_model.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
+import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
 
 /// [PagamentoRepository] sobre o Drift.
@@ -17,26 +19,15 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
 
   final PagamentoDao _dao;
 
-  List<LinhaDoPeriodo> _paraEntidades(List<LinhaDoPeriodoRow> linhas) => [
+  List<({Participante participante, Pagamento? pagamento})> _paraEntidades(
+    List<LinhaDoPeriodoRow> linhas,
+  ) => [
     for (final l in linhas)
       (
         participante: l.participante.paraEntidade(),
         pagamento: l.pagamento?.paraEntidade(),
       ),
   ];
-
-  @override
-  Stream<List<LinhaDoPeriodo>> watchRelatorio(
-    String vaquinhaId,
-    Periodo periodo,
-  ) => _dao
-      .watchRelatorio(
-        vaquinhaId,
-        periodo.numero,
-        periodo.inicio.toIso(),
-        periodo.fimBloco?.toIso(),
-      )
-      .map(_paraEntidades);
 
   @override
   Stream<Map<String, ContagemPeriodo>> watchContagens(
@@ -63,6 +54,25 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
             ),
         },
       );
+
+  @override
+  Stream<Map<String, List<TotalPago>>> watchTotais(Set<String> vaquinhaIds) =>
+      _dao.watchTotais(vaquinhaIds).map((linhas) {
+        final porVaquinha = <String, List<TotalPago>>{
+          for (final id in vaquinhaIds) id: [],
+        };
+        for (final (:participante, :centavos, :semValor) in linhas) {
+          porVaquinha[participante.vaquinhaId]!.add((
+            participante: participante.paraEntidade(),
+            total: Money(centavos),
+            semValor: [
+              if (semValor != null)
+                for (final n in semValor.split(',')) int.parse(n),
+            ],
+          ));
+        }
+        return porVaquinha;
+      });
 
   @override
   Stream<List<ParticipanteComPagamentos>> watchPorParticipante(
@@ -103,10 +113,9 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
     } on Object catch (erro) {
       if (!_violouUnique(erro)) rethrow;
       // Toque duplo: a UNIQUE (RN-08) recusou; devolve o que já está gravado.
-      final existente = await _dao.doPeriodo(
-        pagamento.participanteId,
-        pagamento.numeroPeriodo,
-      );
+      final numero = pagamento.numeroPeriodo;
+      if (numero == null) rethrow;
+      final existente = await _dao.doPeriodo(pagamento.participanteId, numero);
       if (existente == null) rethrow;
       return Falha(PagamentoJaExiste(existente.id));
     }

@@ -347,8 +347,135 @@ i1.GeneratedColumn<int> _column_23(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    vaquinhas,
+    participantes,
+    pagamentos,
+    idxParticipantesVaquinha,
+  ];
+  late final Shape3 vaquinhas = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'vaquinhas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_24,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 participantes = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'participantes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 pagamentos = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'pagamentos',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'UNIQUE(participante_id, numero_periodo)',
+      ],
+      columns: [
+        _column_0,
+        _column_17,
+        _column_25,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxParticipantesVaquinha = i1.Index(
+    'idx_participantes_vaquinha',
+    'CREATE INDEX idx_participantes_vaquinha ON participantes (vaquinha_id, saida_em)',
+  );
+}
+
+class Shape3 extends i0.VersionedTable {
+  Shape3({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get titulo =>
+      columnsByName['titulo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get dataRecorrencia =>
+      columnsByName['data_recorrencia']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get dataFinalizacao =>
+      columnsByName['data_finalizacao']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get limiteParticipantes =>
+      columnsByName['limite_participantes']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get valores =>
+      columnsByName['valores']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get chavePix =>
+      columnsByName['chave_pix']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get modeloMensagem =>
+      columnsByName['modelo_mensagem']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get dataCriacao =>
+      columnsByName['data_criacao']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get criadaEm =>
+      columnsByName['criada_em']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get encerradaEm =>
+      columnsByName['encerrada_em']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get diasPorSemana =>
+      columnsByName['dias_por_semana']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_24(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'valores',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+      defaultValue: const i1.CustomExpression('\'[]\''),
+    );
+i1.GeneratedColumn<int> _column_25(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'numero_periodo',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL CHECK (numero_periodo >= 1)',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -357,6 +484,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -365,6 +497,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );

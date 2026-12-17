@@ -45,12 +45,15 @@ void main() {
       (await db.select(db.participantes).get()).length +
       (await db.select(db.pagamentos).get()).length;
 
-  test('exporta no formato 2 e lê o resumo', () async {
+  test('exporta no formato 3 e lê o resumo', () async {
     final json = await backup.exportarJson(agora);
     final raiz = jsonDecode(json) as Map<String, dynamic>;
-    expect(raiz['formato'], 2);
+    expect(raiz['formato'], 3);
     final vaquinha = (raiz['vaquinhas'] as List<dynamic>).single as Map;
     expect(vaquinha['diasPorSemana'], 7);
+    expect(jsonDecode(vaquinha['valores'] as String), [
+      {'aPartirDe': 1, 'modo': 'porPessoa', 'centavos': 1000},
+    ]);
     expect(raiz['exportadoEm'], '2026-12-05T13:00:00.000Z');
     final resumo = backup.ler(json);
     expect(resumo.exportadaEm, agora);
@@ -91,6 +94,26 @@ void main() {
     expect((await db.select(db.vaquinhas).getSingle()).diasPorSemana, 7);
   });
 
+  test('cópia do formato 2 traz o valor por pessoa (RN-20, RN-21)', () async {
+    final raiz =
+        jsonDecode(await backup.exportarJson(agora)) as Map<String, dynamic>;
+    raiz['formato'] = 2;
+    for (final v in raiz['vaquinhas'] as List<dynamic>) {
+      (v as Map<String, dynamic>)
+        ..remove('valores')
+        ..['valorCentavos'] = 1500;
+    }
+    for (final g in raiz['pagamentos'] as List<dynamic>) {
+      (g as Map<String, dynamic>)['valorCentavos'] = null;
+    }
+    await backup.restaurarJson(jsonEncode(raiz));
+    final v = await db.select(db.vaquinhas).getSingle();
+    expect(jsonDecode(v.valores), [
+      {'aPartirDe': 1, 'modo': 'porPessoa', 'centavos': 1500},
+    ]);
+    expect((await db.select(db.pagamentos).getSingle()).valorCentavos, 1500);
+  });
+
   test('ida e volta mantém a semana de 5 dias', () async {
     await db
         .update(db.vaquinhas)
@@ -125,7 +148,23 @@ void main() {
     });
 
     test('outro formato', () async {
-      await recusa(jsonEncode((await copia())..['formato'] = 3));
+      await recusa(jsonEncode((await copia())..['formato'] = 4));
+    });
+
+    test('histórico de valores fora de ordem ou zerado (RN-20)', () async {
+      for (final valores in [
+        '[{"aPartirDe": 2, "modo": "total", "centavos": 100}]',
+        '[{"aPartirDe": 1, "modo": "total", "centavos": 0}]',
+        '[{"aPartirDe": 1, "modo": "dobro", "centavos": 100}]',
+        jsonEncode([
+          {'aPartirDe': 1, 'modo': 'total', 'centavos': 100},
+          {'aPartirDe': 1, 'modo': 'total', 'centavos': 200},
+        ]),
+      ]) {
+        final c = await copia();
+        linha(c, 'vaquinhas')['valores'] = valores;
+        await recusa(jsonEncode(c));
+      }
     });
 
     test('data fora do formato do app', () async {

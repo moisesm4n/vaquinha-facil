@@ -21,19 +21,45 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'vaquinha_facil'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    onUpgrade: stepByStep(
-      // Semana de 5 ou 7 dias (RN-02); as vaquinhas antigas ficam com 7.
-      from1To2: (m, schema) async {
-        await m.addColumn(schema.vaquinhas, schema.vaquinhas.diasPorSemana);
-      },
-    ),
+    onUpgrade: (m, de, para) async {
+      // Recriar `vaquinhas` com as chaves ligadas apagaria os participantes.
+      await customStatement('PRAGMA foreign_keys = OFF');
+      await transaction(() => _passos(m, de, para));
+    },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  static final OnUpgrade _passos = stepByStep(
+    // Semana de 5 ou 7 dias (RN-02); as vaquinhas antigas ficam com 7.
+    from1To2: (m, schema) async {
+      await m.addColumn(schema.vaquinhas, schema.vaquinhas.diasPorSemana);
+    },
+    from2To3: (m, schema) async {
+      // O valor por pessoa vira o primeiro valor do histórico (RN-20).
+      await m.addColumn(schema.vaquinhas, schema.vaquinhas.valores);
+      await m.database.customStatement(
+        """UPDATE vaquinhas SET valores = '[{"aPartirDe": 1, """
+        """"modo": "porPessoa", "centavos": ' || valor_centavos || '}]' """
+        'WHERE valor_centavos IS NOT NULL',
+      );
+      // Pagamento sem valor anotado passa a valer o valor por pessoa (RN-21).
+      await m.database.customStatement(
+        'UPDATE pagamentos SET valor_centavos = ( '
+        'SELECT v.valor_centavos FROM participantes p '
+        'JOIN vaquinhas v ON v.id = p.vaquinha_id '
+        'WHERE p.id = pagamentos.participante_id) '
+        'WHERE valor_centavos IS NULL',
+      );
+      // Tira `valor_centavos` e deixa o período do pagamento opcional.
+      await m.alterTable(TableMigration(schema.vaquinhas));
+      await m.alterTable(TableMigration(schema.pagamentos));
     },
   );
 }

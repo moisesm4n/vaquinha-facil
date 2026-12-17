@@ -5,7 +5,11 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/historico_valores.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/criar_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/editar_vaquinha.dart';
@@ -76,6 +80,7 @@ final class VaquinhaFormState extends Equatable {
     this.fim,
     this.limite = '',
     this.valor = '',
+    this.modoValor = ModoValor.porPessoa,
     this.chavePix = '',
     this.recorrenciaBloqueada = false,
     this.erros = const {},
@@ -120,6 +125,9 @@ final class VaquinhaFormState extends Equatable {
   /// Valor como digitado.
   final String valor;
 
+  /// "Por pessoa" ou "Total a dividir" (RF-06).
+  final ModoValor modoValor;
+
   /// Chave Pix.
   final String chavePix;
 
@@ -137,6 +145,21 @@ final class VaquinhaFormState extends Equatable {
 
   /// Último acontecimento para a tela tratar.
   final EventoVaquinhaForm? evento;
+
+  /// Semana em que o valor digitado passaria a valer, quando não vale desde
+  /// a primeira: a vaquinha já tem pagamentos e outro valor (RN-20).
+  Periodo? get inicioDoValorNovo {
+    final v = original;
+    final atual = v?.valorAtual;
+    final digitado = Money.tryParse(valor.trim());
+    if (v == null || atual == null || digitado == null) return null;
+    if (atual.mesmoQue(modoValor, digitado)) return null;
+    final n = v.inicioDoNovoValor(
+      temPagamentos: recorrenciaBloqueada,
+      hoje: hoje,
+    );
+    return n == 1 ? null : CalendarioVaquinha(v).periodo(n);
+  }
 
   /// Editando uma vaquinha existente.
   bool get edicao => original != null;
@@ -158,6 +181,7 @@ final class VaquinhaFormState extends Equatable {
     CalendarDate? Function()? fim,
     String? limite,
     String? valor,
+    ModoValor? modoValor,
     String? chavePix,
     bool? recorrenciaBloqueada,
     Map<String, ErroCampo>? erros,
@@ -175,6 +199,7 @@ final class VaquinhaFormState extends Equatable {
     fim: fim == null ? this.fim : fim(),
     limite: limite ?? this.limite,
     valor: valor ?? this.valor,
+    modoValor: modoValor ?? this.modoValor,
     chavePix: chavePix ?? this.chavePix,
     recorrenciaBloqueada: recorrenciaBloqueada ?? this.recorrenciaBloqueada,
     erros: erros ?? this.erros,
@@ -195,6 +220,7 @@ final class VaquinhaFormState extends Equatable {
     fim,
     limite,
     valor,
+    modoValor,
     chavePix,
     recorrenciaBloqueada,
     erros,
@@ -259,7 +285,8 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
     diasPorSemana: v.diasPorSemana,
     fim: v.dataFinalizacao,
     limite: v.limiteParticipantes?.toString() ?? '',
-    valor: v.valorContribuicao?.semSimbolo ?? '',
+    valor: v.valorAtual?.valor.semSimbolo ?? '',
+    modoValor: v.valorAtual?.modo ?? ModoValor.porPessoa,
     chavePix: v.chavePix ?? '',
     recorrenciaBloqueada: recorrenciaBloqueada,
   );
@@ -297,6 +324,10 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
   void valor(String texto) =>
       _mudou(state.copyWith(valor: texto), FormularioVaquinha.campoValor);
 
+  /// Escolhe "Por pessoa" ou "Total a dividir" (RF-06).
+  void modoValor(ModoValor modo) =>
+      _mudou(state.copyWith(modoValor: modo), FormularioVaquinha.campoValor);
+
   /// Troca a chave Pix.
   void chavePix(String texto) =>
       _mudou(state.copyWith(chavePix: texto), FormularioVaquinha.campoPix);
@@ -330,7 +361,8 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
       dataRecorrencia: state.semanal ? state.recorrenciaEfetiva : null,
       dataFinalizacao: state.fim,
       limiteParticipantes: limite,
-      valorContribuicao: valor,
+      valor: valor,
+      modoValor: state.modoValor,
       chavePix: state.chavePix,
       diasPorSemana: state.diasPorSemana,
     );

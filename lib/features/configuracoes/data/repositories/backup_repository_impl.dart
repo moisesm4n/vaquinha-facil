@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:drift/native.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
@@ -21,8 +22,9 @@ final class BackupRepositoryImpl implements BackupRepository {
   /// Cria o repositório.
   const new(this._db);
 
-  /// Versão do formato gravada em `formato`; a 2 trouxe `diasPorSemana`.
-  static const formato = 2;
+  /// Versão do formato gravada em `formato`; a 2 trouxe `diasPorSemana`, a 3
+  /// trocou `valorCentavos` da vaquinha por `valores` (RN-20).
+  static const formato = 3;
 
   final AppDatabase _db;
 
@@ -92,20 +94,43 @@ final class BackupRepositoryImpl implements BackupRepository {
     try {
       final raiz = jsonDecode(json) as Map<String, dynamic>;
       final versao = raiz['formato'];
-      if (versao != 1 && versao != formato) throw const CopiaInvalida();
+      if (versao is! int || versao < 1 || versao > formato) {
+        throw const CopiaInvalida();
+      }
       List<T> lista<T>(String chave, T Function(Map<String, dynamic>) ler) => [
         for (final item in raiz[chave] as List<dynamic>)
           ler(item as Map<String, dynamic>),
       ];
-      // Cópia do formato 1 é de antes da semana de 5 dias: toda semana tem 7.
-      VaquinhaRow vaquinha(Map<String, dynamic> json) => VaquinhaRow.fromJson(
-        versao == 1 ? {...json, 'diasPorSemana': 7} : json,
-      );
+      // Antes do formato 3, a vaquinha tinha só o valor por pessoa.
+      final valorAntigo = <String, int?>{};
+      VaquinhaRow vaquinha(Map<String, dynamic> json) {
+        if (versao >= 3) return VaquinhaRow.fromJson(json);
+        final valor = json['valorCentavos'] as int?;
+        valorAntigo[json['id'] as String] = valor;
+        return VaquinhaRow.fromJson({
+          ...json,
+          // Cópia do formato 1 é de antes da semana de 5 dias: 7 dias.
+          if (versao == 1) 'diasPorSemana': 7,
+          'valores': _valoresAntigos(valor),
+        });
+      }
+
+      final participantes = lista('participantes', ParticipanteRow.fromJson);
+      final vaquinhaDe = {for (final p in participantes) p.id: p.vaquinhaId};
+      // Como na migração 2→3: pagamento sem valor vale o valor por pessoa.
+      PagamentoRow pagamento(Map<String, dynamic> json) {
+        final g = PagamentoRow.fromJson(json);
+        if (versao >= 3 || g.valorCentavos != null) return g;
+        final valor = valorAntigo[vaquinhaDe[g.participanteId]];
+        return g.copyWith(valorCentavos: Value(valor));
+      }
+
+      final vaquinhas = lista('vaquinhas', vaquinha);
       final linhas = (
         exportadaEm: DateTime.parse(raiz['exportadoEm'] as String),
-        vaquinhas: lista('vaquinhas', vaquinha),
-        participantes: lista('participantes', ParticipanteRow.fromJson),
-        pagamentos: lista('pagamentos', PagamentoRow.fromJson),
+        vaquinhas: vaquinhas,
+        participantes: participantes,
+        pagamentos: lista('pagamentos', pagamento),
       );
       _conferir(linhas);
       return linhas;
@@ -113,6 +138,33 @@ final class BackupRepositoryImpl implements BackupRepository {
       rethrow;
     } on Object {
       throw const CopiaInvalida();
+    }
+  }
+
+  /// `valores` do formato 3 a partir do valor por pessoa antigo.
+  static String _valoresAntigos(int? centavos) => jsonEncode([
+    if (centavos != null)
+      {'aPartirDe': 1, 'modo': 'porPessoa', 'centavos': centavos},
+  ]);
+
+  /// Histórico de valores (RN-20): o primeiro vale desde o período 1, os
+  /// outros começam depois do anterior, e todo valor é maior que zero.
+  static void _conferirValores(String json) {
+    var anterior = 0;
+    for (final item in jsonDecode(json) as List<dynamic>) {
+      if (item
+          case {
+            'aPartirDe': final int aPartirDe,
+            'modo': 'porPessoa' || 'total',
+            'centavos': final int centavos,
+          }
+          when centavos > 0 &&
+              aPartirDe > anterior &&
+              (anterior > 0 || aPartirDe == 1)) {
+        anterior = aPartirDe;
+      } else {
+        throw const CopiaInvalida();
+      }
     }
   }
 
@@ -130,6 +182,7 @@ final class BackupRepositoryImpl implements BackupRepository {
       if (!Vaquinha.diasPermitidos.contains(v.diasPorSemana)) {
         throw const CopiaInvalida();
       }
+      _conferirValores(v.valores);
     }
     final participantes = <String>{};
     for (final p in l.participantes) {

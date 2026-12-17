@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vaquinha_facil/app/router.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
-import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/entities/mensagem_cobranca.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/gateways/cobranca_gateway.dart';
 
@@ -29,10 +28,8 @@ void main() {
           )
           ..semear(
             v: [
-              vaquinhaDeTeste(
-                recorrencia: d(2026, 11, 23),
-                valor: const Money(1000),
-              ),
+              // Sem valor: cada pagamento é de uma semana (RN-08).
+              vaquinhaDeTeste(recorrencia: d(2026, 11, 23)),
             ],
             p: [
               participanteDeTeste(),

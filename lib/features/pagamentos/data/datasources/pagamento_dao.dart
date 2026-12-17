@@ -16,32 +16,6 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
   /// Cria o DAO sobre o banco.
   new(super.attachedDatabase);
 
-  /// Participantes do período e seus pagamentos nele (SDD 6.2).
-  ///
-  /// [inicio] e [fim] vêm do domínio; [fim] é o `Periodo.fimBloco`.
-  /// Sem ORDER BY: o domínio ordena (SDD 6.1).
-  JoinedSelectStatement<HasResultSet, dynamic> _relatorio(
-    String vaquinhaId,
-    int numero,
-    String inicio,
-    String? fim,
-  ) {
-    return select(participantes).join([
-      leftOuterJoin(
-        pagamentos,
-        pagamentos.participanteId.equalsExp(participantes.id) &
-            pagamentos.numeroPeriodo.equals(numero),
-      ),
-    ])..where(
-      participantes.vaquinhaId.equals(vaquinhaId) &
-          (fim == null
-              ? const Constant(true)
-              : participantes.entradaEm.isSmallerOrEqualValue(fim)) &
-          (participantes.saidaEm.isNull() |
-              participantes.saidaEm.isBiggerOrEqualValue(inicio)),
-    );
-  }
-
   List<LinhaDoPeriodoRow> _linhas(List<TypedResult> resultado) => [
     for (final r in resultado)
       (
@@ -50,18 +24,10 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
       ),
   ];
 
-  /// Relatório do período, atualizado a cada mudança.
-  Stream<List<LinhaDoPeriodoRow>> watchRelatorio(
-    String vaquinhaId,
-    int numero,
-    String inicio,
-    String? fim,
-  ) => _relatorio(vaquinhaId, numero, inicio, fim).watch().map(_linhas);
-
   /// Participantes e pagos do período de cada vaquinha, numa só consulta.
   ///
-  /// Mesmo filtro da consulta do relatório (SDD 6.2), agrupado por vaquinha
-  /// para o Início (RF-05, RNF-13). Vaquinha sem participantes não aparece.
+  /// Filtro de participação da SDD 5.3, agrupado por vaquinha para o Início
+  /// (RF-05, RNF-13). Vaquinha sem participantes não aparece.
   Stream<Map<String, ({int participantes, int pagos, int? ultimo})>>
   watchContagens(
     List<({String vaquinhaId, int numero, String inicio, String? fim})>
@@ -104,6 +70,40 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Cada participante das [vaquinhaIds] com a soma do que pagou (RN-21) e
+  /// os períodos marcados sem valor anotado, separados por vírgula.
+  ///
+  /// Quem não pagou nada vem com zero.
+  Stream<List<({ParticipanteRow participante, int centavos, String? semValor})>>
+  watchTotais(Set<String> vaquinhaIds) {
+    final soma = coalesce([pagamentos.valorCentavos.sum(), const Constant(0)]);
+    const semValor = CustomExpression<String>(
+      'GROUP_CONCAT(CASE WHEN pagamentos.valor_centavos IS NULL '
+      'THEN pagamentos.numero_periodo END)',
+    );
+    final consulta =
+        select(participantes).join([
+            leftOuterJoin(
+              pagamentos,
+              pagamentos.participanteId.equalsExp(participantes.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([soma, semValor])
+          ..where(participantes.vaquinhaId.isIn(vaquinhaIds))
+          ..groupBy([participantes.id]);
+    return consulta.watch().map(
+      (linhas) => [
+        for (final l in linhas)
+          (
+            participante: l.readTable(participantes),
+            centavos: l.read(soma)!,
+            semValor: l.read(semValor),
+          ),
+      ],
+    );
+  }
+
   /// Participantes da vaquinha com cada pagamento deles (RF-38).
   ///
   /// Uma linha por pagamento; quem não pagou nada vem uma vez, sem pagamento.
@@ -121,7 +121,10 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
   Future<List<PagamentoRow>> doParticipante(String participanteId) =>
       (select(pagamentos)
             ..where((p) => p.participanteId.equals(participanteId))
-            ..orderBy([(p) => OrderingTerm.desc(p.numeroPeriodo)]))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.dataPagamento),
+              (p) => OrderingTerm.desc(p.registradoEm),
+            ]))
           .get();
 
   /// Um pagamento.

@@ -3,6 +3,7 @@ import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/text/ordenacao.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
@@ -18,13 +19,14 @@ final class LinhaRelatorioGeral extends Equatable {
     required this.semanasDevidas,
     required this.totalPago,
     this.emAtraso,
+    this.credito,
     this.semValorAnotado = 0,
   });
 
   /// Quem.
   final Participante participante;
 
-  /// Períodos já começados, em que a pessoa participa, com pagamento.
+  /// Períodos já começados, em que a pessoa participa, pagos por inteiro.
   final int semanasPagas;
 
   /// Períodos já começados em que a pessoa participa (RN-09, RN-10).
@@ -32,15 +34,16 @@ final class LinhaRelatorioGeral extends Equatable {
 
   /// Soma de todos os pagamentos, adiantados inclusive.
   ///
-  /// Pagamento sem valor anotado conta o valor por pessoa da vaquinha.
+  /// Com valor, pagamento sem valor anotado conta o devido do período dele.
   final Money totalPago;
 
-  /// Valor por pessoa vezes os períodos devidos sem pagamento.
-  ///
-  /// Só existe com valor por pessoa na vaquinha.
+  /// O que falta nos períodos já começados; só com valor (RN-21).
   final Money? emAtraso;
 
-  /// Pagamentos sem valor anotado numa vaquinha sem valor por pessoa.
+  /// O que sobra depois dos períodos já começados; só com valor (RN-21).
+  final Money? credito;
+
+  /// Pagamentos sem valor anotado numa vaquinha sem valor.
   ///
   /// Não entram no [totalPago]; a tela avisa, para a pessoa não parecer
   /// devedora.
@@ -53,6 +56,7 @@ final class LinhaRelatorioGeral extends Equatable {
     semanasDevidas,
     totalPago,
     emAtraso,
+    credito,
     semValorAnotado,
   ];
 }
@@ -72,7 +76,7 @@ final class RelatorioGeral extends Equatable {
   /// Monta o relatório até [hoje] a partir das [pessoas] e seus pagamentos.
   ///
   /// Ordem: quem pagou mais primeiro; empate por semanas pagas e por nome.
-  /// Sem valor por pessoa, o R\$ só soma o anotado: as semanas pagas vêm antes.
+  /// Sem valor, o R\$ só soma o anotado: as semanas pagas vêm antes.
   factory montar({
     required Vaquinha vaquinha,
     required CalendarDate hoje,
@@ -83,15 +87,20 @@ final class RelatorioGeral extends Equatable {
       for (var n = 1; n <= calendario.numeroAtual(hoje); n++)
         if (calendario.periodo(n) case final p when !p.comecaDepoisDe(hoje)) p,
     ];
-    final valorPorPessoa = vaquinha.valorContribuicao;
+    final todos = [for (final p in pessoas) p.participante];
+    final devidos = TabelaDevidos(vaquinha, todos);
+    final ate = calendario.numeroAtual(hoje);
 
     final linhas = [
       for (final (:participante, :pagamentos) in pessoas)
-        _linha(participante, pagamentos, comecados, valorPorPessoa),
-    ]..sort(valorPorPessoa == null ? _ordemPorSemanas : _ordemPorValor);
+        if (vaquinha.temValor)
+          _linhaComValor(devidos, participante, pagamentos, hoje, ate)
+        else
+          _linhaSemValor(participante, pagamentos, comecados),
+    ]..sort(vaquinha.temValor ? _ordemPorValor : _ordemPorSemanas);
 
     final mostraValores =
-        valorPorPessoa != null ||
+        vaquinha.temValor ||
         pessoas.any((p) => p.pagamentos.any((g) => g.valor != null));
     return RelatorioGeral(
       vaquinha: vaquinha,
@@ -99,37 +108,59 @@ final class RelatorioGeral extends Equatable {
       linhas: linhas,
       mostraValores: mostraValores,
       arrecadado: linhas.fold(Money.zero, (s, l) => s + l.totalPago),
-      falta: valorPorPessoa == null
-          ? null
-          : linhas.fold<Money>(Money.zero, (s, l) => s + l.emAtraso!),
+      falta: vaquinha.temValor
+          ? linhas.fold<Money>(Money.zero, (s, l) => s + l.emAtraso!)
+          : null,
     );
   }
 
-  static LinhaRelatorioGeral _linha(
+  static LinhaRelatorioGeral _linhaComValor(
+    TabelaDevidos devidos,
+    Participante participante,
+    List<Pagamento> pagamentos,
+    CalendarDate hoje,
+    int ate,
+  ) {
+    final saldo = SaldoParticipante.calcular(
+      devidos: devidos,
+      participante: participante,
+      pagamentos: pagamentos,
+      hoje: hoje,
+      ate: ate,
+    );
+    final comecadas = [
+      for (final s in saldo.semanas)
+        if (!s.periodo.comecaDepoisDe(hoje)) s,
+    ];
+    return LinhaRelatorioGeral(
+      participante: participante,
+      semanasPagas: comecadas.where((s) => s.paga).length,
+      semanasDevidas: comecadas.length,
+      totalPago: saldo.totalPago,
+      emAtraso: saldo.emAberto,
+      credito: saldo.credito,
+    );
+  }
+
+  static LinhaRelatorioGeral _linhaSemValor(
     Participante participante,
     List<Pagamento> pagamentos,
     List<Periodo> comecados,
-    Money? valorPorPessoa,
   ) {
     final pagos = {for (final g in pagamentos) g.numeroPeriodo};
     final devidos = [
       for (final p in comecados)
         if (participante.participaDo(p)) p.numero,
     ];
-    final semanasPagas = devidos.where(pagos.contains).length;
-    final faltando = devidos.length - semanasPagas;
     return LinhaRelatorioGeral(
       participante: participante,
-      semanasPagas: semanasPagas,
+      semanasPagas: devidos.where(pagos.contains).length,
       semanasDevidas: devidos.length,
       totalPago: pagamentos.fold(
         Money.zero,
-        (s, g) => s + (g.valor ?? valorPorPessoa ?? Money.zero),
+        (s, g) => s + (g.valor ?? Money.zero),
       ),
-      emAtraso: valorPorPessoa == null ? null : valorPorPessoa * faltando,
-      semValorAnotado: valorPorPessoa == null
-          ? pagamentos.where((g) => g.valor == null).length
-          : 0,
+      semValorAnotado: pagamentos.where((g) => g.valor == null).length,
     );
   }
 
@@ -164,13 +195,13 @@ final class RelatorioGeral extends Equatable {
   /// Uma linha por pessoa, quem saiu inclusive (RN-09).
   final List<LinhaRelatorioGeral> linhas;
 
-  /// Há valor por pessoa ou algum valor anotado: mostra os valores em R$.
+  /// Há valor na vaquinha ou algum valor anotado: mostra os valores em R$.
   final bool mostraValores;
 
   /// Soma do que todos pagaram.
   final Money arrecadado;
 
-  /// Soma do que está em atraso; só com valor por pessoa.
+  /// Soma do que está em atraso; só com valor.
   final Money? falta;
 
   @override

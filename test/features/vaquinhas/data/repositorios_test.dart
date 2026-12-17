@@ -12,6 +12,7 @@ import 'package:vaquinha_facil/features/participantes/data/repositories/particip
 import 'package:vaquinha_facil/features/vaquinhas/data/datasources/vaquinha_dao.dart';
 import 'package:vaquinha_facil/features/vaquinhas/data/repositories/vaquinha_repository_impl.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 
 import '../../../helpers/banco_memoria.dart';
 import '../../../helpers/fakes.dart';
@@ -62,7 +63,19 @@ void main() {
             encerradaEm: d(2026, 12, 1),
             limite: 20,
           ).copyWith(
-            valorContribuicao: () => const Money(1050),
+            valores: const [
+              ValorVaquinha(
+                aPartirDe: 1,
+                modo: ModoValor.porPessoa,
+                valor: Money(1050),
+              ),
+              // Histórico: o total a dividir vale da semana 6 em diante.
+              ValorVaquinha(
+                aPartirDe: 6,
+                modo: ModoValor.total,
+                valor: Money(9000),
+              ),
+            ],
             chavePix: () => 'pix',
             modeloMensagem: () => 'Oi {nome}',
           );
@@ -234,23 +247,21 @@ void main() {
       expect(await pagamentos.doParticipante('p1'), hasLength(1));
     });
 
-    test('relatório filtra por entrada e saída (SDD 6.2)', () async {
+    test('totais somam o valor e listam as marcas sem valor (RN-21)', () async {
       await semear();
       await pagamentos.inserir(pagamentoDeTeste(numero: 2));
-      final semana2 = Periodo(2, d(2026, 11, 9), d(2026, 11, 15));
-      final linhas = await pagamentos.watchRelatorio('v1', semana2).first;
-      expect(linhas.map((l) => l.participante.id), ['p1']);
-      expect(linhas.single.pagamento?.id, 'g1');
-
-      final semana1 = Periodo(1, d(2026, 11, 2), d(2026, 11, 8));
-      final ids = (await pagamentos.watchRelatorio('v1', semana1).first)
-          .map((l) => l.participante.id)
-          .toSet();
-      expect(ids, {'p1', 'p3'});
-
-      final unico = Periodo(1, d(2026, 11, 1), null);
-      final todos = await pagamentos.watchRelatorio('v1', unico).first;
-      expect(todos, hasLength(3));
+      await pagamentos.inserir(
+        pagamentoDeTeste(id: 'g2', numero: null, valor: const Money(700)),
+      );
+      await pagamentos.inserir(
+        pagamentoDeTeste(id: 'g3', numero: null, valor: const Money(300)),
+      );
+      final totais = (await pagamentos.watchTotais({'v1'}).first)['v1']!;
+      final maria = totais.singleWhere((t) => t.participante.id == 'p1');
+      expect(maria.total, const Money(1000));
+      expect(maria.semValor, [2]);
+      final outros = totais.where((t) => t.participante.id != 'p1');
+      expect(outros.map((t) => t.total), everyElement(Money.zero));
     });
 
     test('semana de 5 dias: quem entra no sábado participa (RN-10)', () async {
@@ -269,10 +280,6 @@ void main() {
         d(2026, 11, 13),
         fimBloco: d(2026, 11, 15),
       );
-      final ids = (await pagamentos.watchRelatorio('v1', semana2).first)
-          .map((l) => l.participante.id)
-          .toSet();
-      expect(ids, {'p1', 'p4'});
       final contagens = await pagamentos.watchContagens({'v1': semana2}).first;
       expect(contagens['v1']?.participantes, 2);
     });

@@ -8,6 +8,7 @@ import 'package:vaquinha_facil/app/di.dart';
 import 'package:vaquinha_facil/app/rotas.dart';
 import 'package:vaquinha_facil/app/theme/app_tokens.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/cubit/vaquinha_form_cubit.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/erros_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/widgets/escolher_novo_fim.dart';
@@ -315,10 +316,36 @@ class _FormViewState extends State<_FormView> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            Text(
+              textos.comoEOValor,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SegmentedButton<ModoValor>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ModoValor.porPessoa,
+                  label: Text(textos.modoPorPessoa),
+                ),
+                ButtonSegment(
+                  value: ModoValor.total,
+                  label: Text(textos.modoTotal),
+                ),
+              ],
+              selected: {s.modoValor},
+              onSelectionChanged: (v) => cubit.modoValor(v.first),
+            ),
+            const SizedBox(height: AppSpacing.md),
             KeyedSubtree(
               key: _chaves[FormularioVaquinha.campoValor],
               child: CampoFormulario(
-                rotulo: textos.valorPorPessoa,
+                rotulo: switch (s.modoValor) {
+                  ModoValor.porPessoa => textos.valorPorPessoa,
+                  ModoValor.total when s.semanal => textos.valorTotalSemana,
+                  ModoValor.total => textos.valorTotal,
+                },
+                ajuda: _ajudaValor(textos, s),
                 opcional: true,
                 controller: _valor,
                 prefixo: r'R$ ',
@@ -349,6 +376,19 @@ class _FormViewState extends State<_FormView> {
         if (s.edicao) ..._acoesDeEdicao(context, s),
       ],
     );
+  }
+
+  /// Divisão do total e, ao mudar o valor, a semana em que ele vale (RN-20).
+  String? _ajudaValor(AppLocalizations textos, VaquinhaFormState s) {
+    final partes = [
+      if (s.modoValor == ModoValor.total && s.semanal)
+        textos.ajudaTotalSemanal
+      else if (s.modoValor == ModoValor.total)
+        textos.ajudaTotalUnico,
+      if (s.inicioDoValorNovo case final p?)
+        textos.ajudaValorNovo(p.inicio.ddMm),
+    ];
+    return partes.isEmpty ? null : partes.join(' ');
   }
 
   bool _temErroEscondido(VaquinhaFormState s) =>

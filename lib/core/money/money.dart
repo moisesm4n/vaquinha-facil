@@ -31,8 +31,24 @@ final class Money extends Equatable implements Comparable<Money> {
   /// Soma dois valores.
   Money operator +(Money outro) => Money(centavos + outro.centavos);
 
+  /// Subtrai um valor; pode ficar negativo.
+  Money operator -(Money outro) => Money(centavos - outro.centavos);
+
   /// Multiplica por uma quantidade inteira.
   Money operator *(int vezes) => Money(centavos * vezes);
+
+  /// Parte de cada uma das [partes], com centavos arredondados para cima,
+  /// para a soma das partes fechar o total (RF-06).
+  Money dividido(int partes) {
+    assert(partes > 0, 'divisão por zero');
+    return Money((centavos + partes - 1) ~/ partes);
+  }
+
+  /// O menor entre este e [outro].
+  Money menorQue(Money outro) => compareTo(outro) <= 0 ? this : outro;
+
+  /// Zero se for negativo.
+  Money get naoNegativo => centavos < 0 ? Money.zero : this;
 
   /// Valor sem o símbolo: "1.234,56".
   String get semSimbolo {

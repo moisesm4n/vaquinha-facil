@@ -184,6 +184,7 @@ void main() {
         GerarMensagemCobranca(
           banco.vaquinhaRepo,
           banco.participanteRepo,
+          banco.pagamentoRepo,
           relogio(),
         ),
         gateway,

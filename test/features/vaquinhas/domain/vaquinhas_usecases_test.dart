@@ -4,6 +4,7 @@ import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/formulario_vaquinha.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/criar_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/editar_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/usecases/encerrar_vaquinha.dart';
@@ -32,7 +33,7 @@ void main() {
           dataRecorrencia: d(2026, 12, 6),
           dataFinalizacao: d(2027, 3, 1),
           limiteParticipantes: 20,
-          valorContribuicao: const Money(1000),
+          valor: const Money(1000),
           chavePix: '  ',
         ),
       );
@@ -42,6 +43,13 @@ void main() {
       expect(v.dataCriacao, hojeDosTestes);
       expect(v.chavePix, isNull);
       expect(v.criadaEm.isUtc, isTrue);
+      expect(v.valores, const [
+        ValorVaquinha(
+          aPartirDe: 1,
+          modo: ModoValor.porPessoa,
+          valor: Money(1000),
+        ),
+      ]);
       expect(banco.vaquinhas['id-1'], v);
     });
 
@@ -107,7 +115,7 @@ void main() {
           dataRecorrencia: d(2026, 12, 10),
           dataFinalizacao: d(2026, 12, 9),
           limiteParticipantes: 501,
-          valorContribuicao: Money.zero,
+          valor: Money.zero,
         ),
       );
       final v = validacao(r);
@@ -142,7 +150,7 @@ void main() {
 
   group('EditarVaquinha', () {
     EditarVaquinha editar() =>
-        EditarVaquinha(banco.vaquinhaRepo, banco.participanteRepo);
+        EditarVaquinha(banco.vaquinhaRepo, banco.participanteRepo, relogio());
 
     test('vaquinha que não existe', () async {
       final r = await editar()('x', const FormularioVaquinha(titulo: 'Oferta'));
@@ -155,7 +163,7 @@ void main() {
         'v1',
         const FormularioVaquinha(
           titulo: 'Rateio',
-          valorContribuicao: Money(500),
+          valor: Money(500),
           chavePix: 'pix@x.com',
         ),
       );
@@ -164,7 +172,145 @@ void main() {
       expect(v.limiteParticipantes, isNull);
       expect(v.chavePix, 'pix@x.com');
       expect(v.dataCriacao, d(2026, 11, 1));
+      expect(v.valores, const [
+        ValorVaquinha(
+          aPartirDe: 1,
+          modo: ModoValor.porPessoa,
+          valor: Money(500),
+        ),
+      ]);
       expect(banco.vaquinhas['v1'], v);
+    });
+
+    test('cria com total a dividir (RF-06, RN-22)', () async {
+      final r =
+          await CriarVaquinha(banco.vaquinhaRepo, relogio(), IdsSequenciais())(
+            const FormularioVaquinha(
+              titulo: 'Rateio',
+              valor: Money(9000),
+              modoValor: ModoValor.total,
+            ),
+          );
+      expect(r.valorOuNulo!.valores.single.modo, ModoValor.total);
+    });
+
+    group('histórico de valores (RN-20)', () {
+      // Hoje (02/12) está na semana 5, de 30/11 a 06/12.
+      const mil = ValorVaquinha(
+        aPartirDe: 1,
+        modo: ModoValor.porPessoa,
+        valor: Money(1000),
+      );
+      FormularioVaquinha form(
+        Money? valor, [
+        ModoValor m = ModoValor.porPessoa,
+      ]) => FormularioVaquinha(
+        titulo: 'Oferta',
+        dataRecorrencia: d(2026, 11, 2),
+        valor: valor,
+        modoValor: m,
+      );
+      void semear({
+        List<ValorVaquinha> valores = const [mil],
+        bool pagou = true,
+      }) => banco.semear(
+        v: [
+          vaquinhaDeTeste(recorrencia: d(2026, 11, 2))
+              .copyWith(valores: valores),
+        ],
+        p: [participanteDeTeste()],
+        g: [
+          if (pagou) pagamentoDeTeste(numero: null, valor: const Money(1000)),
+        ],
+      );
+
+      test('sem pagamentos, o valor novo vale desde a semana 1', () async {
+        semear(pagou: false);
+        final v = (await editar()('v1', form(const Money(1500)))).valorOuNulo!;
+        expect(v.valores, const [
+          ValorVaquinha(
+            aPartirDe: 1,
+            modo: ModoValor.porPessoa,
+            valor: Money(1500),
+          ),
+        ]);
+      });
+
+      test('com pagamentos, vale da próxima semana em diante', () async {
+        semear();
+        final v = (await editar()(
+          'v1',
+          form(const Money(5000), ModoValor.total),
+        )).valorOuNulo!;
+        expect(v.valores, const [
+          mil,
+          ValorVaquinha(
+            aPartirDe: 6,
+            modo: ModoValor.total,
+            valor: Money(5000),
+          ),
+        ]);
+        // Mudar de novo antes da semana 6 troca o valor que ainda não valeu.
+        final de6 = (await editar()(
+          'v1',
+          form(const Money(2000)),
+        )).valorOuNulo!;
+        expect(de6.valores, const [
+          mil,
+          ValorVaquinha(
+            aPartirDe: 6,
+            modo: ModoValor.porPessoa,
+            valor: Money(2000),
+          ),
+        ]);
+        // O mesmo valor não mexe no histórico.
+        final igual = (await editar()(
+          'v1',
+          form(const Money(2000)),
+        )).valorOuNulo!;
+        expect(igual.valores, de6.valores);
+      });
+
+      test('o primeiro valor vale para todas as semanas', () async {
+        semear(valores: const []);
+        final v = (await editar()('v1', form(const Money(800)))).valorOuNulo!;
+        expect(v.valores.single.aPartirDe, 1);
+      });
+
+      test('a semana 1 ainda não começou: vale desde ela', () async {
+        banco.semear(
+          v: [
+            vaquinhaDeTeste(recorrencia: d(2026, 12, 7))
+                .copyWith(valores: const [mil]),
+          ],
+          p: [participanteDeTeste()],
+          g: [pagamentoDeTeste(numero: null, valor: const Money(1000))],
+        );
+        final v = (await editar()(
+          'v1',
+          FormularioVaquinha(
+            titulo: 'Oferta',
+            dataRecorrencia: d(2026, 12, 7),
+            valor: const Money(1200),
+          ),
+        )).valorOuNulo!;
+        expect(v.valores.single.valor, const Money(1200));
+      });
+
+      test('tirar o valor com pagamentos é barrado', () async {
+        semear();
+        final r = await editar()('v1', form(null));
+        final erro = validacao(r).erros.single;
+        expect(erro.campo, FormularioVaquinha.campoValor);
+        expect(erro.codigo, FormularioVaquinha.valorObrigatorio);
+        expect(banco.vaquinhas['v1']!.valores, const [mil]);
+      });
+
+      test('sem pagamentos, dá para tirar o valor', () async {
+        semear(pagou: false);
+        final v = (await editar()('v1', form(null))).valorOuNulo!;
+        expect(v.valores, isEmpty);
+      });
     });
 
     test('recorrência bloqueada quando há pagamentos (RN-05)', () async {

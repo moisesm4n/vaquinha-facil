@@ -22,6 +22,7 @@ String? mensagemErroVaquinha(AppLocalizations textos, ErroCampo? erro) {
       erro.numero ?? 0,
     ),
     FormularioVaquinha.naoPositivo => textos.erroValorZero,
+    FormularioVaquinha.valorObrigatorio => textos.erroTirarValor,
     FormularioVaquinha.chavePixInvalida => textos.erroChavePix,
     VaquinhaFormState.naoNumero => textos.erroNumeroInvalido,
     VaquinhaFormState.valorInvalido => textos.erroValorInvalido,

@@ -31,6 +31,9 @@ final class FormularioPagamento {
   /// Valor zero.
   static const naoPositivo = 'naoPositivo';
 
+  /// Valor em branco numa vaquinha com valor (RN-21).
+  static const valorObrigatorio = 'valorObrigatorio';
+
   /// Observação maior que 140 caracteres.
   static const longa = 'longa';
 

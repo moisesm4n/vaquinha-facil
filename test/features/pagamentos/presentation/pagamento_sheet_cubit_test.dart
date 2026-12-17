@@ -46,22 +46,19 @@ final class _PagamentosQueNaoApagam extends PagamentoRepositoryFalso {
 void main() {
   late BancoFalso banco;
   // Semanas a partir de 23/11/2026; hoje (02/12) está no período 2.
+  // Sem valor: cada pagamento é de uma semana (RN-08).
   setUp(() {
     banco = BancoFalso()
       ..semear(
-        v: [
-          vaquinhaDeTeste(
-            recorrencia: d(2026, 11, 23),
-            valor: const Money(1000),
-          ),
-        ],
+        v: [vaquinhaDeTeste(recorrencia: d(2026, 11, 23))],
         p: [participanteDeTeste()],
       );
   });
   tearDown(() => banco.fechar());
 
   PagamentoSheetCubit cubit({
-    int numero = 2,
+    int? numero = 2,
+    String? pagamentoId,
     VaquinhaRepositoryFalso? vaquinhas,
   }) {
     final v = vaquinhas ?? banco.vaquinhaRepo;
@@ -83,16 +80,17 @@ void main() {
       DesfazerPagamento(banco.pagamentoRepo),
       participanteId: 'p1',
       numeroPeriodo: numero,
+      pagamentoId: pagamentoId,
     );
   }
 
-  test('abre com hoje e o valor da vaquinha (RF-21, RF-25)', () async {
+  test('abre com hoje e o valor em branco (RF-21, RF-25)', () async {
     final c = cubit();
     await c.carregar();
     expect(c.state.carga, Carga.pronto);
     expect(c.state.edicao, isFalse);
     expect(c.state.data, hojeDosTestes);
-    expect(c.state.valor, '10,00');
+    expect(c.state.valor, '');
     await c.close();
   });
 
@@ -100,6 +98,7 @@ void main() {
     final c = cubit();
     await c.carregar();
     c
+      ..valor('10,00')
       ..forma(FormaPagamento.pix)
       ..observacao('  no envelope  ');
     final r = await c.confirmar();
@@ -175,7 +174,7 @@ void main() {
     final c = cubit();
     await c.carregar();
     expect(c.state.edicao, isTrue);
-    expect(c.state.valor, '10,00');
+    expect(c.state.valor, '');
     c.dia(d(2026, 12, 1));
     final r = await c.confirmar();
     expect(r, isA<PagamentoAlterado>());
@@ -199,8 +198,8 @@ void main() {
     await c.close();
   });
 
-  test('semana que ainda não existe acusa erro no período', () async {
-    final c = cubit(numero: 3);
+  test('além de 3 semanas depois da atual acusa erro no período', () async {
+    final c = cubit(numero: 6);
     await c.carregar();
     expect(await c.confirmar(), isNull);
     expect(
@@ -285,5 +284,64 @@ void main() {
     await erro.carregar();
     expect(erro.state.carga, Carga.erro);
     await erro.close();
+  });
+
+  group('com valor na vaquinha (RN-21)', () {
+    setUp(
+      () => banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 23),
+            valor: const Money(1000),
+          ),
+        ],
+      ),
+    );
+
+    test('sugere o que falta até a semana e grava sem período', () async {
+      banco.semear(
+        g: [pagamentoDeTeste(numero: null, valor: const Money(400))],
+      );
+      final c = cubit(numero: 3);
+      await c.carregar();
+      expect(c.state.edicao, isFalse);
+      expect(c.state.valor, '26,00');
+      expect(c.state.dados!.atrasadas.map((p) => p.numero), [1, 2]);
+      final r = await c.confirmar();
+      expect(r, isA<PagamentoRegistrado>());
+      final novo = banco.pagamentos[(r! as PagamentoRegistrado).pagamentoId]!;
+      expect(novo.numeroPeriodo, isNull);
+      expect(novo.valor, const Money(2600));
+      await c.close();
+    });
+
+    test('valor em branco não grava', () async {
+      final c = cubit();
+      await c.carregar();
+      c.valor('');
+      expect(await c.confirmar(), isNull);
+      expect(
+        c.state.erroDe(FormularioPagamento.campoValor)?.codigo,
+        FormularioPagamento.valorObrigatorio,
+      );
+      expect(banco.pagamentos, isEmpty);
+      await c.close();
+    });
+
+    test('pela lista de contribuições, edita o pagamento escolhido', () async {
+      banco.semear(
+        g: [pagamentoDeTeste(numero: null, valor: const Money(400))],
+      );
+      final c = cubit(numero: null, pagamentoId: 'g1');
+      await c.carregar();
+      expect(c.state.edicao, isTrue);
+      expect(c.state.valor, '4,00');
+      c.valor('');
+      expect(await c.confirmar(), isNull);
+      c.valor('5,00');
+      expect(await c.confirmar(), isA<PagamentoAlterado>());
+      expect(banco.pagamentos['g1']!.valor, const Money(500));
+      await c.close();
+    });
   });
 }

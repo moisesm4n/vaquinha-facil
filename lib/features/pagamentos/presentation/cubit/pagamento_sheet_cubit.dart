@@ -114,18 +114,20 @@ final class PagamentoSheetState extends Equatable {
   ];
 }
 
-/// Registra, altera ou desfaz o pagamento de uma pessoa num período.
+/// Registra, altera ou desfaz o pagamento de uma pessoa.
 ///
-/// Folha do Design 5.5; RF-21 a RF-26 e RN-08.
+/// Folha do Design 5.5; RF-21 a RF-26, RN-08 e RN-21.
 class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
-  /// Cria o cubit do [participanteId] no período [numeroPeriodo].
+  /// Cria o cubit do [participanteId], no período [numeroPeriodo] ou no
+  /// pagamento [pagamentoId].
   new(
     this._obter,
     this._registrar,
     this._editar,
     this._desfazer, {
     required this.participanteId,
-    required this.numeroPeriodo,
+    this.numeroPeriodo,
+    this.pagamentoId,
   }) : super(const PagamentoSheetState());
 
   final ObterPagamentoDoPeriodo _obter;
@@ -136,17 +138,24 @@ class PagamentoSheetCubit extends Cubit<PagamentoSheetState> {
   /// Quem pagou.
   final String participanteId;
 
-  /// Período pago (AD-02).
-  final int numeroPeriodo;
+  /// Período tocado (AD-02); com valor, só sugere o valor (RN-21).
+  final int? numeroPeriodo;
+
+  /// Pagamento a editar, aberto pela lista de contribuições.
+  final String? pagamentoId;
 
   /// Lê os dados e preenche a folha com o que já houver.
   Future<void> carregar() async {
-    final r = await _obter(participanteId, numeroPeriodo);
+    final r = await _obter(
+      participanteId,
+      numero: numeroPeriodo,
+      pagamentoId: pagamentoId,
+    );
     if (isClosed) return;
     switch (r) {
       case Sucesso(:final valor):
         final g = valor.pagamento;
-        final padrao = g?.valor ?? valor.vaquinha.valorContribuicao;
+        final padrao = g == null ? valor.sugestao : g.valor;
         emit(
           PagamentoSheetState(
             carga: Carga.pronto,

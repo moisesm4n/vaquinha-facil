@@ -10,7 +10,10 @@ import 'package:vaquinha_facil/features/participantes/domain/repositories/partic
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
-/// Registra o pagamento de um participante num período (RF-21, RF-23).
+/// Registra o pagamento de um participante (RF-21, RF-23).
+///
+/// Sem valor na vaquinha, o pagamento é do período (RN-08); com valor, entra
+/// no saldo, sem período, e quita a semana mais antiga em aberto (RN-21).
 final class RegistrarPagamento {
   /// Cria o caso de uso.
   const new(
@@ -27,12 +30,13 @@ final class RegistrarPagamento {
   final Clock _clock;
   final GeradorId _ids;
 
-  /// Grava o pagamento do período [numeroPeriodo].
+  /// Grava o pagamento; [numeroPeriodo] só vale sem valor na vaquinha.
   ///
-  /// Se já houver um, devolve [PagamentoJaExiste] para a tela editar (RN-08).
+  /// Se já houver um no período, devolve [PagamentoJaExiste] para a tela
+  /// editar (RN-08).
   Future<Result<Pagamento>> call(
     String participanteId,
-    int numeroPeriodo,
+    int? numeroPeriodo,
     FormularioPagamento formulario,
   ) {
     return protegido(() async {
@@ -44,14 +48,30 @@ final class RegistrarPagamento {
       final hoje = CalendarDate.hoje(_clock);
       final calendario = CalendarioVaquinha(vaquinha);
       final erros = formulario.validar(hoje);
-      if (numeroPeriodo < 1 || numeroPeriodo > calendario.numeroAtual(hoje)) {
+      if (vaquinha.temValor) {
+        if (formulario.valor == null) {
+          erros.add(
+            const ErroCampo(
+              FormularioPagamento.campoValor,
+              FormularioPagamento.valorObrigatorio,
+            ),
+          );
+        }
+        if (erros.isNotEmpty) return Falha(Validacao(erros));
+        return await _pagamentos.inserir(
+          _novo(participanteId, null, formulario),
+        );
+      }
+
+      final n = numeroPeriodo;
+      if (n == null || n < 1 || n > calendario.numeroMaximo(hoje)) {
         erros.add(
           const ErroCampo(
             FormularioPagamento.campoPeriodo,
             FormularioPagamento.periodoFuturo,
           ),
         );
-      } else if (!participante.participaDo(calendario.periodo(numeroPeriodo))) {
+      } else if (!participante.participaDo(calendario.periodo(n))) {
         erros.add(
           const ErroCampo(
             FormularioPagamento.campoPeriodo,
@@ -59,26 +79,26 @@ final class RegistrarPagamento {
           ),
         );
       }
-      if (erros.isNotEmpty) return Falha(Validacao(erros));
+      if (n == null || erros.isNotEmpty) return Falha(Validacao(erros));
 
-      final existente = await _pagamentos.doPeriodo(
-        participanteId,
-        numeroPeriodo,
-      );
+      final existente = await _pagamentos.doPeriodo(participanteId, n);
       if (existente != null) return Falha(PagamentoJaExiste(existente.id));
-
-      return await _pagamentos.inserir(
-        Pagamento(
-          id: _ids.novo(),
-          participanteId: participanteId,
-          numeroPeriodo: numeroPeriodo,
-          dataPagamento: formulario.dataPagamento,
-          valor: formulario.valor,
-          forma: formulario.forma,
-          observacao: formulario.observacaoLimpa,
-          registradoEm: _clock.now().toUtc(),
-        ),
-      );
+      return await _pagamentos.inserir(_novo(participanteId, n, formulario));
     });
   }
+
+  Pagamento _novo(
+    String participanteId,
+    int? numeroPeriodo,
+    FormularioPagamento formulario,
+  ) => Pagamento(
+    id: _ids.novo(),
+    participanteId: participanteId,
+    numeroPeriodo: numeroPeriodo,
+    dataPagamento: formulario.dataPagamento,
+    valor: formulario.valor,
+    forma: formulario.forma,
+    observacao: formulario.observacaoLimpa,
+    registradoEm: _clock.now().toUtc(),
+  );
 }

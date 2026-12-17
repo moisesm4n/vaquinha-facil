@@ -24,8 +24,8 @@ void main() {
     banco = BancoFalso()
       ..semear(
         v: [
-          vaquinhaDeTeste(recorrencia: d(2026, 11, 2))
-              .copyWith(valorContribuicao: () => const Money(1000)),
+          // Sem valor: cada pagamento é de uma semana (RN-08).
+          vaquinhaDeTeste(recorrencia: d(2026, 11, 2)),
         ],
         p: [
           participanteDeTeste(nome: 'Zélia'),
@@ -78,20 +78,82 @@ void main() {
         expect(r.faltam.map((l) => l.participante.nome), ['Álvaro', 'Bruno']);
         expect(r.pagaram.map((l) => l.participante.nome), ['Zélia']);
         expect(r.faltam.first.situacao, SituacaoPagamento.pendente);
-        expect(r.podeAvancar, isFalse);
+        // Vai até 3 semanas depois da atual (RF-29).
+        expect(r.numeroMaximo, 8);
+        expect(r.podeAvancar, isTrue);
         expect(r.podeVoltar, isTrue);
         expect(r.encerrada, isFalse);
       },
     );
 
-    test('resumo com valor por pessoa (RF-30)', () async {
+    test('resumo com valor por pessoa (RF-30, RN-21)', () async {
+      banco.pagamentos.clear();
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+        g: [
+          // Zélia quitou até a semana 5; Álvaro até a 4; Bruno, parte da 1.
+          pagamentoDeTeste(numero: null, valor: const Money(5000)),
+          pagamentoDeTeste(
+            id: 'g2',
+            participanteId: 'p2',
+            numero: null,
+            valor: const Money(4000),
+          ),
+          pagamentoDeTeste(
+            id: 'g3',
+            participanteId: 'p3',
+            numero: null,
+            valor: const Money(400),
+          ),
+        ],
+      );
       final r = (await observar()('v1').first).valorOuNulo!;
       expect(r.resumo.pagos, 1);
       expect(r.resumo.faltam, 2);
       expect(r.resumo.total, 3);
       expect(r.resumo.arrecadado, const Money(1000));
       expect(r.resumo.pendente, const Money(2000));
+      expect(r.pagaram.single.pagamento?.id, 'g1');
+      expect(r.faltam.map((l) => l.falta), [
+        const Money(1000),
+        const Money(1000),
+      ]);
+
+      final semana1 = (await observar()('v1', numero: 1).first).valorOuNulo!;
+      final bruno = semana1.faltam.singleWhere(
+        (l) => l.participante.id == 'p3',
+      );
+      expect(bruno.falta, const Money(600));
+      expect(semana1.resumo.arrecadado, const Money(2400));
     });
+
+    test(
+      'semana futura coberta pelo crédito já aparece paga (RF-29)',
+      () async {
+        banco.pagamentos.clear();
+        banco.semear(
+          v: [
+            vaquinhaDeTeste(
+              recorrencia: d(2026, 11, 2),
+              valor: const Money(1000),
+            ),
+          ],
+          g: [pagamentoDeTeste(numero: null, valor: const Money(7000))],
+        );
+        final r = (await observar()('v1', numero: 7).first).valorOuNulo!;
+        expect(r.periodo.numero, 7);
+        expect(r.comecaDepois, isTrue);
+        expect(r.pagaram.map((l) => l.participante.nome), ['Zélia']);
+        expect(r.cobraveis, isEmpty);
+        final alem = (await observar()('v1', numero: 9).first).valorOuNulo!;
+        expect(alem.periodo.numero, 5);
+      },
+    );
 
     test(
       'trocar 7 por 5 dias não some com quem entrou no domingo e pagou (RN-05)',
@@ -105,7 +167,14 @@ void main() {
               entrada: d(2026, 11, 22),
             ),
           ],
-          g: [pagamentoDeTeste(id: 'g5', participanteId: 'p5', numero: 3)],
+          g: [
+            pagamentoDeTeste(
+              id: 'g5',
+              participanteId: 'p5',
+              numero: 3,
+              valor: const Money(1000),
+            ),
+          ],
         );
         final r = (await observar()('v1', numero: 3).first).valorOuNulo!;
         expect(r.periodo.fim, d(2026, 11, 20));
@@ -190,11 +259,16 @@ void main() {
 
     test('do mais recente ao mais antigo, com situação e pagamento', () async {
       final h = (await obter()('p2')).valorOuNulo!;
-      expect(h.periodos.map((p) => p.periodo.numero), [5, 4, 3, 2, 1]);
+      // Começa 3 semanas depois da atual (RF-27).
+      expect(h.periodos.map((p) => p.periodo.numero), [8, 7, 6, 5, 4, 3, 2, 1]);
+      expect(h.periodos[0].futuro, isTrue);
       expect(h.periodos[0].situacao, SituacaoPagamento.pendente);
-      expect(h.periodos[1].situacao, SituacaoPagamento.pago);
-      expect(h.periodos[1].pagamento!.id, 'g2');
-      expect(h.periodos[2].situacao, SituacaoPagamento.atrasado);
+      expect(h.atual?.periodo.numero, 5);
+      expect(h.periodos[3].situacao, SituacaoPagamento.pendente);
+      expect(h.periodos[4].situacao, SituacaoPagamento.pago);
+      expect(h.periodos[4].pagamento!.id, 'g2');
+      expect(h.periodos[5].situacao, SituacaoPagamento.atrasado);
+      expect(h.saldo, isNull);
     });
 
     test('só os períodos em que participa (RN-09, RN-10)', () async {
@@ -204,7 +278,31 @@ void main() {
         p: [participanteDeTeste(id: 'p5', entrada: d(2026, 11, 25))],
       );
       final entrou = (await obter()('p5')).valorOuNulo!;
-      expect(entrou.periodos.map((p) => p.periodo.numero), [5, 4]);
+      expect(entrou.periodos.map((p) => p.periodo.numero), [8, 7, 6, 5, 4]);
+    });
+
+    test('com valor: saldo, o que falta e o crédito (RN-21)', () async {
+      banco.pagamentos.clear();
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+        g: [pagamentoDeTeste(numero: null, valor: const Money(6500))],
+      );
+      final h = (await obter()('p1')).valorOuNulo!;
+      expect(h.saldo, (
+        pago: const Money(6500),
+        credito: const Money(1500),
+        emAberto: Money.zero,
+      ));
+      final porNumero = {for (final p in h.periodos) p.periodo.numero: p};
+      expect(porNumero[6]!.situacao, SituacaoPagamento.pago);
+      expect(porNumero[6]!.futuro, isTrue);
+      expect(porNumero[7]!.falta, const Money(500));
+      expect(porNumero[8]!.falta, const Money(1000));
     });
 
     test('participante ou vaquinha inexistente', () async {
@@ -321,6 +419,56 @@ void main() {
       final esperado = expectLater(titulos, emitsInOrder([1, 2]));
       await Future<void>.delayed(Duration.zero);
       await banco.vaquinhaRepo.salvar(vaquinhaDeTeste(id: 'v9'));
+      await esperado;
+    });
+
+    test('com valor, pagou quem cobriu a semana atual (RN-21)', () async {
+      banco.pagamentos.clear();
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+        g: [
+          // Zélia cobriu as 5 semanas; Álvaro, só 4 e meia.
+          pagamentoDeTeste(numero: null, valor: const Money(5000)),
+          pagamentoDeTeste(
+            id: 'g2',
+            participanteId: 'p2',
+            numero: null,
+            valor: const Money(4500),
+          ),
+        ],
+      );
+      final pagos = observarTodas()().map(
+        (l) => l.valorOuNulo!.ativas.single.pagos,
+      );
+      // Cada pagamento novo refaz a conta (ouve os totais de novo).
+      final esperado = expectLater(pagos, emitsInOrder([1, 2, 3]));
+      await Future<void>.delayed(Duration.zero);
+      await banco.pagamentoRepo.inserir(
+        pagamentoDeTeste(
+          id: 'g3',
+          participanteId: 'p2',
+          numero: null,
+          valor: const Money(500),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      // Marca de antes do valor vale o devido da semana dela (RN-20).
+      await banco.pagamentoRepo.inserir(
+        pagamentoDeTeste(id: 'g4', participanteId: 'p3'),
+      );
+      await banco.pagamentoRepo.inserir(
+        pagamentoDeTeste(
+          id: 'g5',
+          participanteId: 'p3',
+          numero: null,
+          valor: const Money(4000),
+        ),
+      );
       await esperado;
     });
   });

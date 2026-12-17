@@ -1,15 +1,23 @@
 import 'package:vaquinha_facil/core/errors/result.dart';
+import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
-
-/// Participante que participa de um período, com o pagamento dele, se houver.
-typedef LinhaDoPeriodo = ({Participante participante, Pagamento? pagamento});
 
 /// Participante com todos os pagamentos dele, de qualquer período (RF-38).
 typedef ParticipanteComPagamentos = ({
   Participante participante,
   List<Pagamento> pagamentos,
+});
+
+/// Quanto um participante já pagou, somado (RN-21).
+///
+/// `semValor` são os períodos marcados antes de a vaquinha ter valor; cada
+/// um vale o devido do próprio período (RN-20).
+typedef TotalPago = ({
+  Participante participante,
+  Money total,
+  List<int> semValor,
 });
 
 /// Totais de um período, para o cartão do Início (RF-05).
@@ -24,16 +32,16 @@ typedef ContagemPeriodo = ({
 
 /// Acesso aos pagamentos guardados (SDD 6.2 e 6.3).
 abstract interface class PagamentoRepository {
-  /// Quem participa do [periodo] e o pagamento de cada um (SDD 6.2).
-  Stream<List<LinhaDoPeriodo>> watchRelatorio(
-    String vaquinhaId,
-    Periodo periodo,
-  );
-
   /// Contagem de cada vaquinha no período dado, por id da vaquinha.
+  ///
+  /// Conta pagamentos com aquele número de período: serve à vaquinha sem
+  /// valor (RN-08); `ultimoPagamento` vale para todas.
   Stream<Map<String, ContagemPeriodo>> watchContagens(
     Map<String, Periodo> periodos,
   );
+
+  /// Cada participante das [vaquinhaIds] com a soma do que pagou (RN-21).
+  Stream<Map<String, List<TotalPago>>> watchTotais(Set<String> vaquinhaIds);
 
   /// Cada participante da vaquinha, quem saiu inclusive, com os pagamentos.
   Stream<List<ParticipanteComPagamentos>> watchPorParticipante(

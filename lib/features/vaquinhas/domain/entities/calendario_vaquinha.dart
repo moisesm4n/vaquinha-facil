@@ -53,13 +53,26 @@ final class CalendarioVaquinha {
     return trunca ? f : fimSemana;
   }
 
+  /// Quantos períodos depois do atual a tela mostra (RF-29).
+  static const semanasAFrente = 3;
+
   /// Período atual em [hoje].
   Periodo periodoAtual(CalendarDate hoje) => periodo(numeroAtual(hoje));
 
-  /// [numero] pedido pela tela, ou o atual se for nulo ou não existir ainda.
+  /// Último período que a tela mostra: até 3 depois do atual, sem passar do
+  /// último (RF-29). Sem recorrência, só existe o 1.
+  int numeroMaximo(CalendarDate hoje) {
+    if (vaquinha.dataRecorrencia == null) return 1;
+    final n = numeroAtual(hoje) + semanasAFrente;
+    final u = ultimoNumero;
+    return u == null ? n : min(n, u);
+  }
+
+  /// [numero] pedido pela tela, ou o atual se for nulo ou não existir.
   int numeroValido(int? numero, CalendarDate hoje) {
-    final atual = numeroAtual(hoje);
-    if (numero == null || numero < 1 || numero > atual) return atual;
+    if (numero == null || numero < 1 || numero > numeroMaximo(hoje)) {
+      return numeroAtual(hoje);
+    }
     return numero;
   }
 }

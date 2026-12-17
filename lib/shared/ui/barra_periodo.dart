@@ -16,6 +16,7 @@ class BarraPeriodo extends StatelessWidget {
     required this.vaquinha,
     required this.periodo,
     required this.numeroAtual,
+    required this.numeroMaximo,
     required this.comecaDepois,
     required this.onIrPara,
     super.key,
@@ -27,10 +28,13 @@ class BarraPeriodo extends StatelessWidget {
   /// Período exibido.
   final Periodo periodo;
 
-  /// Período atual; não se navega além dele (RF-29).
+  /// Período atual.
   final int numeroAtual;
 
-  /// O período 1 ainda não começou (RN-04).
+  /// Último período navegável: o atual mais 3 semanas (RF-29).
+  final int numeroMaximo;
+
+  /// O período exibido ainda não começou (RN-04, RF-29).
   final bool comecaDepois;
 
   /// Troca para o período de número dado.
@@ -86,7 +90,7 @@ class BarraPeriodo extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Center(child: _Selo(selo)),
             ],
-            if (semanal && (n > 1 || n < numeroAtual)) ...[
+            if (semanal && (n > 1 || n < numeroMaximo)) ...[
               const SizedBox(height: AppSpacing.md),
               LayoutBuilder(
                 builder: (context, c) {
@@ -102,7 +106,7 @@ class BarraPeriodo extends StatelessWidget {
                           ),
                         )
                       : null;
-                  final proxima = n < numeroAtual
+                  final proxima = n < numeroMaximo
                       ? botao(
                           n + 1,
                           textos.proximaSemana,
@@ -136,7 +140,7 @@ class BarraPeriodo extends StatelessWidget {
                 },
               ),
             ],
-            if (semanal && n < numeroAtual) ...[
+            if (semanal && n != numeroAtual) ...[
               const SizedBox(height: AppSpacing.sm),
               TextButton(
                 onPressed: () => onIrPara(numeroAtual),

@@ -17,8 +17,9 @@ class Vaquinhas extends Table {
   IntColumn get limiteParticipantes =>
       integer().nullable().check(limiteParticipantes.isBetweenValues(1, 500))();
 
-  IntColumn get valorCentavos =>
-      integer().nullable().check(valorCentavos.isBiggerThanValue(0))();
+  /// Histórico de valores em JSON (RF-06, RN-20); `[]` = sem valor.
+  /// Desde o esquema 3, no lugar de `valor_centavos`.
+  TextColumn get valores => text().withDefault(const Constant('[]'))();
 
   TextColumn get chavePix => text().nullable()();
 

@@ -26,7 +26,8 @@ final class LimitesEntrada {
     List<Pagamento> pagamentos = const [],
   }) {
     final calendario = CalendarioVaquinha(vaquinha);
-    final numeros = pagamentos.map((g) => g.numeroPeriodo);
+    // Pagamento de saldo (RN-21) não tem período e não limita a entrada.
+    final numeros = pagamentos.map((g) => g.numeroPeriodo).whereType<int>();
     return LimitesEntrada(
       semanal: vaquinha.semanal,
       minima: menorData(vaquinha.dataCriacao, calendario.periodo(1).inicio),

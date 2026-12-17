@@ -10,6 +10,7 @@ import 'package:vaquinha_facil/features/cobranca/domain/usecases/modelo_mensagem
 import 'package:vaquinha_facil/features/cobranca/domain/usecases/montar_fila_cobranca.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/usecases/observar_relatorio_periodo.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/periodo.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/valor_vaquinha.dart';
 
 import '../../../helpers/fakes.dart';
 
@@ -22,7 +23,13 @@ void main() {
   group('MensagemCobranca (RN-16)', () {
     test('semanal completa', () {
       final v = vaquinhaDeTeste(recorrencia: d(2026, 11, 2)).copyWith(
-        valorContribuicao: () => const Money(1000),
+        valores: const [
+          ValorVaquinha(
+            aPartirDe: 1,
+            modo: ModoValor.porPessoa,
+            valor: Money(1000),
+          ),
+        ],
         chavePix: () => 'pix@igreja.org',
       );
       expect(
@@ -30,6 +37,7 @@ void main() {
           vaquinha: v,
           participante: maria,
           periodo: semana,
+          valor: const Money(1000),
         ),
         'Olá, Maria Souza!\n'
         'Passando para lembrar da Oferta da igreja da semana de 30/11 a 06/12.\n'
@@ -147,6 +155,7 @@ void main() {
     GerarMensagemCobranca gerar() => GerarMensagemCobranca(
       banco.vaquinhaRepo,
       banco.participanteRepo,
+      banco.pagamentoRepo,
       relogio(),
     );
 
@@ -161,6 +170,29 @@ void main() {
         p: [participanteDeTeste(id: 'p9', vaquinhaId: 'sumiu')],
       );
       expect((await gerar()('p9')).falhaOuNula, isA<NaoEncontrado>());
+    });
+
+    test('com valor, {valor} é o que falta na semana (RN-21)', () async {
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+        g: [
+          pagamentoDeTeste(
+            id: 'g2',
+            participanteId: 'p2',
+            numero: null,
+            valor: const Money(4300),
+          ),
+        ],
+      );
+      final ana = (await gerar()('p2')).valorOuNulo!;
+      expect(ana.texto, contains(r'Valor: R$ 7,00.'));
+      final semana2 = (await gerar()('p2', numero: 2)).valorOuNulo!;
+      expect(semana2.texto, contains(r'Valor: R$ 10,00.'));
     });
 
     test(
