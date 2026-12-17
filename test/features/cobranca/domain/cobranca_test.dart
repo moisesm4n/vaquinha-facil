@@ -195,6 +195,30 @@ void main() {
       expect(semana2.texto, contains(r'Valor: R$ 10,00.'));
     });
 
+    test('com valor, {valor} soma as semanas em atraso (RN-16)', () async {
+      banco.semear(
+        v: [
+          vaquinhaDeTeste(
+            recorrencia: d(2026, 11, 2),
+            valor: const Money(1000),
+          ),
+        ],
+        g: [
+          pagamentoDeTeste(
+            id: 'g2',
+            participanteId: 'p2',
+            numero: null,
+            valor: const Money(1500),
+          ),
+        ],
+      );
+      // Pagou a 1ª e metade da 2ª: até a 5ª faltam 5 + 10 + 10 + 10.
+      final ana = (await gerar()('p2')).valorOuNulo!;
+      expect(ana.texto, contains(r'Valor: R$ 35,00.'));
+      final semana2 = (await gerar()('p2', numero: 2)).valorOuNulo!;
+      expect(semana2.texto, contains(r'Valor: R$ 5,00.'));
+    });
+
     test(
       'CobrarParticipante envia ao telefone e diz o canal (RF-32)',
       () async {

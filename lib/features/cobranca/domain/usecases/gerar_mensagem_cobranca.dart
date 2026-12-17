@@ -3,9 +3,8 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
-import 'package:vaquinha_facil/core/stream/switch_map.dart';
 import 'package:vaquinha_facil/features/cobranca/domain/entities/mensagem_cobranca.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo_de.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
@@ -34,7 +33,7 @@ final class GerarMensagemCobranca {
   /// Mensagem do participante [participanteId] no período [numero].
   ///
   /// Número nulo ou que não existe usa o período atual. Com valor, `{valor}`
-  /// é o que falta da pessoa naquele período (RN-21).
+  /// é o que falta até aquele período, atrasos inclusive (RN-16, RN-21).
   Future<Result<MensagemPronta>> call(String participanteId, {int? numero}) {
     return protegido(() async {
       final participante = await _participantes.porId(participanteId);
@@ -64,20 +63,15 @@ final class GerarMensagemCobranca {
     CalendarDate hoje,
   ) async {
     if (!vaquinha.temValor) return null;
-    final todos = await _pagamentos
-        .watchPorParticipante(vaquinha.id)
-        .primeiro();
-    final saldo = SaldoParticipante.calcular(
-      devidos: TabelaDevidos(vaquinha, [for (final p in todos) p.participante]),
-      participante: participante,
-      pagamentos: [
-        for (final p in todos)
-          if (p.participante.id == participante.id) ...p.pagamentos,
-      ],
+    final saldo = await _pagamentos.lerSaldo(
+      vaquinha,
+      participante.id,
       hoje: hoje,
       ate: numero,
     );
-    final semana = saldo.semana(numero);
-    return semana == null || semana.paga ? semana?.devido : semana.falta;
+    final semana = saldo?.semana(numero);
+    if (saldo == null || semana == null) return null;
+    // Paga, a mensagem lembra o devido; senão, tudo o que falta até ela.
+    return semana.paga ? semana.devido : saldo.faltaAte(numero);
   }
 }

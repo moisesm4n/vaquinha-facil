@@ -236,7 +236,8 @@ void main() {
     testWidgets('abre o WhatsApp com a mensagem da semana (HU-08.1)', (
       tester,
     ) async {
-      // Com valor, {valor} é o que a pessoa deve na semana (RN-21).
+      // Com valor, {valor} é o que falta até a semana, atrasos inclusive:
+      // a de 23/11 e a atual (RN-16, RN-21).
       banco.semear(
         v: [
           vaquinhaDeTeste(
@@ -254,7 +255,7 @@ void main() {
         mensagem,
         'Olá, Maria Souza!\n'
         'Passando para lembrar da Oferta da igreja da semana de 30/11 a 06/12.\n'
-        'Valor: R\$ 10,00.\n'
+        'Valor: R\$ 20,00.\n'
         'Pix: lucia@email.com.\n'
         'Obrigado!',
       );
