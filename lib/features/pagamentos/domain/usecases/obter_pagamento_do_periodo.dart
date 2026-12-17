@@ -5,9 +5,8 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
-import 'package:vaquinha_facil/core/stream/switch_map.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo_de.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
@@ -77,10 +76,18 @@ final class ObterPagamentoDoPeriodo {
       Money? sugestao;
       var atrasadas = const <Periodo>[];
       if (vaquinha.temValor && pagamento == null) {
-        final saldo = await _saldo(vaquinha, participante, hoje, n);
-        final falta = n == null ? saldo.emAberto : saldo.faltaAte(n);
-        sugestao = falta.positivo ? falta : null;
-        if (n != null) atrasadas = saldo.abertosAntesDe(n);
+        final atual = calendario.numeroAtual(hoje);
+        final saldo = await _pagamentos.lerSaldo(
+          vaquinha,
+          participanteId,
+          hoje: hoje,
+          ate: max(n ?? atual, atual),
+        );
+        if (saldo != null) {
+          final falta = n == null ? saldo.emAberto : saldo.faltaAte(n);
+          sugestao = falta.positivo ? falta : null;
+          if (n != null) atrasadas = saldo.abertosAntesDe(n);
+        }
       }
       return Sucesso((
         vaquinha: vaquinha,
@@ -92,27 +99,5 @@ final class ObterPagamentoDoPeriodo {
         atrasadas: atrasadas,
       ));
     });
-  }
-
-  Future<SaldoParticipante> _saldo(
-    Vaquinha vaquinha,
-    Participante participante,
-    CalendarDate hoje,
-    int? numero,
-  ) async {
-    final todos = await _pagamentos
-        .watchPorParticipante(vaquinha.id)
-        .primeiro();
-    final atual = CalendarioVaquinha(vaquinha).numeroAtual(hoje);
-    return SaldoParticipante.calcular(
-      devidos: TabelaDevidos(vaquinha, [for (final p in todos) p.participante]),
-      participante: participante,
-      pagamentos: [
-        for (final p in todos)
-          if (p.participante.id == participante.id) ...p.pagamentos,
-      ],
-      hoje: hoje,
-      ate: max(numero ?? atual, atual),
-    );
   }
 }

@@ -6,7 +6,7 @@ import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/core/stream/switch_map.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/entities/pagamento.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo_de.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
@@ -68,17 +68,15 @@ final class ObservarContribuicoes {
     List<ParticipanteComPagamentos> todos,
     CalendarDate hoje,
   ) {
-    final dele = todos
-        .where((p) => p.participante.id == participanteId)
-        .firstOrNull;
-    if (dele == null) return const Falha(NaoEncontrado());
-    final saldo = SaldoParticipante.calcular(
-      devidos: TabelaDevidos(vaquinha, [for (final p in todos) p.participante]),
-      participante: dele.participante,
-      pagamentos: dele.pagamentos,
+    final saldo = saldoDe(
+      vaquinha,
+      participanteId,
+      todos,
       hoje: hoje,
       ate: CalendarioVaquinha(vaquinha).numeroAtual(hoje),
     );
+    if (saldo == null) return const Falha(NaoEncontrado());
+    final dele = todos.firstWhere((p) => p.participante.id == participanteId);
     final pagamentos = [...dele.pagamentos]
       ..sort((a, b) {
         final d = b.dataPagamento.compareTo(a.dataPagamento);

@@ -3,7 +3,7 @@ import 'package:vaquinha_facil/core/calendar/clock.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/stream/switch_map.dart';
-import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo.dart';
+import 'package:vaquinha_facil/features/pagamentos/domain/entities/saldo_de.dart';
 import 'package:vaquinha_facil/features/pagamentos/domain/repositories/pagamento_repository.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
 import 'package:vaquinha_facil/features/relatorio/domain/entities/historico_participante.dart';
@@ -71,15 +71,14 @@ final class ObterHistoricoParticipante {
         );
       }
 
-      final saldo = SaldoParticipante.calcular(
-        devidos: TabelaDevidos(vaquinha, [
-          for (final p in todos) p.participante,
-        ]),
-        participante: participante,
-        pagamentos: dele,
+      final saldo = saldoDe(
+        vaquinha,
+        participanteId,
+        todos,
         hoje: hoje,
         ate: maximo,
       );
+      if (saldo == null) return const Falha(NaoEncontrado());
       final periodos = [
         for (final s in saldo.semanas.reversed)
           PeriodoDoHistorico(
