@@ -311,6 +311,33 @@ void main() {
         final v = (await editar()('v1', form(null))).valorOuNulo!;
         expect(v.valores, isEmpty);
       });
+
+      test('na última semana já começada, o valor novo é recusado', () async {
+        banco.semear(
+          v: [
+            vaquinhaDeTeste(
+              recorrencia: d(2026, 11, 2),
+              finalizacao: d(2026, 12, 6),
+            ).copyWith(valores: const [mil]),
+          ],
+          p: [participanteDeTeste()],
+          g: [pagamentoDeTeste(numero: null, valor: const Money(1000))],
+        );
+        FormularioVaquinha comFim(CalendarDate fim) => FormularioVaquinha(
+          titulo: 'Oferta',
+          dataRecorrencia: d(2026, 11, 2),
+          dataFinalizacao: fim,
+          valor: const Money(1500),
+        );
+        final r = await editar()('v1', comFim(d(2026, 12, 6)));
+        final erro = validacao(r).erros.single;
+        expect(erro.campo, FormularioVaquinha.campoValor);
+        expect(erro.codigo, FormularioVaquinha.valorSemSemana);
+        expect(banco.vaquinhas['v1']!.valores, const [mil]);
+        // Estendendo o fim na mesma edição, a semana 6 passa a existir.
+        final v = (await editar()('v1', comFim(d(2026, 12, 13)))).valorOuNulo!;
+        expect(v.valores.last.aPartirDe, 6);
+      });
     });
 
     test('recorrência bloqueada quando há pagamentos (RN-05)', () async {

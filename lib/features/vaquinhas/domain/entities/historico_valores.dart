@@ -20,6 +20,23 @@ extension HistoricoValores on Vaquinha {
     return calendario.periodo(atual).comecaDepoisDe(hoje) ? atual : atual + 1;
   }
 
+  /// O valor novo começaria depois do último período: a vaquinha termina
+  /// antes dele e a troca não teria efeito (RN-20).
+  bool valorNovoSemPeriodo(
+    ModoValor modo,
+    Money? valor, {
+    required bool temPagamentos,
+    required CalendarDate hoje,
+  }) {
+    final atual = valorAtual;
+    if (valor == null || atual == null || atual.mesmoQue(modo, valor)) {
+      return false;
+    }
+    final ultimo = CalendarioVaquinha(this).ultimoNumero;
+    final inicio = inicioDoNovoValor(temPagamentos: temPagamentos, hoje: hoje);
+    return ultimo != null && inicio > ultimo;
+  }
+
   /// Valores depois de o organizador escolher [modo] e [valor].
   ///
   /// [valor] nulo tira o valor; quem chama barra isso com pagamentos.

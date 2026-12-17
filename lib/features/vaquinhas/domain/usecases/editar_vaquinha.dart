@@ -72,8 +72,7 @@ final class EditarVaquinha {
           ),
         );
       }
-      if (erros.isNotEmpty) return Falha(Validacao(erros));
-
+      final hoje = CalendarDate.hoje(_clock);
       final semValores = atual.copyWith(
         titulo: formulario.tituloLimpo,
         dataRecorrencia: () => formulario.dataRecorrencia,
@@ -83,12 +82,29 @@ final class EditarVaquinha {
         // Muda o fim das semanas, não os números: pode mesmo com pagamentos.
         diasPorSemana: formulario.diasGravados,
       );
+      // Com o fim do formulário: estender a vaquinha abre a semana que falta.
+      if (semValores.valorNovoSemPeriodo(
+            formulario.modoValor,
+            formulario.valor,
+            temPagamentos: temPagamentos,
+            hoje: hoje,
+          ) &&
+          !erros.any((e) => e.campo == FormularioVaquinha.campoValor)) {
+        erros.add(
+          const ErroCampo(
+            FormularioVaquinha.campoValor,
+            FormularioVaquinha.valorSemSemana,
+          ),
+        );
+      }
+      if (erros.isNotEmpty) return Falha(Validacao(erros));
+
       final editada = semValores.copyWith(
         valores: semValores.comValor(
           formulario.modoValor,
           formulario.valor,
           temPagamentos: temPagamentos,
-          hoje: CalendarDate.hoje(_clock),
+          hoje: hoje,
         ),
       );
       await _vaquinhas.salvar(editada);

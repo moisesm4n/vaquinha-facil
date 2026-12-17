@@ -73,6 +73,9 @@ final class FormularioVaquinha {
   /// Valor apagado numa vaquinha que já tem pagamentos (RN-20).
   static const valorObrigatorio = 'valorObrigatorio';
 
+  /// Valor novo sem semana em que valer: a última já começou (RN-20).
+  static const valorSemSemana = 'valorSemSemana';
+
   /// Data de fim obrigatória ao reabrir com o fim já passado (RN-14).
   static const fimObrigatorioAoReabrir = 'fimObrigatorioAoReabrir';
 

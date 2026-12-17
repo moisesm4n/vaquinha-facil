@@ -849,6 +849,7 @@
     }
   },
   "erroTirarValor": "Não dá para tirar o valor porque já há pagamentos. Você pode mudar o valor.",
+  "erroValorSemSemana": "A vaquinha não tem próxima semana para o valor novo.",
   "faltaValor": "Falta {valor}",
   "@faltaValor": {
     "placeholders": {
