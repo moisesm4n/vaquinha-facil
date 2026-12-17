@@ -94,6 +94,27 @@ void main() {
     });
 
     test(
+      'trocar 7 por 5 dias não some com quem entrou no domingo e pagou (RN-05)',
+      () async {
+        banco.semear(
+          v: [banco.vaquinhas['v1']!.copyWith(diasPorSemana: 5)],
+          p: [
+            participanteDeTeste(
+              id: 'p5',
+              nome: 'Dora',
+              entrada: d(2026, 11, 22),
+            ),
+          ],
+          g: [pagamentoDeTeste(id: 'g5', participanteId: 'p5', numero: 3)],
+        );
+        final r = (await observar()('v1', numero: 3).first).valorOuNulo!;
+        expect(r.periodo.fim, d(2026, 11, 20));
+        expect(r.pagaram.map((l) => l.participante.nome), ['Dora']);
+        expect(r.resumo.arrecadado, const Money(1000));
+      },
+    );
+
+    test(
       'período passado: atrasados, e quem saiu ainda aparece (RN-09)',
       () async {
         final r = (await observar()('v1', numero: 3).first).valorOuNulo!;

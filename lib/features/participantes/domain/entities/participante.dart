@@ -37,8 +37,10 @@ final class Participante extends Equatable {
   bool get ativo => saidaEm == null;
 
   /// Deve contribuir no [periodo] (RN-09, RN-10, SDD 5.3).
+  ///
+  /// A entrada vale até o fim do bloco, para a semana de 5 dias.
   bool participaDo(Periodo periodo) {
-    final fim = periodo.fim;
+    final fim = periodo.fimBloco;
     final saida = saidaEm;
     final entrou = fim == null || !entradaEm.isAfter(fim);
     final ficou = saida == null || !saida.isBefore(periodo.inicio);

@@ -16,15 +16,38 @@ void main() {
     expect(l.maxima, hojeDosTestes);
   });
 
-  test('a menor entre hoje, saída e início do primeiro período pago', () {
+  test('a menor entre hoje, saída e fim do primeiro período pago', () {
     final l = LimitesEntrada.calcular(
       vaquinha: semanal,
       hoje: hojeDosTestes,
       participante: participanteDeTeste(saida: d(2026, 11, 20)),
       pagamentos: [pagamentoDeTeste(numero: 4), pagamentoDeTeste(numero: 2)],
     );
-    expect(l.primeiroPago, d(2026, 11, 9));
-    expect(l.maxima, d(2026, 11, 9));
+    expect(l.primeiroPago!.numero, 2);
+    expect(l.maxima, d(2026, 11, 15));
+    expect(l.semanal, isTrue);
+  });
+
+  test('entrou no meio da semana paga: a data gravada cabe', () {
+    final l = LimitesEntrada.calcular(
+      vaquinha: semanal,
+      hoje: hojeDosTestes,
+      participante: participanteDeTeste(entrada: d(2026, 11, 18)),
+      pagamentos: [pagamentoDeTeste(numero: 3)],
+    );
+    expect(l.maxima, d(2026, 11, 22));
+    expect(l.validar(d(2026, 11, 18)), isNull);
+  });
+
+  test('semana de 5 dias: vai até o domingo da semana paga', () {
+    final l = LimitesEntrada.calcular(
+      vaquinha: vaquinhaDeTeste(recorrencia: d(2026, 11, 2), dias: 5),
+      hoje: hojeDosTestes,
+      participante: participanteDeTeste(),
+      pagamentos: [pagamentoDeTeste(numero: 3)],
+    );
+    expect(l.primeiroPago!.fim, d(2026, 11, 20));
+    expect(l.maxima, d(2026, 11, 22));
   });
 
   test('pagamento adiantado não limita além de hoje', () {
@@ -34,19 +57,31 @@ void main() {
       participante: participanteDeTeste(),
       pagamentos: [pagamentoDeTeste(numero: 6)],
     );
-    expect(l.primeiroPago, d(2026, 12, 7));
+    expect(l.ultimoDiaPago, d(2026, 12, 13));
     expect(l.maxima, hojeDosTestes);
   });
 
-  test('período único: o pagamento prende a entrada na criação', () {
+  test('período único sem fim: o pagamento não limita', () {
     final l = LimitesEntrada.calcular(
       vaquinha: vaquinhaDeTeste(),
+      hoje: hojeDosTestes,
+      participante: participanteDeTeste(entrada: d(2026, 11, 20)),
+      pagamentos: [pagamentoDeTeste()],
+    );
+    expect(l.semanal, isFalse);
+    expect(l.ultimoDiaPago, isNull);
+    expect(l.maxima, hojeDosTestes);
+    expect(l.validar(d(2026, 11, 20)), isNull);
+  });
+
+  test('período único com fim: vai até o fim', () {
+    final l = LimitesEntrada.calcular(
+      vaquinha: vaquinhaDeTeste(finalizacao: d(2026, 11, 25)),
       hoje: hojeDosTestes,
       participante: participanteDeTeste(),
       pagamentos: [pagamentoDeTeste()],
     );
-    expect(l.maxima, d(2026, 11, 1));
-    expect(l.validar(d(2026, 11, 1)), isNull);
-    expect(l.validar(d(2026, 11, 2)), isNotNull);
+    expect(l.maxima, d(2026, 11, 25));
+    expect(l.validar(d(2026, 11, 26))!.dataMaxima, d(2026, 11, 25));
   });
 }

@@ -340,8 +340,19 @@
   "participaDesdeCampo": "Participa desde",
   "ajudaParticipaDesde": "Mude se a pessoa já participava antes de hoje.",
   "ajudaParticipaDesdeEdicao": "A pessoa deve as semanas a partir desta data.",
-  "ajudaEntradaAtePagamento": "Já há pagamento da semana que começa em {data}, então a data vai até esse dia.",
+  "ajudaEntradaAtePagamento": "Já há pagamento da semana que começa em {inicio}, então a data vai até {data}.",
   "@ajudaEntradaAtePagamento": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "ajudaEntradaAtePagamentoUnico": "Já há pagamento e a vaquinha termina em {data}, então a data vai até esse dia.",
+  "@ajudaEntradaAtePagamentoUnico": {
     "placeholders": {
       "data": {
         "type": "String"
@@ -364,7 +375,7 @@
       }
     }
   },
-  "erroEntradaDepoisDePagamento": "A data não pode ser depois de {data}: já há pagamento dessa semana",
+  "erroEntradaDepoisDePagamento": "A data não pode ser depois de {data}, por causa de um pagamento já marcado",
   "@erroEntradaDepoisDePagamento": {
     "placeholders": {
       "data": {

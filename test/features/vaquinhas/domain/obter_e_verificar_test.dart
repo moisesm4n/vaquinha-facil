@@ -36,7 +36,7 @@ void main() {
     final (:participante, :limites) = (await obter('p1')).valorOuNulo!;
     expect(participante.nome, 'Maria Souza');
     expect(limites.minima, CalendarDate(2026, 11, 1));
-    expect(limites.maxima, limites.primeiroPago);
+    expect(limites.maxima, limites.ultimoDiaPago);
     expect((await obter('x')).falhaOuNula, isA<NaoEncontrado>());
   });
 

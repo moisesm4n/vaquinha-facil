@@ -193,8 +193,14 @@ class _FormViewState extends State<_FormView> {
     required bool edicao,
   }) {
     final maxima = limites.maxima;
-    if (maxima == limites.primeiroPago) {
-      return textos.ajudaEntradaAtePagamento(maxima.ddMmAaaa);
+    if (limites.primeiroPago case final pago?
+        when maxima == limites.ultimoDiaPago) {
+      return limites.semanal
+          ? textos.ajudaEntradaAtePagamento(
+              pago.inicio.ddMmAaaa,
+              maxima.ddMmAaaa,
+            )
+          : textos.ajudaEntradaAtePagamentoUnico(maxima.ddMmAaaa);
     }
     if (maxima == limites.saida) {
       return textos.ajudaEntradaAteSaida(maxima.ddMmAaaa);

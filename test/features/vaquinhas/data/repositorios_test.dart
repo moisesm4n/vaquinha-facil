@@ -253,6 +253,30 @@ void main() {
       expect(todos, hasLength(3));
     });
 
+    test('semana de 5 dias: quem entra no sábado participa (RN-10)', () async {
+      await semear();
+      await participantes.salvar(
+        participanteDeTeste(
+          id: 'p4',
+          nome: 'Dora',
+          fone: '11912345670',
+          entrada: d(2026, 11, 14),
+        ),
+      );
+      final semana2 = Periodo(
+        2,
+        d(2026, 11, 9),
+        d(2026, 11, 13),
+        fimBloco: d(2026, 11, 15),
+      );
+      final ids = (await pagamentos.watchRelatorio('v1', semana2).first)
+          .map((l) => l.participante.id)
+          .toSet();
+      expect(ids, {'p1', 'p4'});
+      final contagens = await pagamentos.watchContagens({'v1': semana2}).first;
+      expect(contagens['v1']?.participantes, 2);
+    });
+
     test('contagens agregadas de várias vaquinhas numa consulta', () async {
       await semear();
       await vaquinhas.salvar(vaquinhaDeTeste(id: 'v2', titulo: 'Rateio'));

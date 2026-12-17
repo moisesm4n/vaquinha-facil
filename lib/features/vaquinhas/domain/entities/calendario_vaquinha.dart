@@ -36,14 +36,21 @@ final class CalendarioVaquinha {
 
   /// Período [n] com as datas já truncadas no fim efetivo.
   Periodo periodo(int n) {
-    final f = vaquinha.fimEfetivo;
     final d = vaquinha.dataRecorrencia;
-    if (d == null) return Periodo(1, vaquinha.dataCriacao, f);
+    if (d == null) return Periodo(1, vaquinha.dataCriacao, vaquinha.fimEfetivo);
     final inicio = d.addDays(7 * (n - 1));
-    final fimSemana = inicio.addDays(vaquinha.diasPorSemana - 1);
+    final fim = _truncar(inicio, inicio.addDays(vaquinha.diasPorSemana - 1));
+    // O bloco tem sempre 7 dias: quem entra no fim de semana participa dela.
+    final bloco = _truncar(inicio, inicio.addDays(6));
+    return Periodo(n, inicio, fim, fimBloco: bloco == fim ? null : bloco);
+  }
+
+  /// [fimSemana], ou o fim efetivo se ele cair dentro da semana.
+  CalendarDate _truncar(CalendarDate inicio, CalendarDate fimSemana) {
+    final f = vaquinha.fimEfetivo;
     // Encerrar antes do início não encolhe a semana; só um fim dentro dela.
     final trunca = f != null && f.isBefore(fimSemana) && !f.isBefore(inicio);
-    return Periodo(n, inicio, trunca ? f : fimSemana);
+    return trunca ? f : fimSemana;
   }
 
   /// Período atual em [hoje].

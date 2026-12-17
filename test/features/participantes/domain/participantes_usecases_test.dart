@@ -264,17 +264,17 @@ void main() {
         };
       }
 
-      test('muda para antes ou até o início da semana paga', () async {
+      test('muda para antes ou até o fim da semana paga', () async {
         expect(await entrar(d(2026, 11, 2)), isNull);
         expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 2));
-        expect(await entrar(d(2026, 11, 16)), isNull);
-        expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 16));
+        expect(await entrar(d(2026, 11, 22)), isNull);
+        expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 22));
       });
 
-      test('depois do início da semana paga é bloqueada', () async {
-        final erro = await entrar(d(2026, 11, 17));
+      test('depois do fim da semana paga é bloqueada', () async {
+        final erro = await entrar(d(2026, 11, 23));
         expect(erro!.codigo, FormularioParticipante.entradaDepoisDePagamento);
-        expect(erro.dataMaxima, d(2026, 11, 16));
+        expect(erro.dataMaxima, d(2026, 11, 22));
         expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 10));
       });
 

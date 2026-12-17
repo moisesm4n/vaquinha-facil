@@ -293,7 +293,7 @@ void main() {
       expect(banco.participantes['p1']!.entradaEm, d(2026, 11, 1));
     });
 
-    testWidgets('com semana paga, a entrada vai até o início dela (RF-17)', (
+    testWidgets('com semana paga, a entrada vai até o fim dela (RF-17)', (
       tester,
     ) async {
       banco.semear(
@@ -305,7 +305,7 @@ void main() {
       expect(
         find.text(
           'Já há pagamento da semana que começa em 16/11/2026, então a data '
-          'vai até esse dia.',
+          'vai até 22/11/2026.',
         ),
         findsOneWidget,
       );
