@@ -203,25 +203,31 @@ class CalendarioVaquinha {
   }
 
   Periodo periodo(int n) {
-    final f = v.fimEfetivo;
     final d = v.dataRecorrencia;
-    if (d == null) return Periodo(1, v.dataCriacao, f); // RN-01
+    if (d == null) return Periodo(1, v.dataCriacao, v.fimEfetivo); // RN-01
     final inicio = d.addDays(7 * (n - 1));
-    final fimSemana = inicio.addDays(v.diasPorSemana - 1); // RN-02: 7 ou 5 dias
-    // Trunca no fim efetivo; um encerramento antes do início não encolhe a semana.
+    final fim = _truncar(inicio, inicio.addDays(v.diasPorSemana - 1)); // RN-02
+    // Bloco de 7 dias: quem entra no fim de semana participa dela (RN-10).
+    final bloco = _truncar(inicio, inicio.addDays(6));
+    return Periodo(n, inicio, fim, fimBloco: bloco == fim ? null : bloco);
+  }
+
+  // Trunca no fim efetivo; um encerramento antes do início não encolhe a semana.
+  CalendarDate _truncar(CalendarDate inicio, CalendarDate fimSemana) {
+    final f = v.fimEfetivo;
     final trunca = f != null && f.isBefore(fimSemana) && !f.isBefore(inicio);
-    return Periodo(n, inicio, trunca ? f : fimSemana);
+    return trunca ? f : fimSemana;
   }
 }
 ```
 
-Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 4 períodos: 05–11/01, 12–18/01, 19–25/01 e 26–30/01 (o último com 5 dias). Com semana de 5 dias e recorrência 02/12/2026 (quarta), a semana 1 vai de 02 a 06/12 e a 2 começa em 09/12; 07 e 08/12 continuam no número 1, então `numeroNaData` não muda e trocar entre 5 e 7 dias não renumera pagamentos. Com a mesma vaquinha encerrada manualmente em 20/01/2027, `ultimoNumero` passa a 3 e o último período vai de 19 a 20/01; reabrir em 22/01 limpa `encerradaEm` e devolve o período 3 inteiro (19 a 25/01) e o período 4 (26 a 30/01).
+Exemplos verificados nos testes: recorrência 05/01/2027 e fim 30/01/2027 geram 4 períodos: 05–11/01, 12–18/01, 19–25/01 e 26–30/01 (o último com 5 dias). Com semana de 5 dias e recorrência 02/12/2026 (quarta), a semana 1 vai de 02 a 06/12 e a 2 começa em 09/12; 07 e 08/12 continuam no número 1, então `numeroNaData` não muda e trocar entre 5 e 7 dias não renumera pagamentos. O `fimBloco` da semana 1 é 08/12: `fim` marca o vencimento (RN-12) e a exibição, e `fimBloco` decide quem participa, para a troca de 7 para 5 dias não tirar ninguém de uma semana já paga. Com a mesma vaquinha encerrada manualmente em 20/01/2027, `ultimoNumero` passa a 3 e o último período vai de 19 a 20/01; reabrir em 22/01 limpa `encerradaEm` e devolve o período 3 inteiro (19 a 25/01) e o período 4 (26 a 30/01).
 
 ### 5.3 Situação e participação
 
-- **Data de entrada aceita** (`LimitesEntrada`, RF-13, RF-17, RN-10): de `menorData(dataCriacao, periodo(1).inicio)` até a menor entre hoje, `saidaEm` e o início do primeiro período pago. A mesma regra serve à adição, à edição e ao calendário da tela, que explica a data máxima.
+- **Data de entrada aceita** (`LimitesEntrada`, RF-13, RF-17, RN-10): de `menorData(dataCriacao, periodo(1).inicio)` até a menor entre hoje, `saidaEm` e o `fimBloco` do primeiro período pago (sem limite se ele for nulo). A mesma regra serve à adição, à edição e ao calendário da tela, que explica a data máxima.
 
-- **Participa do período** se `entradaEm <= periodo.fim` (ou fim nulo) e (`saidaEm == null` ou `saidaEm >= periodo.inicio`) (RN-09, RN-10).
+- **Participa do período** se `entradaEm <= periodo.fimBloco` (ou nulo; é o `fim`, exceto na semana de 5 dias, em que inclui os 2 dias seguintes) e (`saidaEm == null` ou `saidaEm >= periodo.inicio`) (RN-09, RN-10).
 
 - **Situação** (RN-12): `pago` se existe pagamento com aquele `numeroPeriodo`; senão `atrasado` se `periodo.fim` não é nulo e `hoje > periodo.fim`; senão `pendente`.
 
@@ -316,7 +322,7 @@ CREATE TABLE pagamentos (
 
 ### 6.2 Consulta do relatório
 
-O DAO expõe um `watch` que junta participantes da vaquinha e pagamentos do período pedido. O filtro de participação (5.3) recebe as datas do período já calculadas pelo domínio:
+O DAO expõe um `watch` que junta participantes da vaquinha e pagamentos do período pedido. O filtro de participação (5.3) recebe as datas do período já calculadas pelo domínio; `:fim` é o `fimBloco`:
 
 ```sql
 SELECT p.*, g.id AS pg_id, g.data_pagamento, g.valor_centavos AS pg_valor

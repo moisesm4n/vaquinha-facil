@@ -109,7 +109,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-14 | Aplicar máscara e validar telefone brasileiro: DDD + 8 ou 9 dígitos, com ou sem +55.                | Essencial  |
 | RF-15 | Importar nome e telefone de um contato da agenda do aparelho.                                       | Desejável  |
 | RF-16 | Impedir novo participante quando o limite da vaquinha for atingido, explicando o motivo.            | Essencial  |
-| RF-17 | Editar nome, telefone e data de entrada de um participante. A data de entrada segue o RF-13 e não pode ficar depois da saída nem depois do início do primeiro período que ele já pagou. | Essencial  |
+| RF-17 | Editar nome, telefone e data de entrada de um participante. A data de entrada segue o RF-13 e não pode ficar depois da saída nem depois do último dia do primeiro período que ele já pagou (na semana de 5 dias, contando os 2 dias seguintes, RN-10). | Essencial  |
 | RF-18 | Remover participante da vaquinha. O histórico de pagamentos dele é preservado (RN-09).              | Essencial  |
 | RF-19 | Avisar quando o telefone já estiver cadastrado na mesma vaquinha, permitindo cancelar ou continuar. | Importante |
 | RF-20 | Buscar participante por nome na lista da vaquinha.                                                  | Desejável  |
@@ -175,7 +175,7 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 | RN-06 | O limite não pode ser reduzido para menos que o número atual de participantes ativos.                                                                                                                                    |
 | RN-07 | O limite conta apenas participantes ativos; removidos liberam vaga.                                                                                                                                                      |
 | RN-09 | Remover um participante registra a data de saída. Ele deixa de ser cobrado nos períodos que começam depois dessa data e continua aparecendo, pago ou pendente, nos períodos anteriores. Seus pagamentos são preservados. |
-| RN-10 | Um participante é devido a partir do período que contém sua data de entrada. Ele não aparece como pendente em períodos anteriores.                                                                                       |
+| RN-10 | Um participante é devido a partir do período que contém sua data de entrada; na semana de 5 dias, os 2 dias seguintes contam como da semana que acabou (RN-02), então quem entra no sábado ou no domingo deve essa semana. Ele não aparece como pendente em períodos anteriores. |
 | RN-15 | Telefones são armazenados no formato internacional (+55 DDD número) e exibidos com máscara: (11) 98765-4321.                                                                                                             |
 
 ### 5.3 Pagamentos e situação
@@ -184,7 +184,7 @@ A regra central: cada participante ativo deve pagar uma vez por semana, contada 
 |-------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | RN-08 | Existe no máximo um pagamento por participante por período. Tentar registrar outro abre o pagamento existente para edição.                                                                      |
 | RN-11 | A data de pagamento não pode ser futura. Pode ficar fora do período (pagamento antecipado ou atrasado).                                                                                         |
-| RN-12 | Situação de um participante em um período: **Pago** (há pagamento); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento).                     |
+| RN-12 | Situação de um participante em um período: **Pago** (há pagamento); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento). Na semana de 5 dias, o período termina no 5º dia: nos 2 dias seguintes, quem não pagou já aparece como Atrasado, inclusive quem entrou nesses dias.                     |
 | RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. |
 
 ### 5.4 Encerramento e exclusão
@@ -305,7 +305,7 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 
 5.  Dado que Maria está cadastrada, quando corrijo o telefone dela para "11912345678" em "Editar participante" e salvo, então a lista mostra "(11) 91234-5678" e o histórico de pagamentos dela continua igual.
 
-6.  Dado que Maria entrou em 10/11/2026 e pagou a semana de 16/11 a 22/11, quando abro "Editar participante", então "Participa desde" aceita datas só até 16/11/2026, e a tela explica "Já há pagamento da semana que começa em 16/11/2026, então a data vai até esse dia." (RF-17, RN-10).
+6.  Dado que Maria entrou em 10/11/2026 e pagou a semana de 16/11 a 22/11, quando abro "Editar participante", então "Participa desde" aceita datas só até 22/11/2026, e a tela explica "Já há pagamento da semana que começa em 16/11/2026, então a data vai até 22/11/2026." (RF-17, RN-10).
 
 ### HU-12 Ver o total da vaquinha (RF-38, RN-09, RN-10)
 
