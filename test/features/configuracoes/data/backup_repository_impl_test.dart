@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
@@ -43,10 +45,12 @@ void main() {
       (await db.select(db.participantes).get()).length +
       (await db.select(db.pagamentos).get()).length;
 
-  test('exporta no formato 1 e lê o resumo', () async {
+  test('exporta no formato 2 e lê o resumo', () async {
     final json = await backup.exportarJson(agora);
     final raiz = jsonDecode(json) as Map<String, dynamic>;
-    expect(raiz['formato'], 1);
+    expect(raiz['formato'], 2);
+    final vaquinha = (raiz['vaquinhas'] as List<dynamic>).single as Map;
+    expect(vaquinha['diasPorSemana'], 7);
     expect(raiz['exportadoEm'], '2026-12-05T13:00:00.000Z');
     final resumo = backup.ler(json);
     expect(resumo.exportadaEm, agora);
@@ -73,6 +77,30 @@ void main() {
     );
   });
 
+  test('cópia do formato 1 entra com semana de 7 dias', () async {
+    final raiz =
+        jsonDecode(await backup.exportarJson(agora)) as Map<String, dynamic>;
+    raiz['formato'] = 1;
+    for (final v in raiz['vaquinhas'] as List<dynamic>) {
+      (v as Map<String, dynamic>).remove('diasPorSemana');
+    }
+    await db
+        .update(db.vaquinhas)
+        .write(const VaquinhasCompanion(diasPorSemana: Value(5)));
+    await backup.restaurarJson(jsonEncode(raiz));
+    expect((await db.select(db.vaquinhas).getSingle()).diasPorSemana, 7);
+  });
+
+  test('ida e volta mantém a semana de 5 dias', () async {
+    await db
+        .update(db.vaquinhas)
+        .write(const VaquinhasCompanion(diasPorSemana: Value(5)));
+    final json = await backup.exportarJson(agora);
+    await db.delete(db.vaquinhas).go();
+    await backup.restaurarJson(json);
+    expect((await db.select(db.vaquinhas).getSingle()).diasPorSemana, 5);
+  });
+
   group('cópia inválida não muda nada', () {
     Future<void> recusa(String json) async {
       expect(() => backup.ler(json), throwsA(isA<CopiaInvalida>()));
@@ -97,7 +125,7 @@ void main() {
     });
 
     test('outro formato', () async {
-      await recusa(jsonEncode((await copia())..['formato'] = 2));
+      await recusa(jsonEncode((await copia())..['formato'] = 3));
     });
 
     test('data fora do formato do app', () async {
@@ -121,6 +149,12 @@ void main() {
     test('pagamento de participante que não está na cópia', () async {
       final c = await copia();
       linha(c, 'pagamentos')['participanteId'] = 'sumiu';
+      await recusa(jsonEncode(c));
+    });
+
+    test('semana que não é de 5 nem de 7 dias', () async {
+      final c = await copia();
+      linha(c, 'vaquinhas')['diasPorSemana'] = 6;
       await recusa(jsonEncode(c));
     });
 

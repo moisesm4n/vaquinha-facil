@@ -154,6 +154,10 @@
   "umaVezSo": "Uma vez só",
   "primeiraSemanaComecaEm": "Primeira semana começa em",
   "ajudaRecorrencia": "A cada 7 dias começa uma nova semana de pagamento.",
+  "ajudaRecorrencia5Dias": "Cada semana tem 5 dias, como de segunda a sexta. A próxima começa 7 dias depois.",
+  "diasDaSemana": "Quantos dias tem cada semana",
+  "semana7Dias": "7 dias",
+  "semana5Dias": "5 dias",
   "maisOpcoes": "Mais opções (data de fim, limite, valor e Pix)",
   "dataDeFim": "Data de fim",
   "ajudaDataFim": "Deixe em branco se não tiver fim.",
@@ -335,6 +339,50 @@
   "campoTelefone": "Telefone com DDD",
   "participaDesdeCampo": "Participa desde",
   "ajudaParticipaDesde": "Mude se a pessoa já participava antes de hoje.",
+  "ajudaParticipaDesdeEdicao": "A pessoa deve as semanas a partir desta data.",
+  "ajudaEntradaAtePagamento": "Já há pagamento da semana que começa em {inicio}, então a data vai até {data}.",
+  "@ajudaEntradaAtePagamento": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "ajudaEntradaAtePagamentoUnico": "Já há pagamento e a vaquinha termina em {data}, então a data vai até esse dia.",
+  "@ajudaEntradaAtePagamentoUnico": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "ajudaEntradaAteSaida": "A pessoa saiu em {data}, então a data vai até esse dia.",
+  "@ajudaEntradaAteSaida": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroEntradaDepoisDaSaida": "A data não pode ser depois de {data}, quando a pessoa saiu",
+  "@erroEntradaDepoisDaSaida": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "erroEntradaDepoisDePagamento": "A data não pode ser depois de {data}, por causa de um pagamento já marcado",
+  "@erroEntradaDepoisDePagamento": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
   "salvarParticipante": "Salvar participante",
   "removerDaVaquinha": "Remover da vaquinha",
   "erroNomeVazio": "Digite o nome da pessoa",
@@ -713,6 +761,10 @@
   "erroChavePix": "Digite uma chave Pix válida: CPF, CNPJ, celular, e-mail ou chave aleatória",
   "ajudaChavePix": "CPF, CNPJ, celular, e-mail ou chave aleatória. A pontuação entra sozinha.",
   "relatorioGeral": "Relatório geral",
+  "relatorios": "Relatórios",
+  "relatoriosEscolha": "Escolha a vaquinha para ver o total arrecadado e quanto cada pessoa pagou.",
+  "relatoriosAtivas": "Ativas",
+  "relatoriosEncerradas": "Encerradas",
   "relatorioGeralPorPessoa": "Quanto cada um pagou",
   "relatorioGeralArrecadado": "Arrecadado até hoje: R$ {valor}",
   "@relatorioGeralArrecadado": {

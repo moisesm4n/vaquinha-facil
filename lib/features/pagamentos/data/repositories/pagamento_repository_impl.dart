@@ -34,7 +34,7 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
         vaquinhaId,
         periodo.numero,
         periodo.inicio.toIso(),
-        periodo.fim?.toIso(),
+        periodo.fimBloco?.toIso(),
       )
       .map(_paraEntidades);
 
@@ -48,7 +48,7 @@ final class PagamentoRepositoryImpl implements PagamentoRepository {
             vaquinhaId: id,
             numero: p.numero,
             inicio: p.inicio.toIso(),
-            fim: p.fim?.toIso(),
+            fim: p.fimBloco?.toIso(),
           ),
       ])
       .map(

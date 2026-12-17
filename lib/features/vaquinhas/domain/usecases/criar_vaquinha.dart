@@ -31,6 +31,7 @@ final class CriarVaquinha {
         limiteParticipantes: formulario.limiteParticipantes,
         valorContribuicao: formulario.valorContribuicao,
         chavePix: formulario.chavePixLimpa,
+        diasPorSemana: formulario.diasGravados,
         dataCriacao: hoje,
         criadaEm: _clock.now().toUtc(),
       );

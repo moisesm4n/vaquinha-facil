@@ -4,9 +4,9 @@ import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/errors/result.dart';
 import 'package:vaquinha_facil/core/ids/gerador_id.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/formulario_participante.dart';
+import 'package:vaquinha_facil/features/participantes/domain/entities/limites_entrada.dart';
 import 'package:vaquinha_facil/features/participantes/domain/entities/participante.dart';
 import 'package:vaquinha_facil/features/participantes/domain/repositories/participante_repository.dart';
-import 'package:vaquinha_facil/features/vaquinhas/domain/entities/calendario_vaquinha.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/repositories/vaquinha_repository.dart';
 
 /// Adiciona um participante (RF-13, RF-14, RF-16, RF-19).
@@ -40,27 +40,8 @@ final class AdicionarParticipante {
 
       final (:telefone, :erros) = formulario.validar();
       final entrada = formulario.entradaEm ?? hoje;
-      final inicio = menorData(
-        vaquinha.dataCriacao,
-        CalendarioVaquinha(vaquinha).periodo(1).inicio,
-      );
-      if (entrada.isAfter(hoje)) {
-        erros.add(
-          ErroCampo(
-            FormularioParticipante.campoEntrada,
-            FormularioParticipante.entradaFutura,
-            dataMinima: hoje,
-          ),
-        );
-      } else if (entrada.isBefore(inicio)) {
-        erros.add(
-          ErroCampo(
-            FormularioParticipante.campoEntrada,
-            FormularioParticipante.entradaAntesDoInicio,
-            dataMinima: inicio,
-          ),
-        );
-      }
+      final limites = LimitesEntrada.calcular(vaquinha: vaquinha, hoje: hoje);
+      if (limites.validar(entrada) case final erro?) erros.add(erro);
       if (erros.isNotEmpty) return Falha(Validacao(erros));
 
       final limite = vaquinha.limiteParticipantes;

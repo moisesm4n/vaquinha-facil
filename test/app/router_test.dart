@@ -10,6 +10,7 @@ import 'package:vaquinha_facil/features/configuracoes/presentation/pages/boas_vi
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_form_page.dart';
 import 'package:vaquinha_facil/features/participantes/presentation/pages/participante_historico_page.dart';
 import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorio_geral_page.dart';
+import 'package:vaquinha_facil/features/relatorio/presentation/pages/relatorios_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/inicio_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_detalhe_page.dart';
 import 'package:vaquinha_facil/features/vaquinhas/presentation/pages/vaquinha_form_page.dart';
@@ -70,6 +71,11 @@ void main() {
     ) async {
       await abrir(tester, '/vaquinhas/v1/relatorio');
       expect(pagina<RelatorioGeralPage>(tester).vaquinhaId, 'v1');
+    });
+
+    testWidgets('/relatorios abre a escolha da vaquinha', (tester) async {
+      await abrir(tester, '/relatorios');
+      expect(find.byType(RelatoriosPage), findsOneWidget);
     });
 
     testWidgets('?semana=n escolhe o período', (tester) async {
@@ -171,6 +177,7 @@ void main() {
             '/vaquinhas/v1/cobrar',
         router.namedLocation(Rotas.relatorioGeral, pathParameters: ids):
             '/vaquinhas/v1/relatorio',
+        router.namedLocation(Rotas.relatorios): '/relatorios',
         router.namedLocation(Rotas.ajustes): '/ajustes',
       };
       for (final MapEntry(:key, :value) in esperados.entries) {

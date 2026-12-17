@@ -72,6 +72,7 @@ final class VaquinhaFormState extends Equatable {
     this.titulo = '',
     this.semanal = true,
     this.recorrencia,
+    this.diasPorSemana = 7,
     this.fim,
     this.limite = '',
     this.valor = '',
@@ -106,6 +107,9 @@ final class VaquinhaFormState extends Equatable {
 
   /// Primeira semana; nula usa hoje.
   final CalendarDate? recorrencia;
+
+  /// Semana de 5 ou de 7 dias (RN-02).
+  final int diasPorSemana;
 
   /// Data de fim.
   final CalendarDate? fim;
@@ -150,6 +154,7 @@ final class VaquinhaFormState extends Equatable {
     String? titulo,
     bool? semanal,
     CalendarDate? Function()? recorrencia,
+    int? diasPorSemana,
     CalendarDate? Function()? fim,
     String? limite,
     String? valor,
@@ -166,6 +171,7 @@ final class VaquinhaFormState extends Equatable {
     titulo: titulo ?? this.titulo,
     semanal: semanal ?? this.semanal,
     recorrencia: recorrencia == null ? this.recorrencia : recorrencia(),
+    diasPorSemana: diasPorSemana ?? this.diasPorSemana,
     fim: fim == null ? this.fim : fim(),
     limite: limite ?? this.limite,
     valor: valor ?? this.valor,
@@ -185,6 +191,7 @@ final class VaquinhaFormState extends Equatable {
     titulo,
     semanal,
     recorrencia,
+    diasPorSemana,
     fim,
     limite,
     valor,
@@ -249,6 +256,7 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
     titulo: v.titulo,
     semanal: v.semanal,
     recorrencia: v.dataRecorrencia,
+    diasPorSemana: v.diasPorSemana,
     fim: v.dataFinalizacao,
     limite: v.limiteParticipantes?.toString() ?? '',
     valor: v.valorContribuicao?.semSimbolo ?? '',
@@ -270,6 +278,10 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
     state.copyWith(recorrencia: () => data),
     FormularioVaquinha.campoRecorrencia,
   );
+
+  /// Escolhe semana de 5 ou de 7 dias; pode mesmo com pagamentos (RN-02).
+  void diasPorSemana(int dias) =>
+      _mudou(state.copyWith(diasPorSemana: dias), FormularioVaquinha.campoDias);
 
   /// Troca ou tira a data de fim.
   void fim(CalendarDate? data) => _mudou(
@@ -320,6 +332,7 @@ class VaquinhaFormCubit extends Cubit<VaquinhaFormState> {
       limiteParticipantes: limite,
       valorContribuicao: valor,
       chavePix: state.chavePix,
+      diasPorSemana: state.diasPorSemana,
     );
     if (erros.isNotEmpty) {
       emit(state.copyWith(erros: erros));

@@ -17,7 +17,11 @@ final class Vaquinha extends Equatable {
     this.chavePix,
     this.modeloMensagem,
     this.encerradaEm,
+    this.diasPorSemana = 7,
   });
+
+  /// Tamanhos de semana aceitos: dias úteis ou a semana inteira (RN-02).
+  static const diasPermitidos = {5, 7};
 
   /// Identificador (UUID).
   final String id;
@@ -52,6 +56,10 @@ final class Vaquinha extends Equatable {
   /// Instante UTC da criação, só para ordenar.
   final DateTime criadaEm;
 
+  /// Dias de cada semana a partir do início dela; a próxima começa 7 dias
+  /// depois (RN-02). Só vale com data de recorrência.
+  final int diasPorSemana;
+
   /// Fim efetivo (RN-13): o mais cedo entre finalização e encerramento.
   CalendarDate? get fimEfetivo => switch ((dataFinalizacao, encerradaEm)) {
     (final f?, final e?) => menorData(f, e),
@@ -77,6 +85,7 @@ final class Vaquinha extends Equatable {
     String? Function()? chavePix,
     String? Function()? modeloMensagem,
     CalendarDate? Function()? encerradaEm,
+    int? diasPorSemana,
   }) {
     return Vaquinha(
       id: id,
@@ -100,6 +109,7 @@ final class Vaquinha extends Equatable {
           ? this.modeloMensagem
           : modeloMensagem(),
       encerradaEm: encerradaEm == null ? this.encerradaEm : encerradaEm(),
+      diasPorSemana: diasPorSemana ?? this.diasPorSemana,
     );
   }
 
@@ -116,6 +126,7 @@ final class Vaquinha extends Equatable {
     dataCriacao,
     encerradaEm,
     criadaEm,
+    diasPorSemana,
   ];
 
   // Nomes e títulos nunca vão para logs (RNF-21).

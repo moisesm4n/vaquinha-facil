@@ -18,7 +18,8 @@ class PagamentoDao extends DatabaseAccessor<AppDatabase>
 
   /// Participantes do período e seus pagamentos nele (SDD 6.2).
   ///
-  /// [inicio] e [fim] vêm do domínio; sem ORDER BY, o domínio ordena (SDD 6.1).
+  /// [inicio] e [fim] vêm do domínio; [fim] é o `Periodo.fimBloco`.
+  /// Sem ORDER BY: o domínio ordena (SDD 6.1).
   JoinedSelectStatement<HasResultSet, dynamic> _relatorio(
     String vaquinhaId,
     int numero,

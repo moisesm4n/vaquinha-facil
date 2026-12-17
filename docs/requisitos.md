@@ -31,7 +31,7 @@ O Vaquinha Fácil é um app Android, feito em Flutter, para quem organiza vaquin
 | Participante        | Pessoa que contribui com a vaquinha. Não usa o app; existe só como cadastro (nome e telefone).                  |
 | Recorrência         | Repetição semanal da cobrança. Cada semana é um novo período.                                                   |
 | Data de recorrência | Data de início do primeiro período. Define também o dia da semana em que cada período começa.                   |
-| Período             | Intervalo de 7 dias em que cada participante deve pagar uma vez. Vaquinha sem recorrência tem um único período. |
+| Período             | Semana de cobrança em que cada participante deve pagar uma vez: 7 dias, ou 5 dias na semana de 5 dias. Vaquinha sem recorrência tem um único período. |
 | Pagamento           | Registro de que um participante pagou um período, com a data em que pagou.                                      |
 | Pendente            | Participante ativo que ainda não tem pagamento registrado no período.                                           |
 | Cobrança            | Mensagem enviada ao participante pendente lembrando do pagamento.                                               |
@@ -57,7 +57,7 @@ As premissas abaixo não vieram do pedido original; foram adotadas para fechar o
 | P-01 | Apenas o organizador usa o app. Participantes não têm conta nem instalam o app.                                                                               | Participantes com acesso exigiriam backend, login e sincronização.                                  |
 | P-02 | Confirmado: sem backend remoto. Os dados ficam em banco local no aparelho (offline-first, sem login).                                                         | Sincronização entre aparelhos ou co-organizadores exigiria backend (ex.: Firebase).                 |
 | P-03 | O app não movimenta dinheiro. Ele só registra pagamentos feitos fora do app (Pix, dinheiro, transferência).                                                   | Cobrança integrada (geração de Pix, confirmação automática) exigiria PSP e regras do Banco Central. |
-| P-04 | A recorrência é sempre semanal (períodos de 7 dias).                                                                                                          | Outras frequências (quinzenal, mensal) mudariam o cálculo de períodos (RN-03).                      |
+| P-04 | A recorrência é sempre semanal: uma semana nova começa a cada 7 dias. A semana tem 7 dias ou, se o organizador escolher, 5 dias (como de segunda a sexta).  | Outras frequências (quinzenal, mensal) mudariam o cálculo de períodos (RN-03).          |
 | P-05 | A cobrança é feita abrindo o WhatsApp com a mensagem pronta; o organizador toca em Enviar. Sem WhatsApp, usa-se o compartilhamento do Android (SMS e outros). | Envio automático exigiria API do WhatsApp Business e custo por mensagem.                            |
 | P-06 | Cada participante paga uma vez por período. O valor é opcional e informativo.                                                                                 | Pagamentos parciais exigiriam saldo por participante.                                               |
 | P-07 | Idioma português do Brasil; moeda real (R\$); telefones brasileiros.                                                                                          | Internacionalização pede arquivos de tradução e outros formatos de telefone.                        |
@@ -90,7 +90,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 |-------|----------------------------------------------------------------------------------------------------------------------------------------------|------------|
 | RF-01 | Criar vaquinha com título obrigatório, de 3 a 60 caracteres.                                                                                 | Essencial  |
 | RF-02 | Informar data de finalização opcional, igual ou posterior à data de criação e à data de recorrência.                                         | Essencial  |
-| RF-03 | Informar data de recorrência opcional. Com ela, a vaquinha passa a ter períodos semanais a partir dessa data; sem ela, tem um único período. | Essencial  |
+| RF-03 | Informar data de recorrência opcional. Com ela, a vaquinha passa a ter períodos semanais a partir dessa data, de 7 ou de 5 dias (RN-02); sem ela, tem um único período. | Essencial  |
 | RF-04 | Informar limite de participantes opcional, de 1 a 500.                                                                                       | Essencial  |
 | RF-05 | Listar as vaquinhas na tela inicial com título, período atual e resumo "X de Y pagaram".                                                     | Essencial  |
 | RF-06 | Informar valor de contribuição por participante (R\$), opcional.                                                                             | Desejável  |
@@ -109,7 +109,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-14 | Aplicar máscara e validar telefone brasileiro: DDD + 8 ou 9 dígitos, com ou sem +55.                | Essencial  |
 | RF-15 | Importar nome e telefone de um contato da agenda do aparelho.                                       | Desejável  |
 | RF-16 | Impedir novo participante quando o limite da vaquinha for atingido, explicando o motivo.            | Essencial  |
-| RF-17 | Editar nome e telefone de um participante.                                                          | Essencial  |
+| RF-17 | Editar nome, telefone e data de entrada de um participante. A data de entrada segue o RF-13 e não pode ficar depois da saída nem depois do último dia do primeiro período que ele já pagou (na semana de 5 dias, contando os 2 dias seguintes, RN-10). | Essencial  |
 | RF-18 | Remover participante da vaquinha. O histórico de pagamentos dele é preservado (RN-09).              | Essencial  |
 | RF-19 | Avisar quando o telefone já estiver cadastrado na mesma vaquinha, permitindo cancelar ou continuar. | Importante |
 | RF-20 | Buscar participante por nome na lista da vaquinha.                                                  | Desejável  |
@@ -134,7 +134,7 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 | RF-29 | Abrir no período atual e permitir navegar para períodos anteriores e de volta, nunca além do período atual.                          | Essencial  |
 | RF-30 | Exibir resumo do período: quantos pagaram, quantos faltam e, se houver valor, total arrecadado e total pendente.                     | Essencial  |
 | RF-31 | Compartilhar o relatório do período como texto (WhatsApp ou outro app).                                                              | Importante |
-| RF-38 | Exibir o relatório geral da vaquinha, de todos os períodos já começados: total arrecadado, quanto falta e, por participante (inclusive quem saiu), quanto pagou, quantos períodos pagou dos que devia e quanto está em atraso. Pagamento sem valor anotado conta o valor por pessoa. | Importante |
+| RF-38 | Exibir o relatório geral da vaquinha, de todos os períodos já começados: total arrecadado, quanto falta e, por participante (inclusive quem saiu), quanto pagou, quantos períodos pagou dos que devia e quanto está em atraso. Pagamento sem valor anotado conta o valor por pessoa. O relatório abre pelo botão "Relatórios" do Início, escolhendo a vaquinha. | Importante |
 
 ### 4.5 Cobrança
 
@@ -154,17 +154,17 @@ São 37 requisitos em seis módulos. Prioridade: **Essencial** (sem ele não há
 
 ## 5. Regras de negócio
 
-A regra central: cada participante ativo deve pagar uma vez por período de 7 dias, contado a partir da data de recorrência. As demais regras definem os períodos, o limite, as entradas e saídas de participantes e o encerramento.
+A regra central: cada participante ativo deve pagar uma vez por semana, contada a partir da data de recorrência; a semana tem 7 ou 5 dias. As demais regras definem os períodos, o limite, as entradas e saídas de participantes e o encerramento.
 
 ### 5.1 Períodos e recorrência
 
 | ID    | Regra                                                                                                                                                               |
 |-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | RN-01 | Sem data de recorrência, a vaquinha tem um único período, da data de criação até a data de finalização (ou sem fim).                                                |
-| RN-02 | Com data de recorrência D, o período n (n = 1, 2, 3...) vai de D + 7×(n−1) dias até D + 7×(n−1) + 6 dias, inclusive. O período atual é o que contém a data de hoje. |
-| RN-03 | Com data de finalização F, o último período é o que contém F e termina em F (pode ter menos de 7 dias). Nenhum período é gerado depois de F.                        |
+| RN-02 | Com data de recorrência D e semana de K dias (K = 7 ou 5), o período n (n = 1, 2, 3...) vai de D + 7×(n−1) dias até D + 7×(n−1) + K − 1 dias, inclusive. O período atual é o último que já começou na data de hoje; na semana de 5 dias, os 2 dias seguintes ficam com a semana que acabou. |
+| RN-03 | Com data de finalização F, o último período é o último que começa até F; se F cair dentro dele, ele termina em F (pode ficar mais curto). Nenhum período é gerado depois de F. |
 | RN-04 | Se hoje é anterior a D, o período 1 aparece como "Começa em dd/mm". Pagamentos antecipados podem ser registrados nele.                                              |
-| RN-05 | A data de recorrência só pode ser criada, alterada ou removida enquanto a vaquinha não tiver pagamentos. Depois disso o campo fica bloqueado, com explicação.       |
+| RN-05 | A data de recorrência só pode ser criada, alterada ou removida enquanto a vaquinha não tiver pagamentos. Depois disso o campo fica bloqueado, com explicação. Os dias da semana (5 ou 7) podem mudar a qualquer momento, porque não mudam os números dos períodos. |
 | RN-19 | Com pagamentos registrados, a data de finalização não pode ficar antes do início do último período que tem pagamento. A tela explica a data mínima aceita.          |
 | RN-17 | Datas são comparadas pelo dia do calendário, no fuso do aparelho, e exibidas como dd/mm/aaaa. Um período é exibido como "Semana de dd/mm a dd/mm".                  |
 
@@ -175,7 +175,7 @@ A regra central: cada participante ativo deve pagar uma vez por período de 7 di
 | RN-06 | O limite não pode ser reduzido para menos que o número atual de participantes ativos.                                                                                                                                    |
 | RN-07 | O limite conta apenas participantes ativos; removidos liberam vaga.                                                                                                                                                      |
 | RN-09 | Remover um participante registra a data de saída. Ele deixa de ser cobrado nos períodos que começam depois dessa data e continua aparecendo, pago ou pendente, nos períodos anteriores. Seus pagamentos são preservados. |
-| RN-10 | Um participante é devido a partir do período que contém sua data de entrada. Ele não aparece como pendente em períodos anteriores.                                                                                       |
+| RN-10 | Um participante é devido a partir do período que contém sua data de entrada; na semana de 5 dias, os 2 dias seguintes contam como da semana que acabou (RN-02), então quem entra no sábado ou no domingo deve essa semana. Ele não aparece como pendente em períodos anteriores. |
 | RN-15 | Telefones são armazenados no formato internacional (+55 DDD número) e exibidos com máscara: (11) 98765-4321.                                                                                                             |
 
 ### 5.3 Pagamentos e situação
@@ -184,7 +184,7 @@ A regra central: cada participante ativo deve pagar uma vez por período de 7 di
 |-------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | RN-08 | Existe no máximo um pagamento por participante por período. Tentar registrar outro abre o pagamento existente para edição.                                                                      |
 | RN-11 | A data de pagamento não pode ser futura. Pode ficar fora do período (pagamento antecipado ou atrasado).                                                                                         |
-| RN-12 | Situação de um participante em um período: **Pago** (há pagamento); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento).                     |
+| RN-12 | Situação de um participante em um período: **Pago** (há pagamento); **Pendente** (período em andamento, sem pagamento); **Atrasado** (período já terminado, sem pagamento). Na semana de 5 dias, o período termina no 5º dia: nos 2 dias seguintes, quem não pagou já aparece como Atrasado, inclusive quem entrou nesses dias.                     |
 | RN-16 | Mensagem padrão de cobrança, uma frase por linha. Vaquinha semanal: "Olá, {nome}!" / "Passando para lembrar da {vaquinha} da semana de {início} a {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Vaquinha sem recorrência: "Olá, {nome}!" / "Passando para lembrar da {vaquinha}." / "Prazo: até {fim}." / "Valor: R\$ {valor}." / "Pix: {chave}." / "Obrigado!". Linhas com campo vazio são omitidas; saudação e lembrete usam só campos sempre preenchidos. |
 
 ### 5.4 Encerramento e exclusão
@@ -212,6 +212,8 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 4.  Dado que deixei o título vazio, quando toco em Salvar, então o campo mostra "Digite um nome para a vaquinha" e nada é salvo.
 
 5.  Dado que a data de finalização é anterior à de recorrência, quando salvo, então vejo "A data de fim deve ser depois do início".
+
+6.  Dado que hoje é 02/12/2026, quando escolho "5 dias" em "Quantos dias tem cada semana" e salvo, então a vaquinha aparece com "Semana de 02/12 a 06/12" e a semana seguinte começa em 09/12 (RN-02).
 
 ### HU-02 Criar vaquinha única (RF-01, RN-01)
 
@@ -289,7 +291,7 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 
 2.  Dado que confirmo, então volto para a tela inicial e a vaquinha não aparece mais.
 
-### HU-11 Editar vaquinha e participante (RF-08, RF-17, RN-05, RN-06, RN-19)
+### HU-11 Editar vaquinha e participante (RF-08, RF-17, RN-05, RN-06, RN-10, RN-19)
 
 *Como organizador, quero corrigir os dados de uma vaquinha ou de um participante, sem perder os pagamentos já marcados.*
 
@@ -303,11 +305,13 @@ Onze histórias cobrem todos os requisitos essenciais. Os critérios estão no f
 
 5.  Dado que Maria está cadastrada, quando corrijo o telefone dela para "11912345678" em "Editar participante" e salvo, então a lista mostra "(11) 91234-5678" e o histórico de pagamentos dela continua igual.
 
+6.  Dado que Maria entrou em 10/11/2026 e pagou a semana de 16/11 a 22/11, quando abro "Editar participante", então "Participa desde" aceita datas só até 22/11/2026, e a tela explica "Já há pagamento da semana que começa em 16/11/2026, então a data vai até 22/11/2026." (RF-17, RN-10).
+
 ### HU-12 Ver o total da vaquinha (RF-38, RN-09, RN-10)
 
 *Como organizador, quero ver quanto a vaquinha já arrecadou e quanto cada pessoa pagou, para prestar contas.*
 
-1.  Dado que a vaquinha tem valor R\$ 10,00 e está na 5ª semana, quando toco em "Relatório geral" no Detalhe, então vejo "Arrecadado até hoje: R\$ …", "Falta: R\$ …" e "5 semanas até hoje".
+1.  Dado que a vaquinha tem valor R\$ 10,00 e está na 5ª semana, quando toco em "Relatórios" no Início e escolho a vaquinha, então vejo "Arrecadado até hoje: R\$ …", "Falta: R\$ …" e "5 semanas até hoje".
 
 2.  Dado que Maria pagou 2 das 5 semanas, sem valor anotado, então a linha dela mostra "Pagou R\$ 20,00", "2 de 5 semanas pagas" e "Falta: R\$ 30,00".
 
@@ -411,5 +415,5 @@ A situação de cada participante em um período (Pago, Pendente, Atrasado) tamb
 | HU-08 Cobrar participante          | RF-32, RF-33, RF-34               | RN-15, RN-16               | RNF-16                    |
 | HU-09 Remover participante         | RF-18                             | RN-07, RN-09               | RNF-08                    |
 | HU-10 Excluir vaquinha             | RF-10                             | RN-18                      | RNF-08, RNF-24            |
-| HU-11 Editar vaquinha e participante | RF-08, RF-17                    | RN-05, RN-06, RN-15, RN-19 | RNF-09                    |
+| HU-11 Editar vaquinha e participante | RF-08, RF-17                    | RN-05, RN-06, RN-10, RN-15, RN-19 | RNF-09             |
 | HU-12 Ver o total da vaquinha      | RF-38                             | RN-09, RN-10               | RNF-04, RNF-10            |

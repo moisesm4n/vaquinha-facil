@@ -6,6 +6,7 @@ import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/database/app_database.dart';
 import 'package:vaquinha_facil/core/phone/phone_number.dart';
 import 'package:vaquinha_facil/features/configuracoes/domain/repositories/backup_repository.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 
 /// Linhas lidas de uma cópia, já conferidas.
 typedef _Linhas = ({
@@ -20,8 +21,8 @@ final class BackupRepositoryImpl implements BackupRepository {
   /// Cria o repositório.
   const new(this._db);
 
-  /// Versão do formato gravada em `formato`.
-  static const formato = 1;
+  /// Versão do formato gravada em `formato`; a 2 trouxe `diasPorSemana`.
+  static const formato = 2;
 
   final AppDatabase _db;
 
@@ -90,14 +91,19 @@ final class BackupRepositoryImpl implements BackupRepository {
   _Linhas _ler(String json) {
     try {
       final raiz = jsonDecode(json) as Map<String, dynamic>;
-      if (raiz['formato'] != formato) throw const CopiaInvalida();
+      final versao = raiz['formato'];
+      if (versao != 1 && versao != formato) throw const CopiaInvalida();
       List<T> lista<T>(String chave, T Function(Map<String, dynamic>) ler) => [
         for (final item in raiz[chave] as List<dynamic>)
           ler(item as Map<String, dynamic>),
       ];
+      // Cópia do formato 1 é de antes da semana de 5 dias: toda semana tem 7.
+      VaquinhaRow vaquinha(Map<String, dynamic> json) => VaquinhaRow.fromJson(
+        versao == 1 ? {...json, 'diasPorSemana': 7} : json,
+      );
       final linhas = (
         exportadaEm: DateTime.parse(raiz['exportadoEm'] as String),
-        vaquinhas: lista('vaquinhas', VaquinhaRow.fromJson),
+        vaquinhas: lista('vaquinhas', vaquinha),
         participantes: lista('participantes', ParticipanteRow.fromJson),
         pagamentos: lista('pagamentos', PagamentoRow.fromJson),
       );
@@ -110,7 +116,8 @@ final class BackupRepositoryImpl implements BackupRepository {
     }
   }
 
-  /// Datas no formato do app e nenhuma linha apontando para o vazio.
+  /// Datas no formato do app, semana de 5 ou 7 dias e nenhuma linha apontando
+  /// para o vazio.
   void _conferir(_Linhas l) {
     void data(String? iso) {
       if (iso != null) CalendarDate.parse(iso);
@@ -120,6 +127,9 @@ final class BackupRepositoryImpl implements BackupRepository {
     for (final v in l.vaquinhas) {
       [v.dataRecorrencia, v.dataFinalizacao, v.encerradaEm].forEach(data);
       data(v.dataCriacao);
+      if (!Vaquinha.diasPermitidos.contains(v.diasPorSemana)) {
+        throw const CopiaInvalida();
+      }
     }
     final participantes = <String>{};
     for (final p in l.participantes) {

@@ -9,7 +9,13 @@ sealed class Failure {
 /// Um campo inválido e o motivo.
 final class ErroCampo extends Equatable {
   /// Cria o erro do [campo] com o [codigo] do motivo.
-  const new(this.campo, this.codigo, {this.dataMinima, this.numero});
+  const new(
+    this.campo,
+    this.codigo, {
+    this.dataMinima,
+    this.dataMaxima,
+    this.numero,
+  });
 
   /// Nome do campo, como em `FormularioVaquinha.campoTitulo`.
   final String campo;
@@ -20,11 +26,14 @@ final class ErroCampo extends Equatable {
   /// Data mínima aceita, quando o erro depende dela (RN-19).
   final CalendarDate? dataMinima;
 
+  /// Data máxima aceita, como a entrada antes do primeiro pagamento (RF-17).
+  final CalendarDate? dataMaxima;
+
   /// Número de referência, como o total de participantes (RN-06).
   final int? numero;
 
   @override
-  List<Object?> get props => [campo, codigo, dataMinima, numero];
+  List<Object?> get props => [campo, codigo, dataMinima, dataMaxima, numero];
 
   @override
   String toString() => 'ErroCampo($campo, $codigo)';

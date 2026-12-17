@@ -18,6 +18,7 @@ extension VaquinhaRowParaEntidade on VaquinhaRow {
     modeloMensagem: modeloMensagem,
     dataCriacao: CalendarDate.parse(dataCriacao),
     encerradaEm: _data(encerradaEm),
+    diasPorSemana: diasPorSemana,
     criadaEm: DateTime.fromMillisecondsSinceEpoch(criadaEm, isUtc: true),
   );
 }
@@ -37,6 +38,7 @@ extension VaquinhaParaLinha on Vaquinha {
     dataCriacao: dataCriacao.toIso(),
     criadaEm: criadaEm.toUtc().millisecondsSinceEpoch,
     encerradaEm: Value(encerradaEm?.toIso()),
+    diasPorSemana: Value(diasPorSemana),
   );
 }
 

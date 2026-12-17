@@ -2,6 +2,7 @@ import 'package:vaquinha_facil/core/calendar/calendar_date.dart';
 import 'package:vaquinha_facil/core/errors/failure.dart';
 import 'package:vaquinha_facil/core/money/money.dart';
 import 'package:vaquinha_facil/features/vaquinhas/domain/entities/chave_pix.dart';
+import 'package:vaquinha_facil/features/vaquinhas/domain/entities/vaquinha.dart';
 
 /// Campos do formulário de vaquinha, já convertidos pela tela (RF-01 a RF-07).
 final class FormularioVaquinha {
@@ -13,6 +14,7 @@ final class FormularioVaquinha {
     this.limiteParticipantes,
     this.valorContribuicao,
     this.chavePix,
+    this.diasPorSemana = 7,
   });
 
   /// Campo do título.
@@ -32,6 +34,9 @@ final class FormularioVaquinha {
 
   /// Campo da chave Pix.
   static const campoPix = 'chavePix';
+
+  /// Campo dos dias de cada semana.
+  static const campoDias = 'diasPorSemana';
 
   /// Chave Pix que não é CPF, CNPJ, celular, e-mail nem chave aleatória.
   static const chavePixInvalida = 'chavePixInvalida';
@@ -83,6 +88,12 @@ final class FormularioVaquinha {
 
   /// Chave Pix.
   final String? chavePix;
+
+  /// Dias de cada semana: 5 ou 7 (RN-02).
+  final int diasPorSemana;
+
+  /// Dias que vão para a vaquinha; sem recorrência, a semana não existe.
+  int get diasGravados => dataRecorrencia == null ? 7 : diasPorSemana;
 
   /// Título sem espaços nas pontas.
   String get tituloLimpo => titulo.trim();
@@ -138,6 +149,9 @@ final class FormularioVaquinha {
     final pix = chavePixLimpa;
     if (pix != null && ChavePix.tipo(pix) == null) {
       erros.add(const ErroCampo(campoPix, chavePixInvalida));
+    }
+    if (!Vaquinha.diasPermitidos.contains(diasPorSemana)) {
+      erros.add(const ErroCampo(campoDias, foraDaFaixa));
     }
     return erros;
   }
